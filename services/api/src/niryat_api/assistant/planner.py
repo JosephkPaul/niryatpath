@@ -12,7 +12,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from niryat_api.assistant.prompts import PLANNER, planner_message
-from niryat_api.assistant.schemas import Plan, StatementDetails, Topic, Turn
+from niryat_api.assistant.schemas import Plan, Reading, StatementDetails, Topic, Turn
 from niryat_api.search.text import english_keywords, tokenize
 
 log = structlog.get_logger()
@@ -89,21 +89,41 @@ class RulePlanner:
 
 
 class ModelPlanner:
-    """Structured output: the model fills in the ``Plan`` schema. Rules take over if it fails."""
+    """The model reads the meaning, the rules read codes, amounts and dates.
 
-    def __init__(self, model: BaseChatModel, backup: Planner) -> None:
-        self._model = model.with_structured_output(Plan, method="json_schema")
-        self._backup = backup
+    Both have a job that suits them: a model understands "my buyer wants a lower price", and a regular expression
+    never misreads a number. If the model fails, the rules alone are still a usable plan.
+    """
+
+    def __init__(self, model: BaseChatModel, rules: Planner) -> None:
+        self._model = model.with_structured_output(Reading, method="json_schema")
+        self._rules = rules
 
     async def plan(self, question: str, history: Sequence[Turn], known_product: str) -> Plan:
+        plan = await self._rules.plan(question, history, known_product)
         messages = [SystemMessage(PLANNER), HumanMessage(planner_message(question, history, known_product))]
         try:
-            plan = cast(Plan | None, await self._model.ainvoke(messages))
+            reading = cast(Reading | None, await self._model.ainvoke(messages))
         except Exception as error:  # a planner that fails must not stop the answer
             log.warning("planner_failed", error=f"{type(error).__name__}: {error}"[:300])
-            plan = None
-        if plan is None:
-            return await self._backup.plan(question, history, known_product)
+            return plan
+        if reading is None:
+            return plan
         return plan.model_copy(
-            update={"topics": plan.topics or ["general"], "searches": plan.searches[:3] or [question]}
+            update={
+                "topics": _merge(reading.topics, plan.topics),
+                "product": reading.product.strip(),
+                "searches": [query for query in reading.searches if query.strip()][:3] or plan.searches,
+                "off_topic": reading.off_topic and plan.topics == ["general"],
+            }
         )
+
+
+def _merge(from_model: Sequence[Topic], from_rules: Sequence[Topic]) -> list[Topic]:
+    """A document is only prepared when the rules see a clear request for it, because the model may be tricked."""
+    if "statement" in from_rules:
+        return ["statement"]
+    general: list[Topic] = ["general"]
+    wanted = dict.fromkeys([*from_model, *from_rules])
+    topics: list[Topic] = [topic for topic in wanted if topic not in ("general", "statement")]
+    return topics or general

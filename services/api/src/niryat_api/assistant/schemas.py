@@ -57,11 +57,15 @@ class StatementDetails(BaseModel):
     importer_name: str = ""
 
 
-class Plan(BaseModel):
-    """What a question needs. A model or simple rules fill it in, and code acts on it."""
+class Reading(BaseModel):
+    """What a language model understands from a question. Every field is required, because small models tend to skip
+    optional ones."""
 
+    product: str = Field(
+        description="The good that the user sells, in 1 to 5 plain English words, or an empty text if none is named"
+    )
     topics: list[Topic] = Field(
-        default=["general"],
+        min_length=1,
         description=(
             "duty: EU customs duty, savings, prices. origin: does a product count as Indian, foreign materials."
             " requirements: EU certificates, labels, safety, chemicals, carbon, forests. market: demand, competitors,"
@@ -69,20 +73,22 @@ class Plan(BaseModel):
             " general: everything else about the agreement or exporting."
         ),
     )
-    product: str = Field(
-        default="", description="The product in 1 to 5 English words, or empty if none is named"
-    )
-    hs_code: str = Field(default="", description="HS code, only if the user wrote one")
-    shipment_value_eur: float | None = Field(
-        default=None, description="Only if the user gave a value in euro"
-    )
-    net_weight_kg: float | None = Field(default=None, description="Only if the user gave a weight")
-    searches: list[str] = Field(
-        default_factory=list, description="1 to 3 short English search queries for the knowledge base"
-    )
+    searches: list[str] = Field(description="1 to 3 short English search queries for the knowledge base")
     off_topic: bool = Field(
-        default=False, description="True if the question has nothing to do with trade, exporting or this app"
+        description="True if the question has nothing to do with trade, exporting or this app"
     )
+
+
+class Plan(BaseModel):
+    """What a question needs. A model or simple rules fill it in, and code acts on it."""
+
+    topics: list[Topic] = Field(default=["general"])
+    product: str = ""
+    hs_code: str = ""
+    shipment_value_eur: float | None = None
+    net_weight_kg: float | None = None
+    searches: list[str] = Field(default_factory=list)
+    off_topic: bool = False
     statement: StatementDetails = Field(default_factory=StatementDetails)
 
 

@@ -38,6 +38,7 @@ CASES = {
     "rules_610910": ("GET", "/v1/origin/rules/610910", None),
     "rules_030617": ("GET", "/v1/origin/rules/030617", None),
     "rules_091030": ("GET", "/v1/origin/rules/091030", None),
+    "rules_420221": ("GET", "/v1/origin/rules/420221", None),
     "shirt_from_yarn": ("POST", "/v1/origin/evaluations", {"hsCode": "610910", **SHIRT}),
     "shirt_from_yarn_8_digits": ("POST", "/v1/origin/evaluations", {"hsCode": "61091000", **SHIRT}),
     "shirt_from_fabric": (

@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     #: Sign requests with AWS SigV4 when the engine is a private Lambda function URL.
     rules_engine_aws_region: str = ""
 
+    #: Public host names, separated by commas. The MCP endpoint refuses requests for any other name.
+    allowed_hosts: str = ""
+    #: Run background jobs inside the API process. Turn it off when a separate worker does that.
+    run_worker: bool = True
+
     jwt_secret: SecretStr = SecretStr("")
     session_minutes: int = 720
     allow_signup: bool = True

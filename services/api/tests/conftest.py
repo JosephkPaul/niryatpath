@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 from collections.abc import AsyncIterator
@@ -56,18 +57,34 @@ def settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
         embedder="hashing",
         llm_provider="offline",
         database_url="",
+        run_worker=False,  # tests run jobs themselves, one at a time
     )
 
 
 @pytest.fixture(scope="session")
 async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     application = create_app(settings)
-    async with application.router.lifespan_context(application):
-        services: Services = application.state.services
-        await services.engine.close()
-        services.engine = RulesEngine(settings, transport=httpx.MockTransport(recorded_engine))
-        services.sign_in_limit._burst = 10_000
-        yield application
+    started, finished = asyncio.Event(), asyncio.Event()
+
+    async def live() -> None:
+        """Opens and closes the app in one task, as a server does. The MCP library insists on that."""
+        async with application.router.lifespan_context(application):
+            started.set()
+            await finished.wait()
+
+    life = asyncio.create_task(live())
+    waiting = asyncio.create_task(started.wait())
+    await asyncio.wait([life, waiting], return_when=asyncio.FIRST_COMPLETED)
+    if life.done():
+        waiting.cancel()
+        await life  # shows why the app did not start
+    services: Services = application.state.services
+    await services.engine.close()
+    services.engine = RulesEngine(settings, transport=httpx.MockTransport(recorded_engine))
+    services.sign_in_limit._burst = 10_000
+    yield application
+    finished.set()
+    await life
 
 
 @pytest.fixture(scope="session")

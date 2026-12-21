@@ -36,10 +36,22 @@ class ModelRefusedError(RuntimeError):
 
 
 class ModelWriter:
-    def __init__(self, model: BaseChatModel) -> None:
+    """``languages`` lists what the model writes well. Other languages go to the templates.
+
+    A 7B model on a laptop writes good English, but its Hindi contains invented words. No check would notice that.
+    """
+
+    def __init__(
+        self, model: BaseChatModel, languages: frozenset[Language] = frozenset({"en", "hi"})
+    ) -> None:
         self._model = model
+        self._languages = languages
 
     async def write(self, material: Material) -> AsyncIterator[str]:
+        if material.language not in self._languages:
+            async for word in TemplateWriter().write(material):
+                yield word
+            return
         message = writer_message(
             material.question,
             language=material.language,

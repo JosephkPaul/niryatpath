@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from niryat_api.assistant.graph import Context, State, build_graph
 from niryat_api.assistant.guard import check_question
 from niryat_api.assistant.planner import ModelPlanner, Planner, RulePlanner
-from niryat_api.assistant.schemas import Answer, Turn
+from niryat_api.assistant.schemas import Answer, Language, Turn
 from niryat_api.assistant.toolbox import Toolbox
 from niryat_api.assistant.writer import ModelWriter, TemplateWriter, Writer
 from niryat_api.database.models import AnswerCache, ChatMessage, Conversation, DataRelease, UsageEvent, User
@@ -32,6 +32,7 @@ from niryat_api.llm.provider import create_chat_model, model_name
 from niryat_api.llm.usage import from_callback
 from niryat_api.observability import ANSWERS, LLM_TOKENS
 from niryat_api.services import Services
+from niryat_api.settings import Settings
 
 log = structlog.get_logger()
 Input = State | Command[Any]
@@ -64,14 +65,22 @@ class Assistant:
         self._services = services
         self._checkpointer = checkpointer
         self._graph = build_graph(checkpointer)
+        self.planner, self.writer = self.brains(services.settings)
+        self.toolbox = Toolbox(services)
+
+    @staticmethod
+    def brains(settings: Settings) -> tuple[Planner, Writer]:
+        """Models if a provider is configured, otherwise rules and templates."""
         planner: Planner = RulePlanner()
         writer: Writer = TemplateWriter()
-        if model := create_chat_model(services.settings, "write"):
-            writer = ModelWriter(model)
-        if model := create_chat_model(services.settings, "plan"):
-            planner = ModelPlanner(model, backup=planner)
-        self.planner, self.writer = planner, writer
-        self.toolbox = Toolbox(services)
+        if model := create_chat_model(settings, "write"):
+            languages: frozenset[Language] = frozenset(
+                {"en"} if settings.llm_provider == "ollama" else {"en", "hi"}
+            )
+            writer = ModelWriter(model, languages)
+        if model := create_chat_model(settings, "plan"):
+            planner = ModelPlanner(model, rules=planner)
+        return planner, writer
 
     # --- before the stream starts: every error here is a normal HTTP error -------------------------------------
 
