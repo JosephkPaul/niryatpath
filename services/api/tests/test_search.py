@@ -4,6 +4,7 @@ import pytest
 from niryat_api.search.embedding import HashingEmbedder, cached_matrix
 from niryat_api.search.lexical import Bm25
 from niryat_api.search.sources import LocalSource, fuse
+from niryat_api.search.spelling import repair
 from niryat_api.search.text import tokenize
 from niryat_api.search.vectors import ChromaStore, FaissStore
 from niryat_api.services import Services
@@ -21,10 +22,10 @@ def test_tokenizer_handles_plurals_stop_words_and_hindi() -> None:
     assert "duty" in tokenize("टी-शर्ट पर शुल्क क्या है?")
 
 
-def test_bm25_prefers_rare_words_and_repairs_typing_mistakes() -> None:
+def test_bm25_prefers_rare_words_and_typing_mistakes_are_repaired() -> None:
     index = Bm25(DOCUMENTS)
     assert index.search("cotton yarn", 2) == [3, 1]
-    assert index.search("turmric", 1) == [0]
+    assert repair("Turmric powder", index.vocabulary) == "turmeric powder"
     assert index.search("rocket", 5) == []
 
 

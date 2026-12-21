@@ -20,7 +20,8 @@ from niryat_api.database.models import DataRelease
 from niryat_api.database.session import Database
 from niryat_api.search.embedding import Embedder, Matrix
 from niryat_api.search.sources import Candidate
-from niryat_api.search.text import tokenize
+from niryat_api.search.spelling import closest
+from niryat_api.search.text import replace_words, tokenize
 
 log = structlog.get_logger()
 
@@ -28,6 +29,18 @@ Kind = Literal["products", "passages"]
 
 #: Created by migration 0002. They hold a copy of other tables in a form made for search.
 TABLES = ("search_postings", "search_terms", "search_documents")
+#: For each unknown word the most similar known ones. The trigram index makes this fast.
+_SPELLING = """
+SELECT asked.word, ARRAY(
+    SELECT term.word
+    FROM search_terms AS term
+    WHERE term.kind = '{kind}' AND term.word % asked.word
+    ORDER BY similarity(term.word, asked.word) DESC, term.word
+    LIMIT 20
+) AS similar
+FROM unnest(CAST(:words AS text[])) AS asked (word)
+WHERE NOT EXISTS (SELECT FROM search_terms AS term WHERE term.kind = '{kind}' AND term.word = asked.word)
+"""
 _HYBRID = files("niryat_api.search").joinpath("hybrid.sql").read_text(encoding="utf-8")
 
 
@@ -35,7 +48,18 @@ class PostgresSource:
     def __init__(self, database: Database, embedder: Embedder, kind: Kind) -> None:
         self._database = database
         self._embedder = embedder
-        self._statement = text(_HYBRID.replace("{kind}", kind))
+        self._hybrid = text(_HYBRID.replace("{kind}", kind))
+        self._spelling = text(_SPELLING.replace("{kind}", kind))
+
+    async def corrected(self, query: str) -> str:
+        async with self._database.session() as session:
+            # The default of 0.3 would miss swapped letters: "shirmp" and "shrimp" share few groups of three.
+            await session.execute(text("SET LOCAL pg_trgm.similarity_threshold = 0.2"))
+            rows = await session.execute(self._spelling, {"words": tokenize(query)})
+            similar = {row.word: row.similar for row in rows}
+        return replace_words(
+            query, {word: known for word in similar if (known := closest(word, similar[word]))}
+        )
 
     async def candidates(self, query: str, limit: int) -> list[Candidate]:
         vector = await asyncio.to_thread(self._embedder.query, query)
@@ -47,7 +71,7 @@ class PostgresSource:
         async with self._database.session() as session:
             # The index looks at this many neighbours. More than the limit gives a better recall.
             await session.execute(text("SET LOCAL hnsw.ef_search = 200"))
-            rows = await session.execute(self._statement, values)
+            rows = await session.execute(self._hybrid, values)
             return [Candidate(row.id, row.score, row.lexical_rank, row.dense_rank) for row in rows]
 
 

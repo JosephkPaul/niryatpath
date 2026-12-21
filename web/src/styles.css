@@ -506,6 +506,16 @@ legend {
 .chip:hover {
   border-color: var(--brand);
 }
+.news {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+.news p {
+  margin: 0.2rem 0 0;
+}
+
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

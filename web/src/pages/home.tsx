@@ -5,7 +5,7 @@ import { Bars } from "~/components/charts";
 import { Loaded } from "~/components/common";
 import { ProductSearch } from "~/components/product-search";
 import { useLanguage } from "~/i18n";
-import { euroShort } from "~/lib/format";
+import { day, euroShort } from "~/lib/format";
 
 const EXAMPLES = [
   { code: "610910", en: "Cotton T-shirts", hi: "सूती टी-शर्ट" },
@@ -17,6 +17,32 @@ const EXAMPLES = [
 ] as const;
 /** The first step is the search field above. */
 const STEP_LINKS = ["", "/origin", "/assistant", "/my/documents"];
+
+function News() {
+  const { t, language } = useLanguage();
+  const { data } = useQuery(queries.agreement());
+  if (!data?.news.length) return null;
+  return (
+    <section>
+      <h2>{t.home.news}</h2>
+      <ul className="news">
+        {data.news.map((item) => (
+          <li key={item.url}>
+            <a href={item.url} rel="noreferrer" target="_blank" lang="en">
+              {item.title}
+            </a>
+            <p className="muted">
+              {[item.source, item.published_on && day(item.published_on, language)]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+            {item.comment && <p lang="en">{item.comment}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function Home() {
   const { t, language } = useLanguage();
@@ -58,6 +84,7 @@ export function Home() {
           )}
         </Loaded>
       </section>
+      <News />
       <section>
         <h2>{t.home.steps}</h2>
         <ol className="steps">

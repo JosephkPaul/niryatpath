@@ -252,6 +252,25 @@ class KnowledgePassage(Base):
     content_hash: Mapped[str] = mapped_column(String(64))
 
 
+class WatchEvent(Base):
+    """Official news that the watcher found. A person decides what happens with it."""
+
+    __tablename__ = "watch_events"
+    __table_args__ = (Index("ix_watch_status_seen", "status", "seen_at"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    source: Mapped[str] = mapped_column(String(60))
+    url: Mapped[str] = mapped_column(String(500))
+    title: Mapped[str] = mapped_column(String(1000))
+    topics: Mapped[list[str]]
+    published_on: Mapped[date | None]
+    #: new, published (exporters see it) or ignored
+    status: Mapped[str] = mapped_column(String(12), default="new")
+    #: What it means for exporters, in one or two sentences.
+    comment: Mapped[str] = mapped_column(String(500), default="")
+    seen_at: Mapped[Created]
+
+
 class DataRelease(Base):
     """Which version of the published data is loaded."""
 

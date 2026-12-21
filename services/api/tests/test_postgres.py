@@ -44,6 +44,8 @@ async def test_sql_ranks_like_python(postgres: Settings, services: Services, que
     )
     expected = await local.candidates(query, 40)
     found = await PostgresSource(services.database, embedder, "products").candidates(query, 40)
+    source = PostgresSource(services.database, embedder, "products")
+    assert await source.corrected(query) == await local.corrected(query)
     by_words = {c.id: c.lexical_rank for c in expected if c.lexical_rank}
     assert {
         c.id: c.lexical_rank for c in found if c.lexical_rank and c.id in by_words
@@ -52,6 +54,23 @@ async def test_sql_ranks_like_python(postgres: Settings, services: Services, que
     nearest = {c.id for c in expected if c.dense_rank}
     assert len(nearest & {c.id for c in found if c.dense_rank}) >= 0.8 * len(nearest)
     assert {c.id for c in expected[:2]} <= {c.id for c in found[:5]}
+
+
+@pytest.mark.parametrize(
+    ("typed", "meant"),
+    [
+        ("turmric powder", "turmeric powder"),
+        ("Frozen shirmp from Kochi", "Frozen shrimp from Kochi"),
+        ("leather shose", "leather shoe"),
+        ("cotton t-shirt", "cotton t-shirt"),
+        ("610910", "610910"),
+    ],
+)
+async def test_sql_repairs_typing_mistakes(
+    postgres: Settings, services: Services, typed: str, meant: str
+) -> None:
+    source = PostgresSource(services.database, HashingEmbedder(), "products")
+    assert await source.corrected(typed) == meant
 
 
 async def test_an_unchanged_index_is_not_built_again(postgres: Settings, services: Services) -> None:

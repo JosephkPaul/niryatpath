@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import difflib
 from collections import Counter, defaultdict
-from collections.abc import Sequence
-from functools import lru_cache
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -33,22 +31,16 @@ class Bm25:
             counts_in_doc = np.array([e[1] for e in entries], dtype=float)
             idf = np.log(1 + (self._size - len(ids) + 0.5) / (len(ids) + 0.5))
             self._weights[term] = (ids, idf * counts_in_doc * (k1 + 1) / (counts_in_doc + norm[ids]))
-        self._closest = lru_cache(maxsize=2048)(self._closest_term)
 
-    def _closest_term(self, term: str) -> str | None:
-        """Repairs typing mistakes: "turmric" finds "turmeric"."""
-        if term in self._weights:
-            return term
-        if len(term) < 5 or term.isdigit():
-            return None
-        matches = difflib.get_close_matches(term, self._weights, n=1, cutoff=0.82)
-        return matches[0] if matches else None
+    @property
+    def vocabulary(self) -> Mapping[str, object]:
+        return self._weights
 
     def search(self, query: str, limit: int) -> list[int]:
         """Document numbers, best first."""
         scores = np.zeros(self._size)
-        for token in tokenize(query):
-            if term := self._closest(token):
+        for term in tokenize(query):
+            if term in self._weights:
                 ids, weights = self._weights[term]
                 scores[ids] += weights
         order = np.argsort(-scores, kind="stable")[:limit]

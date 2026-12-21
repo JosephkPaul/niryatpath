@@ -6,9 +6,10 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
 
-from niryat_api.database.models import CatalogueProduct
+from niryat_api.database.models import CatalogueProduct, WatchEvent
 from niryat_api.deps import ServicesDep, SessionDep
 from niryat_api.domain import landed_cost, markets, origin, requirements, tariffs
 from niryat_api.errors import NotFound
@@ -32,18 +33,38 @@ class ProductDetails(ProductMatch):
     entry_into_force: date
 
 
+class News(BaseModel):
+    """An official publication that a person has checked."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    source: str
+    url: str
+    title: str
+    published_on: date | None
+    comment: str
+
+
 class Agreement(BaseModel):
     signed_on: date
     in_force: bool
     start: date  # a forecast until the agreement is in force
+    news: list[News]
 
 
 @router.get("/agreement")
-async def agreement(services: ServicesDep) -> Agreement:
-    """Whether the agreement applies, and since or from when."""
+async def agreement(services: ServicesDep, session: SessionDep) -> Agreement:
+    """Whether the agreement applies, since or from when, and the latest official news."""
     start = services.settings.entry_into_force
     in_force = services.settings.agreement_in_force and start <= date.today()
-    return Agreement(signed_on=date(2026, 12, 16), in_force=in_force, start=start)
+    newest = (
+        select(WatchEvent)
+        .where(WatchEvent.status == "published")
+        .order_by(WatchEvent.published_on.desc())
+        .limit(5)
+    )
+    news = [News.model_validate(event) for event in await session.scalars(newest)]
+    return Agreement(signed_on=date(2026, 12, 16), in_force=in_force, start=start, news=news)
 
 
 def _match(product: CatalogueProduct) -> ProductMatch:

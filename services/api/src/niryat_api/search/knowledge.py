@@ -45,6 +45,7 @@ class KnowledgeSearch:
         """Search with one or more phrasings of the same question and merge the results."""
         best: dict[str, float] = {}
         product = digits(code)
+        queries = [await self._source.corrected(query) for query in queries]
         for query in queries:
             for candidate in await self._source.candidates(query, 24):
                 passage = self._passages.get(candidate.id)

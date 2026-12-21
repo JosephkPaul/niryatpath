@@ -18,7 +18,6 @@ depends_on: str | Sequence[str] | None = None
 UPGRADE = """
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE EXTENSION IF NOT EXISTS fuzzystrmatch;
 
 CREATE TABLE search_documents (
     kind varchar(20) NOT NULL,

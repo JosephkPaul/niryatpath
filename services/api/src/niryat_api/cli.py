@@ -55,25 +55,54 @@ def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
 def prepare() -> None:
     """Create the database, load the data and build the search index. ``serve`` does the same on its first start."""
 
+    from niryat_api.assistant.checkpoints import open_checkpointer
+
     async def run() -> None:
-        async with _services():
+        async with _services() as services, open_checkpointer(services.settings):
             typer.echo("Database, data and search index are ready.")
 
     _wait(run())
 
 
 @app.command()
+def download_models() -> None:
+    """Fetch the search models, so that a later start needs no internet. Used while building the container image."""
+    from niryat_api.search.embedding import create_embedder
+    from niryat_api.search.rerank import create_reranker
+
+    settings = get_settings()
+    create_embedder(settings).query("ready")
+    create_reranker(settings)
+    typer.echo(f"The models are in {settings.model_folder}.")
+
+
+@app.command()
 def worker() -> None:
     """Run background jobs until you stop it."""
     from niryat_api.jobs import work_forever
+    from niryat_api.watch import watch_forever
 
     configure_logging(as_json=get_settings().log_json)
 
     async def run() -> None:
-        async with _services() as services:
-            await work_forever(services)
+        async with _services() as services, asyncio.TaskGroup() as tasks:
+            tasks.create_task(work_forever(services))
+            if services.settings.watch_daily:
+                tasks.create_task(watch_forever(services.database))
 
     _wait(run())
+
+
+@app.command()
+def watch(days: Annotated[int, typer.Option(help="How far to look back.")] = 30) -> None:
+    """Look for new EU acts and official news about trade with India. The back office shows what it finds."""
+    from niryat_api.watch import check_sources
+
+    async def run() -> int:
+        async with _services() as services:
+            return await check_sources(services.database, days)
+
+    typer.echo(f"{_wait(run())} new items.")
 
 
 @app.command()

@@ -142,7 +142,7 @@ export interface paths {
         };
         /**
          * Agreement
-         * @description Whether the agreement applies, and since or from when.
+         * @description Whether the agreement applies, since or from when, and the latest official news.
          */
         get: operations["agreement_api_v1_agreement_get"];
         put?: never;
@@ -575,6 +575,8 @@ export interface components {
              * Format: date
              */
             start: string;
+            /** News */
+            news: components["schemas"]["News"][];
         };
         /** Alternative */
         Alternative: {
@@ -1026,6 +1028,22 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * News
+         * @description An official publication that a person has checked.
+         */
+        News: {
+            /** Source */
+            source: string;
+            /** Url */
+            url: string;
+            /** Title */
+            title: string;
+            /** Published On */
+            published_on: string | null;
+            /** Comment */
+            comment: string;
         };
         /** NextStep */
         NextStep: {

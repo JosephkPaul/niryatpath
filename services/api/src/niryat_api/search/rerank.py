@@ -27,4 +27,4 @@ class CrossEncoderReranker:
 def create_reranker(settings: Settings) -> Reranker | None:
     if not settings.rerank or settings.embedder == "hashing":
         return None
-    return CrossEncoderReranker(settings.reranker_model, settings.state_dir / "models")
+    return CrossEncoderReranker(settings.reranker_model, settings.model_folder)

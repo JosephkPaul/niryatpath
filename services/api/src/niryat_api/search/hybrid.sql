@@ -4,23 +4,9 @@
 -- {kind} is 'products' or 'passages'. It is written into the text instead of being a parameter, because
 -- PostgreSQL can only use a partial index if it sees the value while planning.
 WITH words AS (
-    -- A word that we do not know is replaced by the most similar one: "turmric" finds "turmeric".
-    SELECT
-        coalesce(exact.word, closest.word) AS word,
-        coalesce(exact.documents, closest.documents) AS documents
+    SELECT term.word, term.documents
     FROM unnest(CAST(:words AS text[])) AS asked (word)
-    LEFT JOIN search_terms AS exact ON exact.kind = '{kind}' AND exact.word = asked.word
-    LEFT JOIN LATERAL (
-        SELECT term.word, term.documents
-        FROM search_terms AS term
-        WHERE exact.word IS NULL
-            AND term.kind = '{kind}'
-            AND asked.word !~ '^[0-9]+$'
-            AND term.word % asked.word                                                   -- uses the trigram index
-            AND levenshtein(term.word, asked.word) <= length(asked.word) / 6             -- 1 mistake from 6 letters on
-        ORDER BY similarity(term.word, asked.word) DESC, term.word
-        LIMIT 1
-    ) AS closest ON true
+    INNER JOIN search_terms AS term ON term.kind = '{kind}' AND term.word = asked.word
 ),
 corpus AS (
     SELECT count(*) AS documents, greatest(avg(length), 1) AS average_length

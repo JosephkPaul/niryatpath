@@ -44,6 +44,7 @@ export const en = {
     examples: "Examples",
     sectorsTitle: "Where Indian exports save the most duty",
     sectorsLead: "Estimated duty that EU buyers would save per year, once all cuts are complete.",
+    news: "Official news",
     steps: "Four steps to the lower duty",
     step: [
       { title: "Find the duty", text: "Today, on the first day and in each later year." },

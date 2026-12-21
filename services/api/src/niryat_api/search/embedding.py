@@ -68,7 +68,7 @@ class HashingEmbedder:
 def create_embedder(settings: Settings) -> Embedder:
     if settings.embedder == "hashing":
         return HashingEmbedder()
-    return FastEmbedder(settings.embedding_model, settings.state_dir / "models")
+    return FastEmbedder(settings.embedding_model, settings.model_folder)
 
 
 def cached_matrix(embedder: Embedder, name: str, texts: Sequence[str], folder: Path) -> Matrix:

@@ -1,0 +1,23 @@
+# Send only sources to the Docker daemon.
+**
+!pyproject.toml
+!uv.lock
+!packages/*/pyproject.toml
+!packages/*/src/**
+!services/*/pyproject.toml
+!services/*/src/**
+!services/rules-engine/pom.xml
+!services/rules-engine/mvnw
+!services/rules-engine/.mvn/**
+!data/knowledge/**
+!data/marts/**
+!data/reference/**
+!data/sql/**
+!lakehouse/pyproject.toml
+!lakehouse/src/**
+!web/**
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report
+**/__pycache__
