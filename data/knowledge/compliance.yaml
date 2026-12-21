@@ -1,0 +1,333 @@
+# EU requirements by product. `hs` uses prefixes and ranges ("61-63", "8517", "*").
+# severity: blocker = goods can be refused or not sold; important = usually needed; advice = plan ahead.
+# who: exporter = you do it; importer = your EU buyer does it with your help.
+requirements:
+  - id: statement-on-origin
+    title: Statement on Origin for the lower duty
+    hs: ["*"]
+    severity: important
+    who: exporter
+    stage: before_shipment
+    applies_from: null
+    summary: Without it your buyer pays the normal duty. It only works once the agreement is in force.
+    evidence: [Statement on Origin, bill of materials with HS codes, supplier declarations]
+    source: {label: "FTA Articles 3.16 to 3.18", url: "https://data.consilium.europa.eu/doc/document/ST-13066-2026-ADD-1/en/pdf"}
+
+  - id: consumer-product-safety
+    title: Responsible business in the EU and safety file
+    hs: ["42", "46", "57", "61-67", "69-71", "82-83", "91-92", "94-96"]
+    severity: blocker
+    who: both
+    stage: before_sale
+    applies_from: 2024-12-13
+    summary: A consumer product needs a responsible business established in the EU, a risk analysis and traceable labels.
+    evidence: [name and address of the EU responsible business on product or packaging, risk analysis, batch number]
+    source: {label: "Regulation (EU) 2023/988", url: "https://eur-lex.europa.eu/eli/reg/2023/988/oj"}
+
+  - id: textile-fibre-label
+    title: Fibre composition label
+    hs: ["50-63", "9404"]
+    severity: blocker
+    who: exporter
+    stage: production
+    applies_from: 2012-05-08
+    summary: Textiles need a durable label with fibre names and percentages in the language of the country of sale.
+    evidence: [fibre test report, label artwork per country]
+    source: {label: "Regulation (EU) No 1007/2011", url: "https://eur-lex.europa.eu/eli/reg/2011/1007/oj"}
+
+  - id: footwear-label
+    title: Material label on shoes
+    hs: ["6401-6405"]
+    severity: blocker
+    who: exporter
+    stage: production
+    applies_from: 1996-03-23
+    summary: Shoes must show the main material of the upper, the lining and sock, and the outer sole.
+    evidence: [pictogram label on at least one shoe of each pair]
+    source: {label: "Directive 94/11/EC", url: "https://eur-lex.europa.eu/eli/dir/1994/11/oj"}
+
+  - id: reach-restrictions
+    title: Restricted chemicals in articles
+    hs: ["39", "41-43", "50-64", "71", "83", "94-96"]
+    severity: blocker
+    who: exporter
+    stage: production
+    applies_from: 2009-06-01
+    summary: REACH Annex XVII limits azo dyes, chromium VI in leather, nickel, lead, cadmium, phthalates and others.
+    evidence: [test report from an accredited laboratory, restricted substances list signed by suppliers]
+    source: {label: "Regulation (EC) No 1907/2006 (REACH)", url: "https://eur-lex.europa.eu/eli/reg/2006/1907/oj"}
+
+  - id: reach-registration
+    title: REACH registration of chemicals
+    hs: ["28-29", "3204-3206", "34", "38"]
+    severity: blocker
+    who: both
+    stage: before_shipment
+    applies_from: 2018-05-31
+    summary: Substances from one tonne a year must be registered by the importer or by an only representative in the EU.
+    evidence: [registration number or only-representative appointment, safety data sheet]
+    source: {label: "Regulation (EC) No 1907/2006 (REACH)", url: "https://eur-lex.europa.eu/eli/reg/2006/1907/oj"}
+
+  - id: cosmetics
+    title: Cosmetic product safety report and notification
+    hs: ["3303-3307", "3401"]
+    severity: blocker
+    who: both
+    stage: before_sale
+    applies_from: 2013-07-11
+    summary: Cosmetics need a responsible person in the EU, a safety report and notification in the CPNP portal.
+    evidence: [cosmetic product safety report, product information file, CPNP reference]
+    source: {label: "Regulation (EC) No 1223/2009", url: "https://eur-lex.europa.eu/eli/reg/2009/1223/oj"}
+
+  - id: medicines
+    title: Marketing authorisation and GMP for medicines
+    hs: ["30"]
+    severity: blocker
+    who: both
+    stage: before_sale
+    applies_from: null
+    summary: Medicines need an EU or national marketing authorisation and manufacturing sites with an EU GMP certificate.
+    evidence: [EU GMP certificate, marketing authorisation held by an EU company, batch release by a qualified person]
+    source: {label: "European Medicines Agency, GMP", url: "https://www.ema.europa.eu/en/human-regulatory-overview/research-development/compliance-research-development/good-manufacturing-practice"}
+
+  - id: ce-machinery
+    title: CE marking for machinery
+    hs: ["8408", "8412-8415", "8418-8438", "8441-8468", "8474-8480"]
+    severity: blocker
+    who: exporter
+    stage: before_sale
+    applies_from: 2027-01-14
+    summary: Machines need a risk assessment, technical file, instructions and an EU declaration of conformity.
+    evidence: [technical file, EU declaration of conformity, CE mark, instructions in the user's language]
+    source: {label: "Regulation (EU) 2023/1230", url: "https://eur-lex.europa.eu/eli/reg/2023/1230/oj"}
+
+  - id: ce-electrical
+    title: CE marking for electrical and electronic goods
+    hs: ["8414-8415", "8418", "8421-8423", "8443", "8450-8452", "8467", "8470-8473", "85", "9018-9032", "9405"]
+    severity: blocker
+    who: exporter
+    stage: before_sale
+    applies_from: 2016-04-20
+    summary: Electrical goods must meet the low-voltage, electromagnetic-compatibility and hazardous-substance rules.
+    evidence: [LVD and EMC test reports, RoHS declaration, EU declaration of conformity]
+    source: {label: "Directives 2014/35/EU, 2014/30/EU and 2011/65/EU", url: "https://eur-lex.europa.eu/eli/dir/2014/35/oj"}
+
+  - id: radio-equipment
+    title: Radio equipment rules for connected products
+    hs: ["8517", "8525-8527", "8529"]
+    severity: blocker
+    who: exporter
+    stage: before_sale
+    applies_from: 2017-06-13
+    summary: Anything with Wi-Fi, Bluetooth or mobile radio must meet the Radio Equipment Directive.
+    evidence: [radio test report, EU declaration of conformity]
+    source: {label: "Directive 2014/53/EU", url: "https://eur-lex.europa.eu/eli/dir/2014/53/oj"}
+
+  - id: medical-devices
+    title: Medical device conformity
+    hs: ["3005-3006", "9018-9022"]
+    severity: blocker
+    who: both
+    stage: before_sale
+    applies_from: 2021-05-26
+    summary: Devices need classification, technical documentation, an EU authorised representative and often a notified body.
+    evidence: [certificate from a notified body, authorised-representative mandate, UDI registration]
+    source: {label: "Regulation (EU) 2017/745", url: "https://eur-lex.europa.eu/eli/reg/2017/745/oj"}
+
+  - id: protective-equipment
+    title: Personal protective equipment
+    hs: ["4015", "6116", "6210-6211", "6216", "6506", "9004", "9020"]
+    severity: important
+    who: exporter
+    stage: before_sale
+    applies_from: 2018-04-21
+    summary: Applies if the item is sold as protection, for example work gloves, helmets or safety glasses.
+    evidence: [type-examination certificate, EU declaration of conformity]
+    source: {label: "Regulation (EU) 2016/425", url: "https://eur-lex.europa.eu/eli/reg/2016/425/oj"}
+
+  - id: toys
+    title: Toy safety
+    hs: ["9503"]
+    severity: blocker
+    who: exporter
+    stage: before_sale
+    applies_from: 2011-07-20
+    summary: Toys need CE marking and chemical and mechanical tests. A new toy regulation with a digital passport applies from 1 August 2030.
+    evidence: [EN 71 test report, technical file, EU declaration of conformity]
+    source: {label: "Directive 2009/48/EC and Regulation (EU) 2025/2509", url: "https://eur-lex.europa.eu/eli/reg/2025/2509/oj"}
+
+  - id: food-contact
+    title: Food-contact materials
+    hs: ["3923-3924", "4419", "4823", "6911-6912", "7013", "7323", "7418", "7615", "8211", "8215"]
+    severity: blocker
+    who: exporter
+    stage: production
+    applies_from: 2004-12-03
+    summary: Kitchenware and tableware must not release harmful substances into food. Ceramics have limits for lead and cadmium.
+    evidence: [migration test report, declaration of compliance, glass-and-fork symbol where needed]
+    source: {label: "Regulation (EC) No 1935/2004", url: "https://eur-lex.europa.eu/eli/reg/2004/1935/oj"}
+
+  - id: food-safety
+    title: Food safety, residues and contaminants
+    hs: ["02-05", "07-13", "15-22"]
+    severity: blocker
+    who: both
+    stage: production
+    applies_from: 2005-01-01
+    summary: Food must be traceable and stay within EU limits for pesticide residues and contaminants such as aflatoxins.
+    evidence: [residue test report against EU limits, HACCP plan, batch traceability]
+    source: {label: "Regulations (EC) No 178/2002, (EC) No 396/2005 and (EU) 2023/915", url: "https://eur-lex.europa.eu/eli/reg/2005/396/oj"}
+
+  - id: increased-controls
+    title: Extra border checks for some Indian foods
+    hs: ["0708-0709", "0904", "0906-0910", "1202", "1207", "1211", "2008", "2103", "2106"]
+    severity: important
+    who: both
+    stage: before_shipment
+    applies_from: 2019-12-14
+    summary: Some Indian products are on the EU list for extra checks or need a certificate and test result. The list changes regularly.
+    evidence: [current list entry for the product, official certificate and laboratory report where listed]
+    source: {label: "Regulation (EU) 2019/1793, consolidated", url: "https://eur-lex.europa.eu/eli/reg_impl/2019/1793/oj"}
+
+  - id: animal-products
+    title: Approved establishment and health certificate
+    hs: ["02-05", "1504", "1601-1605"]
+    severity: blocker
+    who: exporter
+    stage: before_shipment
+    applies_from: 2006-01-01
+    summary: Meat, fish, dairy, eggs and honey need an EU-listed establishment, an official certificate and entry through TRACES.
+    evidence: [EU approval number, health certificate from the Export Inspection Council, residue tests]
+    source: {label: "European Commission, EU entry conditions", url: "https://food.ec.europa.eu/horizontal-topics/international-affairs/eu-entry-conditions_en"}
+
+  - id: catch-certificate
+    title: Catch certificate for wild fish
+    hs: ["0302-0308", "1604-1605"]
+    severity: blocker
+    who: both
+    stage: before_shipment
+    applies_from: 2010-01-01
+    summary: Wild-caught marine fish needs a validated catch certificate. Farmed products such as vannamei shrimp do not.
+    evidence: [validated catch certificate, vessel licence]
+    source: {label: "Regulation (EC) No 1005/2008", url: "https://eur-lex.europa.eu/eli/reg/2008/1005/oj"}
+
+  - id: plant-health
+    title: Phytosanitary certificate
+    hs: ["06", "0701-0709", "0714", "0801-0810", "1209", "4403-4408"]
+    severity: blocker
+    who: exporter
+    stage: before_shipment
+    applies_from: 2019-12-14
+    summary: Fresh fruit, vegetables, plants, seeds and some wood need a certificate from India's plant protection service.
+    evidence: [phytosanitary certificate]
+    source: {label: "Regulation (EU) 2016/2031", url: "https://eur-lex.europa.eu/eli/reg/2016/2031/oj"}
+
+  - id: organic
+    title: Organic certificate, if you claim organic
+    hs: ["07-24", "5201", "6101-6117", "6201-6217"]
+    severity: advice
+    who: exporter
+    stage: before_shipment
+    applies_from: 2022-01-01
+    summary: Organic food needs an EU-recognised control body and a certificate of inspection in TRACES for each consignment.
+    evidence: [certificate of inspection]
+    source: {label: "Regulation (EU) 2018/848", url: "https://eur-lex.europa.eu/eli/reg/2018/848/oj"}
+
+  - id: deforestation
+    title: Deforestation-free proof (EUDR)
+    hs: ["0901", "18", "1507", "1511", "4001", "4005-4013", "4015-4017", "4401-4421", "47-49", "9401", "9403"]
+    severity: blocker
+    who: both
+    stage: before_shipment
+    applies_from: 2026-12-30
+    summary: Coffee, rubber, wood and paper goods need plot coordinates and proof of legality. Small firms have until 30 June 2027.
+    evidence: [plot geolocation, harvest dates, legality documents]
+    source: {label: "Regulation (EU) 2023/1115", url: "https://eur-lex.europa.eu/eli/reg/2023/1115/oj"}
+
+  - id: cbam
+    title: Carbon border charge (CBAM) emissions data
+    hs: ["2523", "2804", "2808", "2814", "3102", "3105", "7201", "7203", "7205-7229", "7301-7311", "7318", "7326", "7601", "7603-7614", "7616"]
+    severity: important
+    who: both
+    stage: before_shipment
+    applies_from: 2026-01-01
+    summary: The importer needs verified emissions data for your plant, unless it stays within 50 tonnes of CBAM goods a year.
+    evidence: [verified emissions report per installation, carbon price paid in India]
+    source: {label: "Regulation (EU) 2025/2083", url: "https://eur-lex.europa.eu/eli/reg/2025/2083/oj"}
+
+  - id: construction-products
+    title: Construction product declaration
+    hs: ["6801-6811", "6901-6908", "6910", "7003-7008", "7016", "7308", "7610"]
+    severity: important
+    who: exporter
+    stage: before_sale
+    applies_from: 2013-07-01
+    summary: Building products covered by a harmonised standard need a declaration of performance and CE marking.
+    evidence: [declaration of performance, test report from a notified body]
+    source: {label: "Regulation (EU) 2024/3110", url: "https://eur-lex.europa.eu/eli/reg/2024/3110/oj"}
+
+  - id: tyres
+    title: Tyre label and type approval
+    hs: ["4011"]
+    severity: blocker
+    who: exporter
+    stage: before_sale
+    applies_from: 2021-05-01
+    summary: Tyres need an EU label for fuel efficiency, wet grip and noise, an entry in the EPREL database and type approval.
+    evidence: [EPREL entry, type-approval certificate]
+    source: {label: "Regulation (EU) 2020/740", url: "https://eur-lex.europa.eu/eli/reg/2020/740/oj"}
+
+  - id: batteries
+    title: Battery rules
+    hs: ["8506-8507"]
+    severity: blocker
+    who: both
+    stage: before_sale
+    applies_from: 2024-02-18
+    summary: Batteries need CE marking, limits on hazardous metals and, step by step, carbon-footprint data and a digital passport.
+    evidence: [EU declaration of conformity, substance test report]
+    source: {label: "Regulation (EU) 2023/1542", url: "https://eur-lex.europa.eu/eli/reg/2023/1542/oj"}
+
+  - id: rough-diamonds
+    title: Kimberley Process certificate
+    hs: ["710210", "710221", "710231"]
+    severity: blocker
+    who: exporter
+    stage: before_shipment
+    applies_from: 2003-02-01
+    summary: Rough diamonds may only travel with a Kimberley Process certificate.
+    evidence: [Kimberley Process certificate]
+    source: {label: "Kimberley Process", url: "https://www.kimberleyprocess.com/"}
+
+  - id: packaging
+    title: Packaging rules
+    hs: ["*"]
+    severity: important
+    who: both
+    stage: production
+    applies_from: 2026-08-12
+    summary: Keep packaging to the minimum, respect heavy-metal limits and give your buyer the material data for waste fees.
+    evidence: [packaging material and weight list, declaration of conformity for packaging]
+    source: {label: "Regulation (EU) 2025/40", url: "https://eur-lex.europa.eu/eli/reg/2025/40/oj"}
+
+  - id: wood-packaging
+    title: Treated and stamped wooden pallets
+    hs: ["*"]
+    severity: important
+    who: exporter
+    stage: before_shipment
+    applies_from: 2005-03-01
+    summary: Wooden pallets and crates must be heat-treated or fumigated and carry the ISPM 15 stamp.
+    evidence: [ISPM 15 stamp on pallets]
+    source: {label: "Regulation (EU) 2016/2031", url: "https://eur-lex.europa.eu/eli/reg/2016/2031/oj"}
+
+  - id: forced-labour
+    title: Proof that no forced labour was used
+    hs: ["*"]
+    severity: advice
+    who: both
+    stage: planning
+    applies_from: 2027-12-14
+    summary: Goods made with forced labour will be banned from the EU market. Map your suppliers now.
+    evidence: [supplier map, social audit reports]
+    source: {label: "Regulation (EU) 2024/3015", url: "https://eur-lex.europa.eu/eli/reg/2024/3015/oj"}

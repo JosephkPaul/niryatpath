@@ -1,0 +1,97 @@
+chapter,name,sector
+01,Live animals,Agriculture and food
+02,Meat,Agriculture and food
+03,Fish and seafood,Marine products
+04,"Dairy, eggs and honey",Agriculture and food
+05,Other animal products,Agriculture and food
+06,Plants and flowers,Agriculture and food
+07,Vegetables,Agriculture and food
+08,Fruit and nuts,Agriculture and food
+09,"Coffee, tea and spices",Agriculture and food
+10,Cereals,Agriculture and food
+11,"Flour, malt and starch",Agriculture and food
+12,Oil seeds and medicinal plants,Agriculture and food
+13,"Gums, resins and plant extracts",Agriculture and food
+14,Other vegetable products,Agriculture and food
+15,Fats and oils,Agriculture and food
+16,Prepared meat and seafood,Marine products
+17,Sugar and confectionery,Agriculture and food
+18,Cocoa and chocolate,Agriculture and food
+19,Bakery and cereal products,Agriculture and food
+20,Prepared vegetables and fruit,Agriculture and food
+21,Other food preparations,Agriculture and food
+22,Drinks,Agriculture and food
+23,Animal feed,Agriculture and food
+24,Tobacco,Agriculture and food
+25,"Salt, stone and cement",Minerals and fuels
+26,"Ores, slag and ash",Minerals and fuels
+27,Fuels and oils,Minerals and fuels
+28,Inorganic chemicals,Chemicals
+29,Organic chemicals,Chemicals
+30,Medicines,Pharmaceuticals
+31,Fertilisers,Chemicals
+32,Dyes and paints,Chemicals
+33,Essential oils and cosmetics,Chemicals
+34,Soaps and waxes,Chemicals
+35,Glues and enzymes,Chemicals
+36,Explosives and matches,Chemicals
+37,Photographic goods,Chemicals
+38,Other chemical products,Chemicals
+39,Plastics,Plastics and rubber
+40,Rubber,Plastics and rubber
+41,Hides and leather,Leather and footwear
+42,Leather goods and bags,Leather and footwear
+43,Furs,Leather and footwear
+44,Wood,"Wood, paper and handicrafts"
+45,Cork,"Wood, paper and handicrafts"
+46,Basketware,"Wood, paper and handicrafts"
+47,Wood pulp,"Wood, paper and handicrafts"
+48,Paper,"Wood, paper and handicrafts"
+49,Printed matter,"Wood, paper and handicrafts"
+50,Silk,Textiles and clothing
+51,Wool,Textiles and clothing
+52,Cotton,Textiles and clothing
+53,Jute and other plant fibres,Textiles and clothing
+54,Man-made filaments,Textiles and clothing
+55,Man-made staple fibres,Textiles and clothing
+56,"Wadding, felt and ropes",Textiles and clothing
+57,Carpets,Textiles and clothing
+58,Special woven fabrics and embroidery,Textiles and clothing
+59,Coated and technical textiles,Textiles and clothing
+60,Knitted fabrics,Textiles and clothing
+61,Knitted clothing,Textiles and clothing
+62,Woven clothing,Textiles and clothing
+63,Home textiles,Textiles and clothing
+64,Footwear,Leather and footwear
+65,Headgear,Leather and footwear
+66,Umbrellas,Leather and footwear
+67,Feathers and artificial flowers,Leather and footwear
+68,Stone articles,Stone and ceramics
+69,Ceramics,Stone and ceramics
+70,Glass,Stone and ceramics
+71,Gems and jewellery,Gems and jewellery
+72,Iron and steel,Metals
+73,Iron and steel articles,Metals
+74,Copper,Metals
+75,Nickel,Metals
+76,Aluminium,Metals
+78,Lead,Metals
+79,Zinc,Metals
+80,Tin,Metals
+81,Other base metals,Metals
+82,Tools and cutlery,Metals
+83,Metal hardware,Metals
+84,Machinery,Machinery and electronics
+85,Electrical equipment and electronics,Machinery and electronics
+86,Railway equipment,Transport equipment
+87,Vehicles and parts,Transport equipment
+88,Aircraft,Transport equipment
+89,Ships and boats,Transport equipment
+90,Optical and medical instruments,Machinery and electronics
+91,Clocks and watches,Machinery and electronics
+92,Musical instruments,Other manufactures
+93,Arms and ammunition,Other manufactures
+94,Furniture and lighting,Other manufactures
+95,Toys and sports goods,Other manufactures
+96,Other manufactured articles,Other manufactures
+97,Art and antiques,Other manufactures

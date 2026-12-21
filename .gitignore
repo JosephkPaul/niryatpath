@@ -1,0 +1,48 @@
+# toolchain and caches
+.tools/
+.cache/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+node_modules/
+dist/
+target/
+build/
+*.egg-info/
+*.tsbuildinfo
+
+# local state and secrets
+.env
+.env.*
+!.env.example
+var/
+*.sqlite3
+*.db
+*.duckdb
+mlruns/
+mlflow.db
+spark-warehouse/
+metastore_db/
+derby.log
+
+# infrastructure
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+.databricks/
+
+# editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

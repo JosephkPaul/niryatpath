@@ -1,0 +1,74 @@
+[project]
+name = "niryatpath"
+version = "0.1.0"
+description = "AI trade copilot that helps Indian businesses use the India-EU Free Trade Agreement"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.130",
+    "mypy>=1.18",
+    "pre-commit>=4.3",
+    "pytest>=8.4",
+    "pytest-asyncio>=1.2",
+    "pytest-cov>=7.0",
+    "pytest-xdist>=3.8",
+    "ruff>=0.14",
+    "types-PyYAML>=6.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = [".tools", ".cache", "**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF", "S", "ASYNC", "PTH", "TID"]
+ignore = [
+    "E501",   # line length is handled by the formatter
+    "RUF001", # the treaty text uses typographic dashes on purpose
+    "RUF002",
+    "RUF003",
+    "S311",   # random is only used for synthetic data and jitter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]
+"lakehouse/labs/**" = ["F821", "E402", "F811", "S608"]
+"lakehouse/pipelines/**" = ["F821"]
+"loadtest/**" = ["S101", "S105"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = false
+ignore_missing_imports = true
+exclude = ["lakehouse/labs", "tests/", "migrations/"]
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers --import-mode=importlib"
+asyncio_mode = "auto"
+testpaths = ["packages"]
+markers = [
+    "spark: needs a local Spark session (Java 17+)",
+    "official: parses the official treaty PDFs from .cache/official",
+    "llm: calls a real language model",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["tradecore"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

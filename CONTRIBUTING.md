@@ -1,0 +1,44 @@
+# Working on NiryatPath
+
+## Branches and releases
+
+- `main` is always releasable. Nobody pushes to it directly.
+- Work happens on short branches: `feat/...`, `fix/...`, `docs/...`, `chore/...`.
+- Every change goes through a pull request with green checks, and is merged by a person.
+- Commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/), for example
+  `feat(origin): evaluate bilateral cumulation`.
+- Releases are Git tags with semantic versions. Each one has an entry in [CHANGELOG.md](CHANGELOG.md).
+
+## Set up
+
+```powershell
+./scripts/bootstrap.ps1
+```
+
+This installs Python packages with `uv` and the other tools into `.tools/`, with checksums. Nothing is installed system-wide.
+
+## Checks
+
+Run the same checks as CI before you push:
+
+```powershell
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy packages services/api/src
+uv run pytest -n auto
+```
+
+`uv run pre-commit install` runs the quick ones on every commit.
+
+## Definition of done
+
+- [ ] The behaviour is covered by a test that fails without the change.
+- [ ] Treaty facts name their article or annex.
+- [ ] No number shown to a user comes from a language model.
+- [ ] Secrets stay in `.env` or the cloud secret store.
+- [ ] A decision that is hard to reverse has a record in `docs/adr`.
+
+## Changing treaty data
+
+Do not edit files in `data/reference` by hand. Change the parser, run `tradecore build-reference`, and explain the difference
+in the pull request. `tests/test_official.py` compares the files with the official PDFs.

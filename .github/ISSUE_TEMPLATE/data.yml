@@ -1,0 +1,17 @@
+name: Treaty data error
+description: A duty, staging category or origin rule differs from the official text
+labels: [data]
+body:
+  - type: input
+    id: code
+    attributes:
+      label: HS or CN code
+    validations:
+      required: true
+  - type: textarea
+    id: official
+    attributes:
+      label: What the official text says
+      description: Name the annex and page.
+    validations:
+      required: true

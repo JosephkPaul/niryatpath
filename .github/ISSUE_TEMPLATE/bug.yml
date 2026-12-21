@@ -1,0 +1,21 @@
+name: Bug
+description: Something gives a wrong result or does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: product
+    attributes:
+      label: Product code, if it is about a duty or an origin result
+      placeholder: "610910"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+    validations:
+      required: true
