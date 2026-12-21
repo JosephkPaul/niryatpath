@@ -92,6 +92,9 @@ def repair_xml(text: str) -> str:
 
 
 def read_feed(source: str, rss: str) -> Iterator[Item]:
+    if "<rss" not in rss[:2000]:
+        # Some sites show a web page to machines that they do not know. We accept that and try again tomorrow.
+        raise ValueError("a web page came back instead of a feed")
     for entry in ET.fromstring(repair_xml(rss)).iter("item"):  # noqa: S314 - official feeds over TLS
         title = " ".join(html.unescape(entry.findtext("title") or "").split())
         url = (entry.findtext("link") or "").strip()

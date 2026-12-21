@@ -167,17 +167,23 @@ jobs:
             docker run --rm -i -v "$PWD/.hadolint.yaml:/.hadolint.yaml:ro" hadolint/hadolint:v2.17.0-alpine \
               hadolint --config /.hadolint.yaml - < "$file"
           done
+      - name: Make room for our images (the runner brings toolchains that we never use)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
       - name: Build and start everything
         shell: pwsh
         run: ./scripts/stack.ps1 -With office,observe
       - name: Known holes in our images
         run: |
+          docker builder prune --all --force > /dev/null
           release=$(git rev-parse --short HEAD)
           for image in api office console rules-engine web; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/root/.cache" \
               aquasec/trivy:0.77.0 image --quiet --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 \
-              "niryatpath/$image:$release"
+              --table-mode detailed "niryatpath/$image:$release"
           done
+          sudo rm -rf "$RUNNER_TEMP/trivy"
       - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
         working-directory: web
       - name: Journeys of exporters and staff in a browser
