@@ -99,7 +99,7 @@ def check_answer(
     problems = []
     evidence = [question]
     evidence += [f"{result.title} {result.summary} {result.summary_hi}" for result in results]
-    evidence += [f"{fact.label} {fact.value}" for result in results for fact in result.facts]
+    evidence += [f"{fact.label} {fact.value} {fact.value_hi}" for result in results for fact in result.facts]
     evidence += [f"{source.title} {source.heading} {source.text}" for source in sources]
     known = set().union(*(numbers_in(part) for part in evidence)) | _code_forms(evidence)
 

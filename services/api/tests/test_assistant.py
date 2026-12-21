@@ -136,18 +136,24 @@ async def test_a_rejected_statement_is_not_saved(asha: httpx.AsyncClient) -> Non
     assert (await asha.get("/api/v1/my/statements")).json() == []
 
 
-async def test_general_answers_are_cached_for_everybody(
+async def test_general_answers_are_cached_until_the_program_changes(
     asha: httpx.AsyncClient, sign_up: SignUp, services: Services, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    question = "Who signs the statement on origin?"
+    question, planned, plan = "Who signs the statement on origin?", [], RulePlanner.plan
+
+    async def counted(self: RulePlanner, text: str, *rest: Any) -> Any:
+        planned.append(text)
+        return await plan(self, text, *rest)
+
+    monkeypatch.setattr(RulePlanner, "plan", counted)
     first = await ask(asha, question)
-
-    async def fail(*_: Any) -> None:
-        raise AssertionError("the second user should get the cached answer")
-
-    monkeypatch.setattr(RulePlanner, "plan", fail)
     second = await ask(await sign_up("Ravi"), question.lower())
     assert second["text"] == first["text"]
+    assert len(planned) == 1  # the second user got the cached answer
+
+    monkeypatch.setattr(services.settings, "release", "next-version")
+    await ask(asha, question)
+    assert len(planned) == 2
 
 
 async def test_conversations_are_private_and_can_be_deleted(asha: httpx.AsyncClient, sign_up: SignUp) -> None:

@@ -146,7 +146,7 @@ async def test_model_and_rules_plan_together() -> None:
     plan = await ModelPlanner(Structured(reading), RulePlanner()).plan(question, [], "")  # type: ignore[arg-type]
     assert plan.topics == ["duty", "origin"]  # no document without a clear request
     assert plan.shipment_value_eur == 40000
-    assert plan.searches == ["origin of shirts"]
+    assert plan.searches == [question, "origin of shirts"]  # the plain question finds most notes
 
     broken = await ModelPlanner(Structured(TimeoutError()), RulePlanner()).plan(question, [], "")  # type: ignore[arg-type]
     assert broken.topics == ["origin"]

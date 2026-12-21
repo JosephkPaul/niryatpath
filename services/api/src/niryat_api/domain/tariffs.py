@@ -20,9 +20,26 @@ from niryat_api.database.models import CatalogueProduct, Opportunity, TariffLine
 from niryat_api.errors import NotFound, Unprocessable
 
 
+class Text(BaseModel):
+    """The same sentence in both languages of the app."""
+
+    en: str
+    hi: str
+
+
+#: The lists go by CAS number, so an HS code alone cannot tell whether a substance is on them.
+MEDICINE_NOTE = Text(
+    en="Many medicine ingredients are already duty-free for every country (EU list of INN substances). If yours is on"
+    " that list, there is no saving. Look up the CAS number in TARIC.",
+    hi="दवाओं के कई रसायन हर देश के लिए पहले से शुल्क-मुक्त हैं (EU की INN सूची)। अगर आपका रसायन उस सूची में है, तो कोई बचत नहीं है।"
+    " TARIC में CAS नंबर से जाँचें।",
+)
+
+
 class StagingInfo(BaseModel):
     code: str
     label: str
+    label_hi: str
     treatment: str
     free_from_year: int | None
 
@@ -88,7 +105,7 @@ class SavingsResponse(BaseModel):
     years: list[YearRow]
     first_year_saving_eur: float
     total_saving_eur: float
-    notes: list[str]
+    notes: list[Text]
 
 
 def staging_info(category: str) -> StagingInfo:
@@ -96,6 +113,7 @@ def staging_info(category: str) -> StagingInfo:
     return StagingInfo(
         code=category,
         label=staging.explanation,
+        label_hi=staging.explanation_hi,
         treatment=staging.treatment.value,
         free_from_year=staging.free_from_year,
     )
@@ -162,24 +180,41 @@ async def opportunity(session: AsyncSession, code: str) -> Opportunity | None:
     return await session.get(Opportunity, digits(code)[:6])
 
 
-def _notes(report: SavingsReport, line: TariffLine, uses_gsp: bool) -> list[str]:
+def _notes(report: SavingsReport, line: TariffLine, uses_gsp: bool) -> list[Text]:
     notes = []
     if report.gsp.status.value in ("reduced", "duty_free") and uses_gsp and report.mfn_payable > 0:
-        notes.append(
-            f"{report.gsp.note} We calculated the rate from Regulation (EU) No 978/2012, so check it in TARIC before you"
-            " quote a price."
-        )
+        source = "We calculated the rate from Regulation (EU) No 978/2012, so check it in TARIC before you quote a price."
+        source_hi = "हमने यह दर विनियम (EU) 978/2012 से निकाली है। कीमत बताने से पहले TARIC में जाँचें।"
+        notes.append(Text(en=f"{report.gsp.note} {source}", hi=f"{report.gsp.note_hi} {source_hi}"))
     if report.gsp.status.value == "suspended":
-        notes.append("GSP is suspended for this product group from India until the end of 2028.")
+        notes.append(
+            Text(
+                en="GSP is suspended for this product group from India until the end of 2028.",
+                hi="भारत के इस उत्पाद समूह के लिए GSP 2028 के अंत तक निलंबित है।",
+            )
+        )
     if line.treatment == "quota":
         notes.append(
-            "The lower rate only applies inside a yearly quota. Ask your buyer whether quota is still available."
+            Text(
+                en="The lower rate only applies inside a yearly quota. Ask your buyer whether quota is still available.",
+                hi="कम दर केवल सालाना कोटे के भीतर मिलती है। अपने खरीदार से पूछें कि कोटा बचा है या नहीं।",
+            )
         )
     if line.treatment == "excluded":
-        notes.append("This product is excluded from the agreement, so the duty does not change.")
+        notes.append(
+            Text(
+                en="This product is excluded from the agreement, so the duty does not change.",
+                hi="यह उत्पाद समझौते में शामिल नहीं है, इसलिए शुल्क नहीं बदलता।",
+            )
+        )
+    if line.code.startswith("29") and report.mfn_payable > 0:
+        notes.append(MEDICINE_NOTE)
     if report.mfn.flags:
         notes.append(
-            "This duty also has a part that depends on the recipe or the entry price. We cannot calculate that part."
+            Text(
+                en="This duty also has a part that depends on the recipe or the entry price. We cannot calculate that part.",
+                hi="इस शुल्क का एक हिस्सा सामग्री या प्रवेश मूल्य पर निर्भर है। हम उस हिस्से की गणना नहीं कर सकते।",
+            )
         )
     return notes
 

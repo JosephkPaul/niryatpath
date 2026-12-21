@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Literal, TypedDict
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 Topic = Literal["duty", "origin", "requirements", "market", "statement", "general"]
 Language = Literal["en", "hi"]
@@ -17,6 +17,18 @@ class Fact(BaseModel):
     label: str
     value: str
     label_hi: str = ""
+    value_hi: str = Field(default="", description="Only if the value contains words")
+
+
+_TITLES_HI = {
+    "duty_savings": "EU शुल्क: आज और समझौते के तहत",
+    "origin_rule": "मूल का नियम",
+    "check_origin": "मूल की जाँच",
+    "eu_requirements": "इस उत्पाद के लिए EU के नियम",
+    "market_position": "EU का बाज़ार",
+    "best_opportunities": "सबसे अच्छे अवसर",
+    "landed_cost": "खरीदार की कुल लागत",
+}
 
 
 class ToolResult(BaseModel):
@@ -29,6 +41,11 @@ class ToolResult(BaseModel):
     facts: list[Fact]
     link: str = Field(default="", description="Page of the web app with the full result")
     data: dict[str, Any] = Field(default_factory=dict)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def title_hi(self) -> str:
+        return _TITLES_HI.get(self.tool, self.title)
 
     def as_text(self) -> str:
         lines = [self.title, self.summary, *(f"- {fact.label}: {fact.value}" for fact in self.facts)]

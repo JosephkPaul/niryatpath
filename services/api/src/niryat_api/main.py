@@ -30,7 +30,7 @@ def _serve_web(app: FastAPI, dist: Path) -> None:
     """Serves the built single-page app. Unknown paths get index.html, because the router runs in the browser."""
     root = dist.resolve()
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def web(path: str) -> FileResponse:
         if path.startswith("api/"):
             raise NotFound("There is no such endpoint.")

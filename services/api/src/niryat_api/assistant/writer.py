@@ -87,13 +87,6 @@ _TEXT = {
         "estimate": "ये परिणाम अनुमान हैं, जब तक कस्टम इनकी पुष्टि नहीं करता।",
     },
 }
-_TITLES_HI = {
-    "duty_savings": "EU शुल्क: आज और समझौते के तहत",
-    "origin_rule": "मूल का नियम",
-    "eu_requirements": "इस उत्पाद के लिए EU के नियम",
-    "market_position": "EU का बाज़ार",
-    "best_opportunities": "सबसे अच्छे अवसर",
-}
 
 
 def _shorten(text: str, limit: int) -> str:
@@ -135,11 +128,13 @@ class TemplateWriter:
 
     @staticmethod
     def _result(result: ToolResult, language: Language) -> str:
-        title = _TITLES_HI.get(result.tool, result.title) if language == "hi" else result.title
-        lines = [
-            f"- {(fact.label_hi if language == 'hi' else '') or fact.label}: {fact.value}"
-            for fact in result.facts
-        ]
+        title = result.title_hi if language == "hi" else result.title
+        if language == "hi":
+            lines = [
+                f"- {fact.label_hi or fact.label}: {fact.value_hi or fact.value}" for fact in result.facts
+            ]
+        else:
+            lines = [f"- {fact.label}: {fact.value}" for fact in result.facts]
         summary = result.summary_hi if language == "hi" else result.summary
         head = [summary, ""] if summary else [f"**{title}**", ""]
         return "\n".join([*head, *lines])

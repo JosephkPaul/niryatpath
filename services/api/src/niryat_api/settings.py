@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     environment: Literal["local", "test", "compose", "cloud"] = "local"
     version: str = "0.1.0"
+    #: Git commit of the running build. Empty on a developer machine, where the source files are compared instead.
+    release: str = ""
     log_json: bool = False
     #: Where a local installation keeps its database, indexes and generated secret.
     state_dir: Path = Path("var")

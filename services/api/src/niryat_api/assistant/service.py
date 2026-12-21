@@ -9,6 +9,9 @@ import uuid
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cache
+from importlib.resources import files
+from pathlib import Path
 from typing import Any, Literal, cast
 
 import structlog
@@ -243,10 +246,15 @@ class Assistant:
     # --- shared answers -----------------------------------------------------------------------------------------
 
     async def _cache_key(self, session: AsyncSession, question: str) -> str:
-        """Changes with the wording, the model, the notes and the day (rules can start to apply overnight)."""
+        """Changes with the wording, the model, the data, the program and the day (rules can start overnight)."""
         words = " ".join(re.findall(r"[\w\u0900-\u097F]+", question.lower()))
-        notes = await session.scalar(select(DataRelease.version).where(DataRelease.name == "knowledge"))
-        parts = [words, model_name(self._services.settings), notes, datetime.now(UTC).date().isoformat()]
+        releases = await session.execute(
+            select(DataRelease.name, DataRelease.version).order_by(DataRelease.name)
+        )
+        settings = self._services.settings
+        program = settings.release or source_fingerprint()
+        today = datetime.now(UTC).date().isoformat()
+        parts = [words, model_name(settings), [list(release) for release in releases], program, today]
         return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
     async def _cached(self, key: str) -> Answer | None:
@@ -256,6 +264,16 @@ class Assistant:
                 return None
             row.hits += 1
             return Answer.model_validate(row.answer)
+
+
+@cache
+def source_fingerprint() -> str:
+    """Changes with every line of code, so that a developer never sees the answer of an older program."""
+    digest = hashlib.sha256()
+    for package in ("niryat_api", "tradecore"):
+        for path in sorted(Path(str(files(package))).rglob("*.py")):
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 async def _history(session: AsyncSession, conversation_id: uuid.UUID) -> list[Turn]:

@@ -36,7 +36,7 @@ async def collect_evidence(toolbox: Toolbox, request: PlanRequest) -> list[ToolR
 def _fact(evidence: list[ToolResult], tool: str, *labels: str) -> str:
     facts = [f for result in evidence if result.tool == tool for f in result.facts]
     found = [
-        f"{f.label}: {f.value}"
+        f"{f.label}: {f.value.rstrip('.')}"
         for f in facts
         if not labels or any(f.label.startswith(label) for label in labels)
     ]
@@ -110,7 +110,7 @@ def write_plan(evidence: list[ToolResult], request: PlanRequest, start: date) ->
                 "The agreement lowers your buyer's cost."
                 if saves
                 else "The agreement brings no duty advantage here.",
-                f"The first thing to settle is {blockers[0].title}."
+                f"Start with this EU rule: {blockers[0].title}."
                 if blockers
                 else "No EU rule blocks this product.",
             ]
