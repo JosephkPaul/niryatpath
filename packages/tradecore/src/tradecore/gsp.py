@@ -3,7 +3,7 @@
 Many Indian goods already enter below the full duty, so the honest saving is measured against the GSP
 rate where one applies. Two regulations decide it:
 
-* Regulation (EU) No 978/2012, Article 7 and Annex V: which products get a reduction, and how much.
+* Regulation (EU) No 978/2012, Articles 7 and 34 and Annex V: which products get a reduction, and how much.
 * Regulation (EU) 2025/1909: sections suspended ("graduated") for India from 2026 to 2028.
 """
 
@@ -13,7 +13,7 @@ import html
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from enum import StrEnum
 from fractions import Fraction
 from pathlib import Path
@@ -23,7 +23,7 @@ from tradecore.duty import Duty, Term
 INDIA_SUSPENDED_2026_2028 = frozenset(
     {"S-5", "S-6a", "S-7a", "S-7b", "S-11a", "S-13", "S-14", "S-15a", "S-15b", "S-16", "S-17a", "S-17b"}
 )
-_CLOTHING_AND_TEXTILES = frozenset({"S-11a", "S-11b"})
+CLOTHING_AND_TEXTILES = frozenset({"S-11a", "S-11b"})
 _CODE = re.compile(r"(ex )?(\d{4}(?: \d{2}){0,2})(?: to (\d{4}(?: \d{2}){0,2}))?")
 
 
@@ -36,13 +36,18 @@ class GspStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class GspEntry:
-    """One product group in Annex V. ``partial`` marks "ex" codes, where only part of the code is covered."""
+    """One product group in Annex V. ``partial`` marks "ex" codes, where only part of the code is covered.
+
+    ``older_share`` is set when an older scheme charges less, as a share of the normal duty (see ``gsp_older``).
+    """
 
     section: str
     low: str
     high: str
     sensitive: bool
     partial: bool = False
+    older_share: Decimal | None = None
+    older_is_sure: bool = True
 
     def matches(self, code: str) -> bool:
         return code[: len(self.low)] >= self.low and code[: len(self.high)] <= self.high
@@ -112,21 +117,35 @@ def current_rate(entries: Iterable[GspEntry], code: str, mfn: Duty) -> GspRate:
     return GspRate(GspStatus.REDUCED, _reduce(entry, mfn), entry.section, _reduction_note(entry))
 
 
+def reduced_rate(entry: GspEntry, rate: Decimal) -> Decimal:
+    """The GSP percentage of a sensitive product: Article 7(2) and (3), then the rounding of Article 34."""
+    if entry.section in CLOTHING_AND_TEXTILES:
+        reduced = rate * Decimal("0.8")
+    else:
+        reduced = rate - Decimal("3.5")
+        if entry.older_share is not None and entry.older_is_sure:
+            reduced = min(reduced, rate * entry.older_share)
+    return Decimal(0) if reduced <= 1 else reduced.quantize(Decimal("0.1"), ROUND_DOWN)
+
+
 def _reduce(entry: GspEntry, mfn: Duty) -> Duty:
-    """Article 7(2), (4), (5) and (6)."""
+    """Article 7(2) to (6)."""
     has_percentage = any(t.is_ad_valorem for t in mfn.terms)
     terms: list[Term] = []
     for term in mfn.terms:
-        if not term.is_ad_valorem:
-            terms.append(term if has_percentage else term.scaled(Fraction(7, 10)))
-        elif entry.section in _CLOTHING_AND_TEXTILES:
-            terms.append(term.scaled(Fraction(8, 10)))
+        if term.is_ad_valorem:
+            terms.append(Term(reduced_rate(entry, term.rate)))
         else:
-            terms.append(Term(max(Decimal(0), term.rate - Decimal("3.5"))))
+            terms.append(term if has_percentage else term.scaled(Fraction(7, 10)))
     return Duty(mfn.raw, tuple(terms), maximum=mfn.maximum, flags=mfn.flags)
 
 
 def _reduction_note(entry: GspEntry) -> str:
-    if entry.section in _CLOTHING_AND_TEXTILES:
+    if entry.section in CLOTHING_AND_TEXTILES:
         return "GSP gives a 20 % cut in the duty with proof of origin."
-    return "GSP gives a cut of 3.5 percentage points with proof of origin. A few products get a little more."
+    standard = "GSP gives a cut of 3.5 percentage points with proof of origin."
+    if entry.older_share is None:
+        return standard
+    if entry.older_is_sure:
+        return "An older GSP rate is lower and still applies with proof of origin (Article 7(3) of Regulation 978/2012)."
+    return f"{standard} An older, even lower rate may apply to this code: check TARIC."

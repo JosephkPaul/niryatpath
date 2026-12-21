@@ -15,7 +15,7 @@ Any one of these: every non-originating material comes from a different heading;
 Change of heading, but shoe uppers already fixed to an inner sole or other sole part (heading 64.06) must not be imported. Loose soles, insoles and heels may be imported.
 
 ## What duty do leather goods and shoes pay now?
-Leather bags pay about 3 %, bags of textile or plastic up to 9.7 %, leather shoes 8 % and many other shoes about 17 %. GSP lowers these by 3.5 percentage points. All of them become duty-free on the first day.
+Leather bags pay about 3 %, bags of textile or plastic up to 9.7 %, leather shoes 8 % and many other shoes about 17 %. With GSP a leather bag pays nothing today, a bag of textile or plastic at most 3.3 %, a leather shoe 4.5 % and other shoes about 11.8 %. All of them become duty-free on the first day.
 
 ## Does the EU deforestation law cover leather?
 Hides and leather of headings 41.01, 41.04 and 41.07 were taken out of the scope in September 2026, according to secondary sources. Check the current annex of Regulation (EU) 2023/1115 before you ship.
