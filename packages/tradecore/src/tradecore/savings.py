@@ -21,11 +21,19 @@ class YearSaving:
     year: int
     starts: date
     ends: date
-    duty_text: str
-    duty_pct: Decimal | None
+    duty: Duty
     duty_payable: Decimal
     saving: Decimal
     preferential: bool
+
+    @property
+    def duty_text(self) -> str:
+        return str(self.duty)
+
+    @property
+    def duty_pct(self) -> Decimal | None:
+        """The percentage, or None when weight or a floor also matters."""
+        return self.duty.ad_valorem if self.duty.is_simple else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,8 +94,7 @@ def calculate(
                 year=year,
                 starts=starts,
                 ends=ends,
-                duty_text=str(duty),
-                duty_pct=duty.ad_valorem if duty.is_simple else None,
+                duty=duty,
                 duty_payable=payable,
                 saving=today - payable,
                 preferential=preferential,
