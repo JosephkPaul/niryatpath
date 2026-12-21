@@ -32,6 +32,20 @@ class ProductDetails(ProductMatch):
     entry_into_force: date
 
 
+class Agreement(BaseModel):
+    signed_on: date
+    in_force: bool
+    start: date  # a forecast until the agreement is in force
+
+
+@router.get("/agreement")
+async def agreement(services: ServicesDep) -> Agreement:
+    """Whether the agreement applies, and since or from when."""
+    start = services.settings.entry_into_force
+    in_force = services.settings.agreement_in_force and start <= date.today()
+    return Agreement(signed_on=date(2026, 12, 16), in_force=in_force, start=start)
+
+
 def _match(product: CatalogueProduct) -> ProductMatch:
     return ProductMatch(
         hs6=product.hs6,

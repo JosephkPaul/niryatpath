@@ -47,6 +47,8 @@ class Settings(BaseSettings):
 
     #: Planning date. The agreement is signed but not in force (see docs/research).
     entry_into_force: date = date(2027, 6, 1)
+    #: Set this only after the EU and India have published the official start date.
+    agreement_in_force: bool = False
 
     llm_provider: LlmProvider = "offline"
     #: Writes answers. Empty means the default of the provider.

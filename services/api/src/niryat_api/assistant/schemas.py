@@ -92,10 +92,9 @@ class Plan(BaseModel):
     statement: StatementDetails = Field(default_factory=StatementDetails)
 
 
-class Answer(BaseModel):
-    """The checked result of one question."""
+class AnswerDetails(BaseModel):
+    """Everything that the user interface shows next to the text of an answer."""
 
-    text: str
     outcome: Literal["answered", "clarify", "refused", "approval", "fallback"]
     language: Language = "en"
     topics: list[Topic] = Field(default_factory=list)
@@ -107,6 +106,12 @@ class Answer(BaseModel):
         default_factory=list, description="Problems that the output check found and fixed"
     )
     statement_id: str = ""
+
+
+class Answer(AnswerDetails):
+    """The checked result of one question."""
+
+    text: str
 
 
 class Turn(TypedDict):

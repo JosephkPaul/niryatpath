@@ -152,10 +152,7 @@ async def plan(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     made = await runtime.context.planner.plan(
         state["question"], state.get("history", []), state.get("product_name", "")
     )
-    update: dict[str, Any] = {"plan": made.model_dump(mode="json")}
-    if made.off_topic:
-        update |= _answer(_REFUSALS["off_topic"][state["language"]], "refused", state)
-    return update
+    return {"plan": made.model_dump(mode="json")}
 
 
 _NEEDS_PRODUCT: frozenset[Topic] = frozenset({"duty", "origin", "requirements", "statement"})
@@ -168,12 +165,11 @@ async def find_product(state: State, runtime: Runtime[Context]) -> dict[str, Any
     found, code = None, wanted.hs_code
     if code:
         found = products.get(code)
-    if found is None and wanted.product:
+    if found is None and (mentioned := products.mentioned_in(state["question"])):
+        found, code = mentioned, mentioned.hs6
+    if found is None and wanted.product:  # the model also understands rare products and spelling mistakes
         hits = await products.search(wanted.product, 1)
         found, code = (hits[0].product, hits[0].product.hs6) if hits else (None, "")
-    if found is None and not wanted.product:
-        mentioned = products.mentioned_in(state["question"])
-        found, code = (mentioned, mentioned.hs6) if mentioned else (None, "")
     if found is None:
         code = state.get("page_product") or state.get("product_code", "")
         found = products.get(code) if code else None
@@ -210,8 +206,6 @@ def _tool_calls(plan: Plan, code: str) -> list[tuple[str, dict[str, Any]]]:
 
 def route_work(state: State) -> list[Send] | str:
     """Fan out: every tool call and the note search run at the same time."""
-    if state.get("answer"):
-        return "finish"
     plan = Plan.model_validate(state["plan"])
     if "statement" in plan.topics:
         return "statement"
@@ -220,9 +214,15 @@ def route_work(state: State) -> list[Send] | str:
         Send("run_tool", {"name": name, "arguments": arguments})
         for name, arguments in _tool_calls(plan, code)
     ]
-    # Hindi questions are searched with a few translated words, which is not enough to call them unrelated.
-    may_refuse = plan.topics == ["general"] and not code and state["language"] == "en"
-    search = {"queries": plan.searches or [state["question"]], "code": code, "may_refuse": may_refuse}
+    # Refuse a question about other things only if the notes agree. Small models call too much "off topic", and without
+    # a model a Hindi question is searched with a few translated words, which proves nothing.
+    refuse_below = 0.0 if plan.off_topic else UNRELATED if state["language"] == "en" else None
+    search = {
+        "queries": plan.searches or [state["question"]],
+        "code": code,
+        "language": state["language"],
+        "refuse_below": refuse_below if plan.topics == ["general"] and not code else None,
+    }
     return [*work, Send("search_notes", search)]
 
 
@@ -248,8 +248,8 @@ async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[
     hits = await runtime.context.services.knowledge.search(call["queries"], code=call["code"], limit=5)
     update: dict[str, Any] = {}
     best = max((hit.relevance for hit in hits if hit.relevance is not None), default=None)
-    if best is not None and best < UNRELATED and call["may_refuse"]:
-        return _answer(_REFUSALS["off_topic"]["en"], "refused", {}, topics=["general"])
+    if best is not None and call["refuse_below"] is not None and best < call["refuse_below"]:
+        return _answer(_REFUSALS["off_topic"][call["language"]], "refused", {"language": call["language"]})
     if best is not None and best >= CLEAR_ANSWER and _is_about(call["queries"][0], hits[0]):
         update["asks_for_product"] = (
             False  # "How long must I keep records?" is about origin but needs no product
@@ -444,12 +444,8 @@ def build_graph(checkpointer: BaseCheckpointSaver[Any] | None = None) -> Graph:
     graph.add_conditional_edges(
         "guard", lambda state: "finish" if state.get("answer") else "plan", ["finish", "plan"]
     )
-    graph.add_conditional_edges(
-        "plan", lambda state: "finish" if state.get("answer") else "find_product", ["finish", "find_product"]
-    )
-    graph.add_conditional_edges(
-        "find_product", route_work, ["run_tool", "search_notes", "statement", "finish"]
-    )
+    graph.add_edge("plan", "find_product")
+    graph.add_conditional_edges("find_product", route_work, ["run_tool", "search_notes", "statement"])
     graph.add_edge("run_tool", "write")
     graph.add_conditional_edges(
         "search_notes", lambda state: "finish" if state.get("answer") else "write", ["write", "finish"]

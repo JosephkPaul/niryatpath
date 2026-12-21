@@ -109,11 +109,14 @@ class ModelPlanner:
             return plan
         if reading is None:
             return plan
+        # The plain question finds notes best. Only a Hindi question needs the English words of the model first.
+        found, own = [query.strip() for query in reading.searches if query.strip()], plan.searches
+        searches = [*own, *found] if question.isascii() else [*found, *own]
         return plan.model_copy(
             update={
                 "topics": _merge(reading.topics, plan.topics),
                 "product": reading.product.strip(),
-                "searches": [query for query in reading.searches if query.strip()][:3] or plan.searches,
+                "searches": list(dict.fromkeys(searches))[:3],
                 "off_topic": reading.off_topic and plan.topics == ["general"],
             }
         )

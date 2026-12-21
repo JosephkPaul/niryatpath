@@ -5,13 +5,14 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from niryat_api.assistant.guard import MAX_QUESTION
+from niryat_api.assistant.schemas import AnswerDetails
 from niryat_api.assistant.service import Assistant, Run
 from niryat_api.deps import SessionDep, UserDep
 
@@ -55,7 +56,8 @@ class MessageInfo(BaseModel):
     id: uuid.UUID
     role: Literal["user", "assistant"]
     text: str
-    details: dict[str, Any]
+    #: The database stores {} for messages of the user.
+    details: Annotated[AnswerDetails | None, BeforeValidator(lambda details: details or None)]
     rating: int | None
     created_at: datetime
 
