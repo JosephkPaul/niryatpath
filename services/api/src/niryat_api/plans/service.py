@@ -24,12 +24,20 @@ async def create_plan(services: Services, payload: dict[str, Any]) -> dict[str, 
     evidence = await collect_evidence(toolbox, request)
     plan, written_by, checks = write_plan(evidence, request, start), "rules", list[str]()
     if services.settings.llm_provider != "offline":
-        from niryat_api.plans.crew import create_llm, run_crew
+        from niryat_api.plans.crew import can_call_tools, create_llm, run_crew
 
         try:
             llm = create_llm(services.settings)
             if llm is not None:
-                plan = await run_crew(llm, toolbox, request, evidence, product=product.name, start=start)
+                plan = await run_crew(
+                    llm,
+                    toolbox,
+                    request,
+                    evidence,
+                    product=product.name,
+                    start=start,
+                    with_tools=await can_call_tools(services.settings),
+                )
                 written_by = "crew"
         except (
             Exception

@@ -6,7 +6,7 @@ their own tool definitions from these signatures and docstrings, so a tool is de
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import date
 from typing import Annotated
 
@@ -14,6 +14,7 @@ from pydantic import Field
 from tradecore.reference import load_partners
 
 from niryat_api.assistant.schemas import Fact, ToolResult
+from niryat_api.database.models import TariffLine
 from niryat_api.domain import landed_cost, markets, origin, requirements, tariffs
 from niryat_api.errors import NotFound, Unprocessable
 from niryat_api.services import Services
@@ -95,16 +96,18 @@ class Toolbox:
                     self._start,
                 )
             except Unprocessable as error:
-                facts += [
-                    Fact(
-                        label=f"Line {pretty_code(line.code)}",
-                        value=f"{line.base_rate} today, {tariffs.staging_info(line.staging).label}",
-                    )
-                    for line in lines[:8]
-                ]
+                facts += _group_facts(lines)
                 facts.append(Fact(label="Note", label_hi="ध्यान दें", value=error.detail))
+                summary, summary_hi = _group_summary(
+                    lines, product.name, product.name_hi or product.name, self._start
+                )
                 return ToolResult(
-                    tool="duty_savings", title="EU duty", facts=facts, link=f"/products/{product.hs6}"
+                    tool="duty_savings",
+                    title="EU duty today and under the agreement",
+                    summary=summary,
+                    summary_hi=summary_hi,
+                    facts=facts,
+                    link=f"/products/{product.hs6}",
                 )
         facts += _duty_facts(report, is_example=value_eur is None)
         summary, summary_hi = _duty_summary(report, product.name, product.name_hi or product.name)
@@ -328,6 +331,37 @@ class Toolbox:
             self.landed_cost,
             self.search_notes,
         ]
+
+
+def _group_facts(lines: Sequence[TariffLine]) -> list[Fact]:
+    facts = []
+    for codes, duty, staging in tariffs.group_by_duty(lines)[:6]:
+        names = ", ".join(pretty_code(code) for code in codes[:4])
+        more = f" and {len(codes) - 4} more" if len(codes) > 4 else ""
+        facts.append(Fact(label=f"HS {names}{more}", value=f"{duty} today. {staging.label}"))
+    return facts
+
+
+def _group_summary(lines: Sequence[TariffLine], name: str, name_hi: str, start: date) -> tuple[str, str]:
+    """One sentence for a product group whose lines have different duties."""
+    spread = tariffs.summarise(lines)
+    month = f"{start:%B %Y}"
+    if spread.treatment == "excluded":
+        return (
+            f"{name}: left out of the agreement, so today's EU duty stays.",
+            f"{name_hi}: यह समझौते से बाहर है, इसलिए EU का आज का शुल्क बना रहेगा।",
+        )
+    if spread.treatment == "duty_free":
+        return (
+            f"{name}: free of EU duty from the first day of the agreement, which is expected to start in {month}.",
+            f"{name_hi}: समझौते के पहले दिन से EU में कोई शुल्क नहीं। शुरुआत {month} में अपेक्षित है।",
+        )
+    return (
+        f"{name}: the duty depends on the exact 8-digit code. {spread.free_on_day_one} of {spread.lines} lines become"
+        f" duty-free on the first day of the agreement, which is expected to start in {month}.",
+        f"{name_hi}: शुल्क 8 अंकों के कोड पर निर्भर है। {spread.lines} में से {spread.free_on_day_one} लाइनें समझौते के पहले दिन"
+        f" से शुल्क-मुक्त होंगी। शुरुआत {month} में अपेक्षित है।",
+    )
 
 
 def _duty_summary(report: tariffs.SavingsResponse, name: str, name_hi: str) -> tuple[str, str]:

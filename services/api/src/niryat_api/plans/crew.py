@@ -17,6 +17,7 @@ from typing import Any
 os.environ.setdefault("CREWAI_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("CREWAI_TRACING_ENABLED", "false")
 
+import httpx
 from crewai import LLM, Agent, BaseLLM, Crew, Process, Task
 from crewai.tools import BaseTool
 from langchain_core.tools import StructuredTool
@@ -63,6 +64,15 @@ def _shared(
     return tool
 
 
+async def can_call_tools(settings: Settings) -> bool:
+    """Ollama refuses tools for models that were not trained to call them. The crew then works with the facts alone."""
+    if settings.llm_provider != "ollama":
+        return True
+    async with httpx.AsyncClient(base_url=settings.ollama_url, timeout=10) as http:
+        answer = await http.post("/api/show", json={"model": model_name(settings)})
+    return "tools" in answer.json().get("capabilities", [])
+
+
 def create_llm(settings: Settings) -> BaseLLM | None:
     """CrewAI has its own model classes. The settings are the same as for the assistant."""
     name = model_name(settings)
@@ -70,7 +80,13 @@ def create_llm(settings: Settings) -> BaseLLM | None:
         case "offline":
             return None
         case "ollama":
-            return LLM(model=f"ollama/{name}", base_url=settings.ollama_url, temperature=0, timeout=300)
+            return LLM(
+                model=f"ollama/{name}",
+                base_url=settings.ollama_url,
+                temperature=0,
+                timeout=300,
+                context_window_size=8192,
+            )
         case provider:
             return LLM(model=f"{provider}/{name}", max_tokens=8000, timeout=300)
 
@@ -82,7 +98,7 @@ def build_crew(llm: BaseLLM, tools: dict[str, SharedTool], check: Callable[[Any]
             goal=goal,
             backstory=backstory,
             llm=llm,
-            tools=[tools[name] for name in names],
+            tools=[tools[name] for name in names if name in tools],
             allow_delegation=False,
             max_iter=4,
             verbose=False,
@@ -161,7 +177,12 @@ def check_plan(plan: ExportPlan, evidence: list[ToolResult], request: PlanReques
     context = (
         f"{request.product_code} {request.yearly_value_eur or ''} {date.today().year} {date.today().year + 1}"
     )
-    return check_answer(_text(plan), question=context, results=evidence, sources=[])
+    problems = check_answer(_text(plan), question=context, results=evidence, sources=[])
+    rival = next((f.value for r in evidence for f in r.facts if f.label.startswith("Strongest rival")), "")
+    # Weak models like to guess here, and a wrong rival would lead to a wrong price strategy.
+    if rival and rival.split(" with ")[0] not in plan.market:
+        problems.append(f"The market section must name the strongest rival from the facts: {rival}.")
+    return problems
 
 
 async def run_crew(
@@ -172,10 +193,12 @@ async def run_crew(
     *,
     product: str,
     start: date,
+    with_tools: bool = True,
 ) -> ExportPlan:
     loop = asyncio.get_running_loop()
     seen = list(evidence)
-    tools = {function.__name__: _shared(function, loop, seen) for function in toolbox.functions()}
+    offered = toolbox.functions() if with_tools else []
+    tools = {function.__name__: _shared(function, loop, seen) for function in offered}
 
     def check(output: Any) -> tuple[bool, Any]:
         if not isinstance(output.pydantic, ExportPlan):

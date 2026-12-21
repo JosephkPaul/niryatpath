@@ -1,5 +1,7 @@
 import httpx
 import pytest
+from niryat_api.assistant.toolbox import Toolbox
+from niryat_api.services import Services
 
 
 @pytest.mark.parametrize(
@@ -20,6 +22,16 @@ async def test_people_find_products_with_their_own_words(
 ) -> None:
     response = await client.get("/api/v1/products/search", params={"q": query})
     assert expected in [match["hs6"] for match in response.json()][:3]
+
+
+async def test_product_groups_with_several_duties_are_explained(services: Services) -> None:
+    shrimp = await Toolbox(services).duty_savings("030617")
+    assert "depends on the exact 8-digit code" in shrimp.summary
+    duty = next(fact.value for fact in shrimp.facts if "0306 17 92" in fact.label)
+    assert duty.startswith("12 %, or 4.2 % with GSP today.")
+
+    rice = await Toolbox(services).duty_savings("100630")
+    assert "left out of the agreement" in rice.summary
 
 
 async def test_a_t_shirt_becomes_duty_free_on_day_one(client: httpx.AsyncClient) -> None:

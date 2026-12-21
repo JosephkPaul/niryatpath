@@ -10,7 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tradecore.duty import Duty, MissingQuantityError
+from tradecore.duty import Duty, MissingQuantityError, parse_duty
 from tradecore.hs import digits
 from tradecore.reference import load_gsp
 from tradecore.savings import SavingsReport, calculate
@@ -127,6 +127,21 @@ def summarise(lines: Sequence[TariffLine]) -> DutySummary:
     )
 
 
+def duty_text(line: TariffLine) -> str:
+    """Today's duty of one line, for example "12 %, or 4.2 % with GSP"."""
+    normal = str(parse_duty(line.base_rate))
+    has_gsp = line.gsp_status in ("reduced", "duty_free") and line.gsp_pct is not None
+    return f"{normal}, or {line.gsp_pct:g} % with GSP" if has_gsp and line.gsp_pct != line.mfn_pct else normal
+
+
+def group_by_duty(lines: Sequence[TariffLine]) -> list[tuple[list[str], str, StagingInfo]]:
+    """Lines that pay the same today and later: their codes, today's duty and the plan of the agreement."""
+    groups: dict[tuple[str, str], list[str]] = {}
+    for line in lines:
+        groups.setdefault((duty_text(line), line.staging), []).append(line.code)
+    return [(codes, duty, staging_info(staging)) for (duty, staging), codes in groups.items()]
+
+
 async def eu_lines(session: AsyncSession, code: str) -> list[TariffLine]:
     """Lines of a product group, or the single line if the code has 8 digits."""
     wanted = digits(code)
@@ -151,7 +166,8 @@ def _notes(report: SavingsReport, line: TariffLine, uses_gsp: bool) -> list[str]
     notes = []
     if report.gsp.status.value in ("reduced", "duty_free") and uses_gsp and report.mfn_payable > 0:
         notes.append(
-            "The GSP rate is our calculation from Regulation (EU) No 978/2012. Check it in TARIC before you quote a price."
+            f"{report.gsp.note} We calculated the rate from Regulation (EU) No 978/2012, so check it in TARIC before you"
+            " quote a price."
         )
     if report.gsp.status.value == "suspended":
         notes.append("GSP is suspended for this product group from India until the end of 2028.")
