@@ -1,0 +1,32 @@
+# The console for analysts as a Databricks App. It signs in as itself and may read three tables, nothing else.
+resources:
+  apps:
+    console:
+      name: niryat-console-${bundle.target}
+      description: Markets that gain most from the agreement
+      source_code_path: ../app/build
+      config:
+        command: [python, -m, niryat_console, --server.port=8000, --server.address=0.0.0.0]
+        env:
+          - {name: DATABRICKS_WAREHOUSE_ID, value_from: warehouse}
+          - {name: NIRYAT_CATALOG, value: "${var.catalog}"}
+          - {name: NIRYAT_SCHEMA, value: "${resources.schemas.gold.name}"}
+          - {name: NIRYAT_EVALS_DIR, value: reports}
+      resources:
+        - name: warehouse
+          sql_warehouse: {id: "${var.warehouse_id}", permission: CAN_USE}
+        - name: opportunity
+          uc_securable:
+            securable_type: TABLE
+            securable_full_name: ${var.catalog}.${resources.schemas.gold.name}.opportunity
+            permission: SELECT
+        - name: chapter-summary
+          uc_securable:
+            securable_type: TABLE
+            securable_full_name: ${var.catalog}.${resources.schemas.gold.name}.chapter_summary
+            permission: SELECT
+        - name: product-names
+          uc_securable:
+            securable_type: TABLE
+            securable_full_name: ${var.catalog}.${resources.schemas.gold.name}.product_names
+            permission: SELECT
