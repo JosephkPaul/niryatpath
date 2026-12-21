@@ -1,0 +1,16 @@
+{% extends "admin/index.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'desk/desk.css' %}">{% endblock %}
+{% block content %}
+<ul class="todo">
+  {% for item in todo %}
+  <li class="{% if item.count %}open{% endif %}">
+    <a href="{{ item.url }}"><strong>{{ item.count }}</strong> {{ item.text }}</a>
+  </li>
+  {% empty %}
+  <li>Your account has no role yet. Ask an administrator to add you to "Reviewers" or "Support".</li>
+  {% endfor %}
+</ul>
+<p><a href="{% url 'admin:cost' %}">Tokens and cost of the last 30 days</a></p>
+{{ block.super }}
+{% endblock %}

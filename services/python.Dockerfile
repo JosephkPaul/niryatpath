@@ -1,0 +1,59 @@
+# syntax=docker/dockerfile:1
+# One recipe for every Python service. Build from the repository root and choose a target, for example:
+#   docker build -f services/python.Dockerfile --target api .
+#   docker build -f services/python.Dockerfile --target office --build-arg PACKAGE=niryat-office --build-arg EXTRAS= .
+FROM python:3.12-slim-bookworm AS build
+RUN pip install --no-cache-dir --disable-pip-version-check uv==0.14.0
+ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 UV_PROJECT_ENVIRONMENT=/opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+WORKDIR /repo
+ARG PACKAGE=niryat-api
+ARG EXTRAS="--extra postgres --extra ollama --extra mlflow"
+# Dependencies change rarely, so they get their own layer. uv has to know every member of the workspace.
+COPY pyproject.toml uv.lock ./
+COPY --parents packages/*/pyproject.toml services/*/pyproject.toml ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-workspace --package ${PACKAGE} ${EXTRAS}
+COPY --parents packages/*/src services/*/src ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable --package ${PACKAGE} ${EXTRAS}
+
+# The search models are part of the image, so a start needs no download.
+FROM build AS models
+RUN NIRYAT_MODELS_DIR=/opt/models niryat download-models && chmod -R a+rX /opt/models
+
+FROM python:3.12-slim-bookworm AS runtime
+RUN useradd --system --uid 10001 --create-home app && mkdir -p /var/lib/niryat && chown app /var/lib/niryat
+COPY --from=build /opt/venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+
+FROM runtime AS office
+RUN OFFICE_DEBUG= OFFICE_SECRET_KEY=build OFFICE_STATIC_ROOT=/opt/static niryat-office collectstatic --noinput
+ENV OFFICE_STATIC_ROOT=/opt/static
+USER 10001
+EXPOSE 8090
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 \
+    CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8090/healthz', timeout=2)"]
+CMD ["sh", "-c", "niryat-office migrate --noinput && exec gunicorn niryat_office.wsgi --bind 0.0.0.0:8090 --workers 2 --worker-tmp-dir /dev/shm"]
+
+FROM runtime AS with-data
+COPY --from=models /opt/models /opt/models
+COPY data /opt/data
+ENV HF_HUB_OFFLINE=1 TRADECORE_DATA=/opt/data NIRYAT_MODELS_DIR=/opt/models NIRYAT_STATE_DIR=/var/lib/niryat
+ARG RELEASE=""
+ENV NIRYAT_RELEASE=${RELEASE}
+USER 10001
+
+FROM with-data AS console
+COPY evals/reports /opt/evals
+ENV NIRYAT_EVALS_DIR=/opt/evals
+EXPOSE 8501
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 \
+    CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"]
+CMD ["niryat-console", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
+
+FROM with-data AS api
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=6 \
+    CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+CMD ["niryat", "serve", "--host", "0.0.0.0"]

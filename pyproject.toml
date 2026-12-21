@@ -24,7 +24,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*", "services/api"]
+members = ["packages/*", "services/api", "services/backoffice", "services/console"]
 
 [tool.ruff]
 line-length = 110

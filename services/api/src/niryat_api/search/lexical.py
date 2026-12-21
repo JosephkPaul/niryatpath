@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import NDArray
 
+from niryat_api.search.spelling import Vocabulary
 from niryat_api.search.text import tokenize
 
 
@@ -25,16 +26,13 @@ class Bm25:
         average = lengths.mean() if len(documents) else 1.0
         norm = k1 * (1 - b + b * lengths / max(average, 1.0))
         self._size = len(documents)
+        self.vocabulary = Vocabulary(postings)
         self._weights: dict[str, tuple[NDArray[np.int64], NDArray[np.float64]]] = {}
         for term, entries in postings.items():
             ids = np.array([e[0] for e in entries])
             counts_in_doc = np.array([e[1] for e in entries], dtype=float)
             idf = np.log(1 + (self._size - len(ids) + 0.5) / (len(ids) + 0.5))
             self._weights[term] = (ids, idf * counts_in_doc * (k1 + 1) / (counts_in_doc + norm[ids]))
-
-    @property
-    def vocabulary(self) -> Mapping[str, object]:
-        return self._weights
 
     def search(self, query: str, limit: int) -> list[int]:
         """Document numbers, best first."""

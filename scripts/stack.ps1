@@ -33,7 +33,11 @@ if (-not (Test-Path $EnvFile)) {
 }
 
 $env:RELEASE = (git -C $Root rev-parse --short HEAD)
-if ($Model) { $env:LLM_PROVIDER = 'ollama'; $env:LLM_MODEL = $Model }
+if ($Model) {
+    $env:LLM_PROVIDER = 'ollama'; $env:LLM_MODEL = $Model
+    # Only a language model can lead the CrewAI crew, and its packages double the size of the image.
+    $env:API_EXTRAS = '--extra postgres --extra ollama --extra mlflow --extra crew'
+}
 if ($With -contains 'observe') { $env:MLFLOW_TRACKING_URI = 'http://mlflow:5000' }
 
 $arguments = @('compose', '--project-directory', $Compose)

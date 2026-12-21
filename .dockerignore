@@ -21,3 +21,4 @@ web/dist
 web/test-results
 web/playwright-report
 **/__pycache__
+!evals/reports/*.json

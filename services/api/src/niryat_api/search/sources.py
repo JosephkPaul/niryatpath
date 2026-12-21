@@ -5,12 +5,10 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
-from functools import lru_cache, partial
 from typing import Protocol
 
 from niryat_api.search.embedding import Embedder
 from niryat_api.search.lexical import Bm25
-from niryat_api.search.spelling import repair
 from niryat_api.search.vectors import VectorStore
 
 
@@ -57,10 +55,9 @@ class LocalSource:
         self._bm25 = bm25
         self._vectors = vectors
         self._embedder = embedder
-        self._repair = lru_cache(maxsize=2048)(partial(repair, vocabulary=bm25.vocabulary))
 
     async def corrected(self, query: str) -> str:
-        return self._repair(query)
+        return self._bm25.vocabulary.repair(query)
 
     async def candidates(self, query: str, limit: int) -> list[Candidate]:
         # Both searches are CPU work, so they run in a thread and the event loop stays free.

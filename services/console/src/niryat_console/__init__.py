@@ -1,0 +1,1 @@
+"""NiryatPath analyst console."""

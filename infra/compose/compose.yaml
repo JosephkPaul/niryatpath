@@ -10,9 +10,11 @@ x-api: &api
   image: niryatpath/api:${RELEASE:-dev}
   build:
     context: ../..
-    dockerfile: services/api/Dockerfile
+    dockerfile: services/python.Dockerfile
+    target: api
     args:
       RELEASE: ${RELEASE:-dev}
+      EXTRAS: ${API_EXTRAS:---extra postgres --extra ollama --extra mlflow}
   environment: &api-environment
     NIRYAT_ENVIRONMENT: compose
     NIRYAT_DATABASE_URL: postgresql://niryat:${POSTGRES_PASSWORD:?run scripts/stack.ps1}@db:5432/niryat
@@ -22,6 +24,7 @@ x-api: &api
     NIRYAT_ALLOWED_HOSTS: localhost:8080,127.0.0.1:8080
     NIRYAT_MIGRATE_ON_START: "false"
     NIRYAT_RUN_WORKER: "false"
+    NIRYAT_WATCH_DAILY: "true"
     NIRYAT_LOG_JSON: "true"
     # Answers come from rules and templates unless you name a model, for example LLM_PROVIDER=ollama.
     NIRYAT_LLM_PROVIDER: ${LLM_PROVIDER:-offline}
@@ -98,5 +101,81 @@ services:
       api: {condition: service_healthy}
     restart: unless-stopped
 
+  # --- profile "office": tools for the staff -------------------------------------------------------------------------
+  office:
+    profiles: [office]
+    image: niryatpath/office:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: services/python.Dockerfile
+      target: office
+      args: {PACKAGE: niryat-office, EXTRAS: ""}
+    environment:
+      OFFICE_DATABASE_URL: postgresql://niryat:${POSTGRES_PASSWORD:?run scripts/stack.ps1}@db:5432/niryat
+      OFFICE_SECRET_KEY: ${DJANGO_SECRET_KEY:?run scripts/stack.ps1}
+    ports: ["127.0.0.1:${OFFICE_PORT:-8090}:8090"]
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  console:
+    <<: *api
+    profiles: [office]
+    image: niryatpath/console:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: services/python.Dockerfile
+      target: console
+      args: {PACKAGE: niryat-console, EXTRAS: "", RELEASE: "${RELEASE:-dev}"}
+    ports: ["127.0.0.1:${CONSOLE_PORT:-8501}:8501"]
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+
+  # --- profile "observe": metrics, dashboards and traces of the assistant ---------------------------------------------
+  prometheus:
+    profiles: [observe]
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    restart: unless-stopped
+
+  grafana:
+    profiles: [observe]
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?run scripts/stack.ps1}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/service.json
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/stack.ps1}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+  mlflow:
+    profiles: [observe]
+    image: niryatpath/mlflow:3.19.0
+    build: {context: ., dockerfile: mlflow.Dockerfile}
+    volumes: ["mlflow:/data"]
+    ports: ["127.0.0.1:${MLFLOW_PORT:-5000}:5000"]
+    restart: unless-stopped
+
 volumes:
   db:
+  prometheus:
+  grafana:
+  mlflow:

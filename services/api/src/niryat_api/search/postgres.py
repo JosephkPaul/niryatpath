@@ -20,7 +20,7 @@ from niryat_api.database.models import DataRelease
 from niryat_api.database.session import Database
 from niryat_api.search.embedding import Embedder, Matrix
 from niryat_api.search.sources import Candidate
-from niryat_api.search.spelling import closest
+from niryat_api.search.spelling import CANDIDATES, SIMILARITY, closest
 from niryat_api.search.text import replace_words, tokenize
 
 log = structlog.get_logger()
@@ -36,7 +36,7 @@ SELECT asked.word, ARRAY(
     FROM search_terms AS term
     WHERE term.kind = '{kind}' AND term.word % asked.word
     ORDER BY similarity(term.word, asked.word) DESC, term.word
-    LIMIT 20
+    LIMIT :candidates
 ) AS similar
 FROM unnest(CAST(:words AS text[])) AS asked (word)
 WHERE NOT EXISTS (SELECT FROM search_terms AS term WHERE term.kind = '{kind}' AND term.word = asked.word)
@@ -54,8 +54,8 @@ class PostgresSource:
     async def corrected(self, query: str) -> str:
         async with self._database.session() as session:
             # The default of 0.3 would miss swapped letters: "shirmp" and "shrimp" share few groups of three.
-            await session.execute(text("SET LOCAL pg_trgm.similarity_threshold = 0.2"))
-            rows = await session.execute(self._spelling, {"words": tokenize(query)})
+            await session.execute(text(f"SET LOCAL pg_trgm.similarity_threshold = {SIMILARITY}"))
+            rows = await session.execute(self._spelling, {"words": tokenize(query), "candidates": CANDIDATES})
             similar = {row.word: row.similar for row in rows}
         return replace_words(
             query, {word: known for word in similar if (known := closest(word, similar[word]))}
