@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!openapi.json",
+      "!src/api/schema.d.ts",
+      "!playwright-report",
+      "!test-results"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "linter": {
+    "rules": {
+      "recommended": true,
+      "correctness": { "noUnusedImports": "error", "useExhaustiveDependencies": "error" },
+      "style": { "useImportType": "error", "noNonNullAssertion": "error", "noDescendingSpecificity": "off" },
+      "complexity": { "noImportantStyles": "off" }
+    }
+  }
+}

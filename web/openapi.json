@@ -1,0 +1,4468 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "NiryatPath API",
+  "description": "Duty savings, origin checks and EU rules for Indian exporters under the India-EU trade agreement.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/healthz": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Healthz",
+    "description": "The process is alive.",
+    "operationId": "healthz_healthz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object",
+         "title": "Response Healthz Healthz Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/readyz": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Readyz",
+    "description": "The process can serve requests. Without the rules engine we still serve everything except origin checks.",
+    "operationId": "readyz_readyz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Readiness"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/register": {
+   "post": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Register",
+    "operationId": "register_api_v1_auth_register_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Account"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/login": {
+   "post": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Login",
+    "operationId": "login_api_v1_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Account"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/logout": {
+   "post": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Logout",
+    "operationId": "logout_api_v1_auth_logout_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/me": {
+   "get": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_auth_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Account"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Delete Account",
+    "description": "Deletes the account with everything that belongs to it.",
+    "operationId": "delete_account_api_v1_auth_me_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/me/business": {
+   "put": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Update Business",
+    "operationId": "update_business_api_v1_auth_me_business_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BusinessProfile"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Account"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/agreement": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Agreement",
+    "description": "Whether the agreement applies, and since or from when.",
+    "operationId": "agreement_api_v1_agreement_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Agreement"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/search": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Search Products",
+    "operationId": "search_products_api_v1_products_search_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 2,
+       "maxLength": 200,
+       "description": "Name in English or Hindi, or an HS code",
+       "title": "Q"
+      },
+      "description": "Name in English or Hindi, or an HS code"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 25,
+       "minimum": 1,
+       "default": 8,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ProductMatch"
+         },
+         "title": "Response Search Products Api V1 Products Search Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/{code}": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Product Details",
+    "operationId": "product_details_api_v1_products__code__get",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{6,10}$",
+       "description": "6 to 10 digits, without dots",
+       "title": "Code"
+      },
+      "description": "6 to 10 digits, without dots"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProductDetails"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/savings": {
+   "post": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Savings",
+    "description": "Duty today and in each year of the agreement.",
+    "operationId": "savings_api_v1_savings_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SavingsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavingsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/countries": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Countries",
+    "operationId": "countries_api_v1_countries_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Country"
+         },
+         "type": "array",
+         "title": "Response Countries Api V1 Countries Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/landed-cost": {
+   "post": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Compare Landed Cost",
+    "description": "What the buyer pays at the door, today and under the agreement.",
+    "operationId": "compare_landed_cost_api_v1_landed_cost_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LandedCostRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LandedCostResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/origin/rules/{code}": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Origin Rules",
+    "operationId": "origin_rules_api_v1_origin_rules__code__get",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{6,10}$",
+       "description": "6 to 10 digits, without dots",
+       "title": "Code"
+      },
+      "description": "6 to 10 digits, without dots"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OriginRulesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/origin/check": {
+   "post": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Check Origin",
+    "description": "Does the product count as Indian under the agreement?",
+    "operationId": "check_origin_api_v1_origin_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OriginCheckRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OriginCheckResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/requirements/{code}": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Eu Requirements",
+    "description": "EU rules for the product: safety, chemicals, labels, forests, carbon and paperwork.",
+    "operationId": "eu_requirements_api_v1_requirements__code__get",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{6,10}$",
+       "description": "6 to 10 digits, without dots",
+       "title": "Code"
+      },
+      "description": "6 to 10 digits, without dots"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RequirementInfo"
+         },
+         "title": "Response Eu Requirements Api V1 Requirements  Code  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/opportunities": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Opportunities",
+    "description": "Product groups ranked by what the agreement changes for Indian exporters.",
+    "operationId": "opportunities_api_v1_opportunities_get",
+    "parameters": [
+     {
+      "name": "sector",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "name": "only_with_saving",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Only With Saving"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "score",
+        "saving",
+        "market",
+        "india",
+        "growth"
+       ],
+       "type": "string",
+       "default": "score",
+       "title": "Sort"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 25,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 10000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OpportunityPage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sectors": {
+   "get": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Sectors",
+    "operationId": "sectors_api_v1_sectors_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SectorInfo"
+         },
+         "type": "array",
+         "title": "Response Sectors Api V1 Sectors Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/my/products": {
+   "get": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "List Products",
+    "operationId": "list_products_api_v1_my_products_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SavedProduct"
+         },
+         "type": "array",
+         "title": "Response List Products Api V1 My Products Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Add Product",
+    "operationId": "add_product_api_v1_my_products_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductForm"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedProduct"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/my/products/{product_id}": {
+   "get": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Get Product",
+    "operationId": "get_product_api_v1_my_products__product_id__get",
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Product Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedProduct"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Update Product",
+    "operationId": "update_product_api_v1_my_products__product_id__put",
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Product Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductForm"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedProduct"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Delete Product",
+    "operationId": "delete_product_api_v1_my_products__product_id__delete",
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Product Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/my/products/{product_id}/check": {
+   "post": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Check Product",
+    "description": "Runs the origin check on a saved product and remembers the verdict.",
+    "operationId": "check_product_api_v1_my_products__product_id__check_post",
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Product Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckedProduct"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/my/statements": {
+   "get": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "List Statements",
+    "operationId": "list_statements_api_v1_my_statements_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/StatementInfo"
+         },
+         "type": "array",
+         "title": "Response List Statements Api V1 My Statements Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Create Statement",
+    "operationId": "create_statement_api_v1_my_statements_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StatementRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StatementInfo"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/my/plans": {
+   "get": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "List Plans",
+    "operationId": "list_plans_api_v1_my_plans_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PlanInfo"
+         },
+         "type": "array",
+         "title": "Response List Plans Api V1 My Plans Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Order Plan",
+    "operationId": "order_plan_api_v1_my_plans_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanInfo"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/my/plans/{plan_id}": {
+   "get": {
+    "tags": [
+     "my business"
+    ],
+    "summary": "Get Plan",
+    "operationId": "get_plan_api_v1_my_plans__plan_id__get",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanInfo"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/assistant/ask": {
+   "post": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Ask",
+    "description": "Events: status, token, restart, notice, approval, error, and at the end answer with the checked text.",
+    "operationId": "ask_api_v1_assistant_ask_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Question"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/event-stream": {
+        "itemSchema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "string"
+          },
+          "event": {
+           "type": "string"
+          },
+          "id": {
+           "type": "string"
+          },
+          "retry": {
+           "type": "integer",
+           "minimum": 0
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/assistant/conversations/{conversation_id}/decision": {
+   "post": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Decide",
+    "description": "Approve or reject the document that the assistant prepared.",
+    "operationId": "decide_api_v1_assistant_conversations__conversation_id__decision_post",
+    "parameters": [
+     {
+      "name": "conversation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Conversation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Decision"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/event-stream": {
+        "itemSchema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "string"
+          },
+          "event": {
+           "type": "string"
+          },
+          "id": {
+           "type": "string"
+          },
+          "retry": {
+           "type": "integer",
+           "minimum": 0
+          }
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/assistant/conversations": {
+   "get": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Conversations",
+    "operationId": "conversations_api_v1_assistant_conversations_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ConversationInfo"
+         },
+         "type": "array",
+         "title": "Response Conversations Api V1 Assistant Conversations Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/assistant/conversations/{conversation_id}": {
+   "get": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Messages",
+    "operationId": "messages_api_v1_assistant_conversations__conversation_id__get",
+    "parameters": [
+     {
+      "name": "conversation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Conversation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/MessageInfo"
+         },
+         "title": "Response Messages Api V1 Assistant Conversations  Conversation Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Delete Conversation",
+    "operationId": "delete_conversation_api_v1_assistant_conversations__conversation_id__delete",
+    "parameters": [
+     {
+      "name": "conversation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Conversation Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/assistant/messages/{message_id}/feedback": {
+   "put": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Rate Answer",
+    "operationId": "rate_answer_api_v1_assistant_messages__message_id__feedback_put",
+    "parameters": [
+     {
+      "name": "message_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Message Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Feedback"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Account": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "locale": {
+      "type": "string",
+      "title": "Locale"
+     },
+     "is_staff": {
+      "type": "boolean",
+      "title": "Is Staff"
+     },
+     "business": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BusinessProfile"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "name",
+     "locale",
+     "is_staff",
+     "business"
+    ],
+    "title": "Account"
+   },
+   "Agreement": {
+    "properties": {
+     "signed_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Signed On"
+     },
+     "in_force": {
+      "type": "boolean",
+      "title": "In Force"
+     },
+     "start": {
+      "type": "string",
+      "format": "date",
+      "title": "Start"
+     }
+    },
+    "type": "object",
+    "required": [
+     "signed_on",
+     "in_force",
+     "start"
+    ],
+    "title": "Agreement"
+   },
+   "Alternative": {
+    "properties": {
+     "option": {
+      "type": "integer",
+      "title": "Option"
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "FAIL"
+      ],
+      "title": "Outcome"
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/Check"
+      },
+      "type": "array",
+      "title": "Checks"
+     },
+     "tolerance": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tolerance"
+     }
+    },
+    "type": "object",
+    "required": [
+     "option",
+     "outcome",
+     "checks"
+    ],
+    "title": "Alternative"
+   },
+   "AnswerDetails": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "answered",
+       "clarify",
+       "refused",
+       "approval",
+       "fallback"
+      ],
+      "title": "Outcome"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi"
+      ],
+      "title": "Language",
+      "default": "en"
+     },
+     "topics": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "duty",
+        "origin",
+        "requirements",
+        "market",
+        "statement",
+        "general"
+       ]
+      },
+      "type": "array",
+      "title": "Topics"
+     },
+     "product_code": {
+      "type": "string",
+      "title": "Product Code",
+      "default": ""
+     },
+     "product_name": {
+      "type": "string",
+      "title": "Product Name",
+      "default": ""
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/ToolResult"
+      },
+      "type": "array",
+      "title": "Results"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/Source"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Checks",
+      "description": "Problems that the output check found and fixed"
+     },
+     "statement_id": {
+      "type": "string",
+      "title": "Statement Id",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "outcome"
+    ],
+    "title": "AnswerDetails",
+    "description": "Everything that the user interface shows next to the text of an answer."
+   },
+   "BusinessProfile": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "iec": {
+      "type": "string",
+      "pattern": "^([A-Za-z0-9]{10})?$",
+      "title": "Iec",
+      "default": ""
+     },
+     "address": {
+      "type": "string",
+      "maxLength": 400,
+      "title": "Address",
+      "default": ""
+     },
+     "state": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "State",
+      "default": ""
+     },
+     "sector": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Sector",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "BusinessProfile"
+   },
+   "Check": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "FAIL"
+      ],
+      "title": "Outcome"
+     },
+     "requirement": {
+      "type": "string",
+      "title": "Requirement"
+     },
+     "explanation": {
+      "type": "string",
+      "title": "Explanation"
+     },
+     "actual": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actual"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit"
+     },
+     "materials": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Materials",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "outcome",
+     "requirement",
+     "explanation"
+    ],
+    "title": "Check"
+   },
+   "CheckedProduct": {
+    "properties": {
+     "product": {
+      "$ref": "#/components/schemas/SavedProduct"
+     },
+     "result": {
+      "$ref": "#/components/schemas/OriginCheckResponse"
+     }
+    },
+    "type": "object",
+    "required": [
+     "product",
+     "result"
+    ],
+    "title": "CheckedProduct"
+   },
+   "ConversationInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "updated_at"
+    ],
+    "title": "ConversationInfo"
+   },
+   "CostBreakdown": {
+    "properties": {
+     "customs_value": {
+      "type": "number",
+      "title": "Customs Value"
+     },
+     "duty": {
+      "type": "number",
+      "title": "Duty"
+     },
+     "handling": {
+      "type": "number",
+      "title": "Handling"
+     },
+     "landed_cost": {
+      "type": "number",
+      "title": "Landed Cost"
+     },
+     "landed_cost_per_unit": {
+      "type": "number",
+      "title": "Landed Cost Per Unit"
+     },
+     "import_vat": {
+      "type": "number",
+      "title": "Import Vat"
+     },
+     "cash_at_import": {
+      "type": "number",
+      "title": "Cash At Import"
+     }
+    },
+    "type": "object",
+    "required": [
+     "customs_value",
+     "duty",
+     "handling",
+     "landed_cost",
+     "landed_cost_per_unit",
+     "import_vat",
+     "cash_at_import"
+    ],
+    "title": "CostBreakdown"
+   },
+   "Country": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "vat_pct": {
+      "type": "number",
+      "title": "Vat Pct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "vat_pct"
+    ],
+    "title": "Country"
+   },
+   "Decision": {
+    "properties": {
+     "approved": {
+      "type": "boolean",
+      "title": "Approved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "approved"
+    ],
+    "title": "Decision"
+   },
+   "DutySummary": {
+    "properties": {
+     "normal_min_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Normal Min Pct"
+     },
+     "normal_max_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Normal Max Pct"
+     },
+     "has_other_charges": {
+      "type": "boolean",
+      "title": "Has Other Charges",
+      "description": "Some lines also charge an amount per kilogram or have a quota"
+     },
+     "free_on_day_one": {
+      "type": "integer",
+      "title": "Free On Day One"
+     },
+     "lines": {
+      "type": "integer",
+      "title": "Lines"
+     },
+     "treatment": {
+      "type": "string",
+      "enum": [
+       "duty_free",
+       "phased",
+       "reduced",
+       "quota",
+       "excluded",
+       "gsp_level",
+       "mixed"
+      ],
+      "title": "Treatment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "normal_min_pct",
+     "normal_max_pct",
+     "has_other_charges",
+     "free_on_day_one",
+     "lines",
+     "treatment"
+    ],
+    "title": "DutySummary",
+    "description": "The spread over the 8-digit lines of a product group."
+   },
+   "ExportPlan": {
+    "properties": {
+     "summary": {
+      "type": "string",
+      "title": "Summary",
+      "description": "Three sentences: is it worth it, the main advantage, the main obstacle"
+     },
+     "market": {
+      "type": "string",
+      "title": "Market",
+      "description": "Size of the market, India's position and the strongest rival, in 2 to 4 sentences"
+     },
+     "price": {
+      "type": "string",
+      "title": "Price",
+      "description": "Duty today and under the agreement, and how to use the saving in price talks"
+     },
+     "origin": {
+      "type": "string",
+      "title": "Origin",
+      "description": "What the product must fulfil to count as Indian, in plain words"
+     },
+     "rules": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Rules",
+      "description": "The EU rules that matter most, one sentence each"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/PlanStep"
+      },
+      "type": "array",
+      "title": "Steps",
+      "description": "5 to 8 steps in the order of time"
+     },
+     "risks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Risks",
+      "description": "2 to 4 risks, one sentence each"
+     }
+    },
+    "type": "object",
+    "required": [
+     "summary",
+     "market",
+     "price",
+     "origin",
+     "rules",
+     "steps",
+     "risks"
+    ],
+    "title": "ExportPlan",
+    "description": "Written by the crew or by the rules."
+   },
+   "Fact": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value"
+     },
+     "label_hi": {
+      "type": "string",
+      "title": "Label Hi",
+      "default": ""
+     },
+     "value_hi": {
+      "type": "string",
+      "title": "Value Hi",
+      "description": "Only if the value contains words",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "Fact",
+    "description": "A checked value. Every number in an answer has to come from a fact or from a cited note."
+   },
+   "Feedback": {
+    "properties": {
+     "rating": {
+      "type": "integer",
+      "enum": [
+       -1,
+       1
+      ],
+      "title": "Rating"
+     },
+     "comment": {
+      "type": "string",
+      "maxLength": 1000,
+      "title": "Comment",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "rating"
+    ],
+    "title": "Feedback"
+   },
+   "Figures": {
+    "properties": {
+     "foreign_value": {
+      "type": "number",
+      "title": "Foreign Value"
+     },
+     "foreign_share_of_ex_works": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Foreign Share Of Ex Works"
+     },
+     "qualifying_share_of_fob": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qualifying Share Of Fob"
+     }
+    },
+    "type": "object",
+    "required": [
+     "foreign_value"
+    ],
+    "title": "Figures"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "LandedCostRequest": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6,10}$",
+      "title": "Code"
+     },
+     "destination": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "title": "Destination",
+      "examples": [
+       "DE"
+      ]
+     },
+     "goods_value_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Goods Value Eur",
+      "description": "FOB value"
+     },
+     "freight_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Freight Eur",
+      "default": "0"
+     },
+     "insurance_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Insurance Eur",
+      "default": "0"
+     },
+     "handling_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Handling Eur",
+      "description": "Port, broker and delivery costs in the EU",
+      "default": "0"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "units": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Units",
+      "default": "1"
+     },
+     "uses_gsp": {
+      "type": "boolean",
+      "title": "Uses Gsp",
+      "default": true
+     },
+     "agreement_year": {
+      "type": "integer",
+      "maximum": 8.0,
+      "minimum": 1.0,
+      "title": "Agreement Year",
+      "default": 1
+     },
+     "entry_into_force": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entry Into Force"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "destination",
+     "goods_value_eur",
+     "net_weight_kg"
+    ],
+    "title": "LandedCostRequest"
+   },
+   "LandedCostResponse": {
+    "properties": {
+     "today": {
+      "$ref": "#/components/schemas/CostBreakdown"
+     },
+     "under_agreement": {
+      "$ref": "#/components/schemas/CostBreakdown"
+     },
+     "buyer_saves": {
+      "type": "number",
+      "title": "Buyer Saves"
+     },
+     "buyer_saves_per_unit": {
+      "type": "number",
+      "title": "Buyer Saves Per Unit"
+     },
+     "price_room": {
+      "type": "number",
+      "title": "Price Room"
+     },
+     "price_room_percent": {
+      "type": "number",
+      "title": "Price Room Percent"
+     },
+     "today_duty_text": {
+      "type": "string",
+      "title": "Today Duty Text"
+     },
+     "agreement_duty_text": {
+      "type": "string",
+      "title": "Agreement Duty Text"
+     },
+     "country": {
+      "$ref": "#/components/schemas/Country"
+     }
+    },
+    "type": "object",
+    "required": [
+     "today",
+     "under_agreement",
+     "buyer_saves",
+     "buyer_saves_per_unit",
+     "price_room",
+     "price_room_percent",
+     "today_duty_text",
+     "agreement_duty_text",
+     "country"
+    ],
+    "title": "LandedCostResponse"
+   },
+   "LineInfo": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "base_rate": {
+      "type": "string",
+      "title": "Base Rate"
+     },
+     "mfn_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mfn Pct"
+     },
+     "gsp_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gsp Status"
+     },
+     "gsp_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gsp Pct"
+     },
+     "staging": {
+      "$ref": "#/components/schemas/StagingInfo"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "description",
+     "base_rate",
+     "mfn_pct",
+     "gsp_status",
+     "gsp_pct",
+     "staging",
+     "source"
+    ],
+    "title": "LineInfo",
+    "description": "One 8-digit line of the EU tariff."
+   },
+   "LoginRequest": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginRequest"
+   },
+   "MaterialInput-Input": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "hs_code": {
+      "type": "string",
+      "pattern": "^\\d{2,10}$",
+      "title": "Hs Code"
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "WHOLLY_OBTAINED",
+       "ORIGINATING",
+       "NON_ORIGINATING"
+      ],
+      "title": "Origin"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "INPUT",
+       "LINING",
+       "RETAIL_PACKAGING",
+       "ACCESSORY",
+       "SHIPPING_PACKAGING"
+      ],
+      "title": "Role",
+      "default": "INPUT"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value",
+      "description": "Customs value, in the same currency and quantity as the prices"
+     },
+     "weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight Kg"
+     },
+     "proof_of_origin": {
+      "type": "boolean",
+      "title": "Proof Of Origin",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "hs_code",
+     "origin",
+     "value"
+    ],
+    "title": "MaterialInput"
+   },
+   "MaterialInput-Output": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "hs_code": {
+      "type": "string",
+      "pattern": "^\\d{2,10}$",
+      "title": "Hs Code"
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "WHOLLY_OBTAINED",
+       "ORIGINATING",
+       "NON_ORIGINATING"
+      ],
+      "title": "Origin"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "INPUT",
+       "LINING",
+       "RETAIL_PACKAGING",
+       "ACCESSORY",
+       "SHIPPING_PACKAGING"
+      ],
+      "title": "Role",
+      "default": "INPUT"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value",
+      "description": "Customs value, in the same currency and quantity as the prices"
+     },
+     "weight_kg": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight Kg"
+     },
+     "proof_of_origin": {
+      "type": "boolean",
+      "title": "Proof Of Origin",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "hs_code",
+     "origin",
+     "value"
+    ],
+    "title": "MaterialInput"
+   },
+   "MessageInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "user",
+       "assistant"
+      ],
+      "title": "Role"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "details": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AnswerDetails"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "role",
+     "text",
+     "details",
+     "rating",
+     "created_at"
+    ],
+    "title": "MessageInfo"
+   },
+   "NextStep": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "option": {
+      "type": "integer",
+      "title": "Option"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "materials": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Materials",
+      "default": []
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action",
+     "option",
+     "text"
+    ],
+    "title": "NextStep"
+   },
+   "OperationInfo": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "label_hi": {
+      "type": "string",
+      "title": "Label Hi"
+     },
+     "help": {
+      "type": "string",
+      "title": "Help"
+     },
+     "simple": {
+      "type": "boolean",
+      "title": "Simple"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "label",
+     "label_hi",
+     "help",
+     "simple"
+    ],
+    "title": "OperationInfo"
+   },
+   "OpportunityInfo": {
+    "properties": {
+     "hs6": {
+      "type": "string",
+      "title": "Hs6"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "name_hi": {
+      "type": "string",
+      "title": "Name Hi"
+     },
+     "sector": {
+      "type": "string",
+      "title": "Sector"
+     },
+     "trade_year": {
+      "type": "integer",
+      "title": "Trade Year"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "rank": {
+      "type": "integer",
+      "title": "Rank"
+     },
+     "eu_import_eur": {
+      "type": "number",
+      "title": "Eu Import Eur"
+     },
+     "market_growth": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Growth"
+     },
+     "india_eur": {
+      "type": "number",
+      "title": "India Eur"
+     },
+     "india_share": {
+      "type": "number",
+      "title": "India Share"
+     },
+     "india_growth": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "India Growth"
+     },
+     "top_rival": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top Rival"
+     },
+     "rival_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rival Share"
+     },
+     "normal_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Normal Pct"
+     },
+     "today_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Today Pct"
+     },
+     "agreement_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement Pct"
+     },
+     "agreement_year5_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement Year5 Pct"
+     },
+     "yearly_saving_eur": {
+      "type": "number",
+      "title": "Yearly Saving Eur"
+     },
+     "has_quota": {
+      "type": "boolean",
+      "title": "Has Quota"
+     },
+     "parts": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Parts",
+      "description": "Score parts from 0 to 1: duty, size, presence, growth, headroom"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hs6",
+     "name",
+     "name_hi",
+     "sector",
+     "trade_year",
+     "score",
+     "rank",
+     "eu_import_eur",
+     "market_growth",
+     "india_eur",
+     "india_share",
+     "india_growth",
+     "top_rival",
+     "rival_share",
+     "normal_pct",
+     "today_pct",
+     "agreement_pct",
+     "agreement_year5_pct",
+     "yearly_saving_eur",
+     "has_quota",
+     "parts"
+    ],
+    "title": "OpportunityInfo"
+   },
+   "OpportunityPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/OpportunityInfo"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "OpportunityPage"
+   },
+   "OriginCheckRequest": {
+    "properties": {
+     "hs_code": {
+      "type": "string",
+      "pattern": "^\\d{6,10}$",
+      "title": "Hs Code"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "ex_works_price": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ex Works Price"
+     },
+     "fob_price": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fob Price"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/MaterialInput-Input"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Materials"
+     },
+     "operations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Operations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hs_code",
+     "materials"
+    ],
+    "title": "OriginCheckRequest"
+   },
+   "OriginCheckResponse": {
+    "properties": {
+     "hs_code": {
+      "type": "string",
+      "title": "Hs Code"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "QUALIFIES",
+       "NEEDS_REVIEW",
+       "DOES_NOT_QUALIFY"
+      ],
+      "title": "Verdict"
+     },
+     "criterion": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "WO",
+         "PSR"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Criterion"
+     },
+     "headline": {
+      "type": "string",
+      "title": "Headline"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/RuleResult"
+      },
+      "type": "array",
+      "title": "Rules"
+     },
+     "figures": {
+      "$ref": "#/components/schemas/Figures"
+     },
+     "next_steps": {
+      "items": {
+       "$ref": "#/components/schemas/NextStep"
+      },
+      "type": "array",
+      "title": "Next Steps"
+     },
+     "unproven": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unproven",
+      "default": []
+     },
+     "quota_option": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QuotaOption"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "hs_code",
+     "verdict",
+     "headline",
+     "rules",
+     "figures",
+     "next_steps"
+    ],
+    "title": "OriginCheckResponse"
+   },
+   "OriginRulesResponse": {
+    "properties": {
+     "hs_code": {
+      "type": "string",
+      "title": "Hs Code"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/RuleInfo"
+      },
+      "type": "array",
+      "title": "Rules"
+     },
+     "operations": {
+      "items": {
+       "$ref": "#/components/schemas/OperationInfo"
+      },
+      "type": "array",
+      "title": "Operations",
+      "description": "Production steps that matter for this product"
+     },
+     "simple_operations": {
+      "items": {
+       "$ref": "#/components/schemas/OperationInfo"
+      },
+      "type": "array",
+      "title": "Simple Operations",
+      "description": "Steps that never give origin (Article 3.5)"
+     },
+     "quota_tonnes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quota Tonnes"
+     },
+     "needs_weight": {
+      "type": "boolean",
+      "title": "Needs Weight"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hs_code",
+     "rules",
+     "operations",
+     "simple_operations",
+     "quota_tonnes",
+     "needs_weight"
+    ],
+    "title": "OriginRulesResponse"
+   },
+   "PlanDocument": {
+    "properties": {
+     "product_code": {
+      "type": "string",
+      "title": "Product Code"
+     },
+     "product_name": {
+      "type": "string",
+      "title": "Product Name"
+     },
+     "destination": {
+      "type": "string",
+      "title": "Destination"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/ExportPlan"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/ToolResult"
+      },
+      "type": "array",
+      "title": "Evidence"
+     },
+     "written_by": {
+      "type": "string",
+      "enum": [
+       "crew",
+       "rules"
+      ],
+      "title": "Written By"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Checks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "product_code",
+     "product_name",
+     "destination",
+     "plan",
+     "evidence",
+     "written_by"
+    ],
+    "title": "PlanDocument",
+    "description": "What we store and show: the plan with its evidence."
+   },
+   "PlanInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "product_code": {
+      "type": "string",
+      "title": "Product Code"
+     },
+     "product_name": {
+      "type": "string",
+      "title": "Product Name"
+     },
+     "product_name_hi": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Name Hi"
+     },
+     "destination": {
+      "type": "string",
+      "title": "Destination"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanDocument"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "product_code",
+     "product_name",
+     "product_name_hi",
+     "destination",
+     "created_at",
+     "document"
+    ],
+    "title": "PlanInfo"
+   },
+   "PlanRequest": {
+    "properties": {
+     "product_code": {
+      "type": "string",
+      "pattern": "^\\d{6,10}$",
+      "title": "Product Code"
+     },
+     "destination": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "title": "Destination",
+      "default": "DE"
+     },
+     "yearly_value_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Yearly Value Eur"
+     }
+    },
+    "type": "object",
+    "required": [
+     "product_code"
+    ],
+    "title": "PlanRequest"
+   },
+   "PlanStep": {
+    "properties": {
+     "when": {
+      "type": "string",
+      "title": "When",
+      "description": "For example 'Now' or 'Three months before the start'"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action",
+      "description": "One concrete action, starting with a verb"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why",
+      "description": "One sentence"
+     },
+     "owner": {
+      "type": "string",
+      "enum": [
+       "you",
+       "supplier",
+       "buyer",
+       "customs broker"
+      ],
+      "title": "Owner"
+     }
+    },
+    "type": "object",
+    "required": [
+     "when",
+     "action",
+     "why",
+     "owner"
+    ],
+    "title": "PlanStep"
+   },
+   "ProductDetails": {
+    "properties": {
+     "hs6": {
+      "type": "string",
+      "title": "Hs6"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "name_hi": {
+      "type": "string",
+      "title": "Name Hi"
+     },
+     "sector": {
+      "type": "string",
+      "title": "Sector"
+     },
+     "is_common": {
+      "type": "boolean",
+      "title": "Is Common"
+     },
+     "duty": {
+      "$ref": "#/components/schemas/DutySummary"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/LineInfo"
+      },
+      "type": "array",
+      "title": "Lines"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OpportunityInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "entry_into_force": {
+      "type": "string",
+      "format": "date",
+      "title": "Entry Into Force"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hs6",
+     "name",
+     "name_hi",
+     "sector",
+     "is_common",
+     "duty",
+     "lines",
+     "market",
+     "entry_into_force"
+    ],
+    "title": "ProductDetails"
+   },
+   "ProductForm": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6,10}$",
+      "title": "Code"
+     },
+     "destination": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "title": "Destination",
+      "default": "DE"
+     },
+     "ex_works_price": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ex Works Price"
+     },
+     "fob_price": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fob Price"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "operations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Operations"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/MaterialInput-Input"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Materials"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "code"
+    ],
+    "title": "ProductForm"
+   },
+   "ProductMatch": {
+    "properties": {
+     "hs6": {
+      "type": "string",
+      "title": "Hs6"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "name_hi": {
+      "type": "string",
+      "title": "Name Hi"
+     },
+     "sector": {
+      "type": "string",
+      "title": "Sector"
+     },
+     "is_common": {
+      "type": "boolean",
+      "title": "Is Common"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hs6",
+     "name",
+     "name_hi",
+     "sector",
+     "is_common"
+    ],
+    "title": "ProductMatch"
+   },
+   "Question": {
+    "properties": {
+     "question": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 2,
+      "title": "Question"
+     },
+     "conversation_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversation Id"
+     },
+     "product_code": {
+      "type": "string",
+      "pattern": "^(\\d{6,10})?$",
+      "title": "Product Code",
+      "description": "Product page the user is on",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "question"
+    ],
+    "title": "Question"
+   },
+   "QuotaOption": {
+    "properties": {
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "QUALIFIES",
+       "NEEDS_REVIEW",
+       "DOES_NOT_QUALIFY"
+      ],
+      "title": "Verdict"
+     },
+     "tonnes_per_year": {
+      "type": "integer",
+      "title": "Tonnes Per Year"
+     },
+     "statement_phrase": {
+      "type": "string",
+      "title": "Statement Phrase"
+     },
+     "alternatives": {
+      "items": {
+       "$ref": "#/components/schemas/Alternative"
+      },
+      "type": "array",
+      "title": "Alternatives"
+     }
+    },
+    "type": "object",
+    "required": [
+     "verdict",
+     "tonnes_per_year",
+     "statement_phrase",
+     "alternatives"
+    ],
+    "title": "QuotaOption"
+   },
+   "Readiness": {
+    "properties": {
+     "ready": {
+      "type": "boolean",
+      "title": "Ready"
+     },
+     "database": {
+      "type": "boolean",
+      "title": "Database"
+     },
+     "rules_engine": {
+      "type": "boolean",
+      "title": "Rules Engine"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ready",
+     "database",
+     "rules_engine",
+     "version"
+    ],
+    "title": "Readiness"
+   },
+   "RegisterRequest": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 10,
+      "title": "Password"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "business_name": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Business Name",
+      "default": ""
+     },
+     "locale": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi"
+      ],
+      "title": "Locale",
+      "default": "en"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password",
+     "name"
+    ],
+    "title": "RegisterRequest"
+   },
+   "RequirementInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "severity": {
+      "type": "string",
+      "title": "Severity"
+     },
+     "who": {
+      "type": "string",
+      "title": "Who"
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "applies_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applies From"
+     },
+     "is_upcoming": {
+      "type": "boolean",
+      "title": "Is Upcoming"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "evidence": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence"
+     },
+     "source_label": {
+      "type": "string",
+      "title": "Source Label"
+     },
+     "source_url": {
+      "type": "string",
+      "title": "Source Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "severity",
+     "who",
+     "stage",
+     "applies_from",
+     "is_upcoming",
+     "summary",
+     "evidence",
+     "source_label",
+     "source_url"
+    ],
+    "title": "RequirementInfo"
+   },
+   "RuleInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "condition": {
+      "type": "string",
+      "title": "Condition"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "options": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Options",
+      "description": "Each option on its own is enough"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "condition",
+     "text",
+     "page",
+     "options"
+    ],
+    "title": "RuleInfo"
+   },
+   "RuleResult": {
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "condition": {
+      "type": "string",
+      "title": "Condition"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "QUALIFIES",
+       "NEEDS_REVIEW",
+       "DOES_NOT_QUALIFY"
+      ],
+      "title": "Verdict"
+     },
+     "alternatives": {
+      "items": {
+       "$ref": "#/components/schemas/Alternative"
+      },
+      "type": "array",
+      "title": "Alternatives"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rule_id",
+     "condition",
+     "text",
+     "page",
+     "verdict",
+     "alternatives"
+    ],
+    "title": "RuleResult"
+   },
+   "SavedProduct": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6,10}$",
+      "title": "Code"
+     },
+     "destination": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "title": "Destination",
+      "default": "DE"
+     },
+     "ex_works_price": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ex Works Price"
+     },
+     "fob_price": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fob Price"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "operations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Operations"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/MaterialInput-Output"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Materials"
+     },
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "last_verdict": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "QUALIFIES",
+         "NEEDS_REVIEW",
+         "DOES_NOT_QUALIFY"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Verdict"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "code",
+     "id",
+     "last_verdict",
+     "updated_at"
+    ],
+    "title": "SavedProduct"
+   },
+   "SavingsRequest": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{4}[\\d ]{2,8}$",
+      "title": "Code",
+      "examples": [
+       "61091000"
+      ]
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value Eur",
+      "description": "Customs value: goods, freight and insurance"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "uses_gsp": {
+      "type": "boolean",
+      "title": "Uses Gsp",
+      "description": "Does the buyer claim the lower GSP duty today?",
+      "default": true
+     },
+     "entry_into_force": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entry Into Force"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "value_eur"
+    ],
+    "title": "SavingsRequest"
+   },
+   "SavingsResponse": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "value_eur": {
+      "type": "number",
+      "title": "Value Eur"
+     },
+     "normal_duty_text": {
+      "type": "string",
+      "title": "Normal Duty Text"
+     },
+     "normal_duty_eur": {
+      "type": "number",
+      "title": "Normal Duty Eur"
+     },
+     "gsp_status": {
+      "type": "string",
+      "title": "Gsp Status"
+     },
+     "gsp_duty_text": {
+      "type": "string",
+      "title": "Gsp Duty Text"
+     },
+     "today_basis": {
+      "type": "string",
+      "enum": [
+       "GSP",
+       "MFN"
+      ],
+      "title": "Today Basis"
+     },
+     "today_eur": {
+      "type": "number",
+      "title": "Today Eur"
+     },
+     "staging": {
+      "$ref": "#/components/schemas/StagingInfo"
+     },
+     "entry_into_force": {
+      "type": "string",
+      "format": "date",
+      "title": "Entry Into Force"
+     },
+     "years": {
+      "items": {
+       "$ref": "#/components/schemas/YearRow"
+      },
+      "type": "array",
+      "title": "Years"
+     },
+     "first_year_saving_eur": {
+      "type": "number",
+      "title": "First Year Saving Eur"
+     },
+     "total_saving_eur": {
+      "type": "number",
+      "title": "Total Saving Eur"
+     },
+     "notes": {
+      "items": {
+       "$ref": "#/components/schemas/Text"
+      },
+      "type": "array",
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "description",
+     "value_eur",
+     "normal_duty_text",
+     "normal_duty_eur",
+     "gsp_status",
+     "gsp_duty_text",
+     "today_basis",
+     "today_eur",
+     "staging",
+     "entry_into_force",
+     "years",
+     "first_year_saving_eur",
+     "total_saving_eur",
+     "notes"
+    ],
+    "title": "SavingsResponse"
+   },
+   "SectorInfo": {
+    "properties": {
+     "sector": {
+      "type": "string",
+      "title": "Sector"
+     },
+     "products": {
+      "type": "integer",
+      "title": "Products"
+     },
+     "india_eur": {
+      "type": "number",
+      "title": "India Eur"
+     },
+     "yearly_saving_eur": {
+      "type": "number",
+      "title": "Yearly Saving Eur"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sector",
+     "products",
+     "india_eur",
+     "yearly_saving_eur"
+    ],
+    "title": "SectorInfo"
+   },
+   "Source": {
+    "properties": {
+     "number": {
+      "type": "integer",
+      "title": "Number"
+     },
+     "passage_id": {
+      "type": "string",
+      "title": "Passage Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "heading": {
+      "type": "string",
+      "title": "Heading"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "confidence": {
+      "type": "string",
+      "title": "Confidence"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "publisher": {
+      "type": "string",
+      "title": "Publisher"
+     }
+    },
+    "type": "object",
+    "required": [
+     "number",
+     "passage_id",
+     "title",
+     "heading",
+     "text",
+     "confidence",
+     "url",
+     "publisher"
+    ],
+    "title": "Source",
+    "description": "A passage of a curated note that an answer can cite as [number]."
+   },
+   "StagingInfo": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "label_hi": {
+      "type": "string",
+      "title": "Label Hi"
+     },
+     "treatment": {
+      "type": "string",
+      "title": "Treatment"
+     },
+     "free_from_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Free From Year"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "label",
+     "label_hi",
+     "treatment",
+     "free_from_year"
+    ],
+    "title": "StagingInfo"
+   },
+   "StatementContent": {
+    "properties": {
+     "number": {
+      "type": "string",
+      "title": "Number"
+     },
+     "exporter_name": {
+      "type": "string",
+      "title": "Exporter Name"
+     },
+     "exporter_reference": {
+      "type": "string",
+      "title": "Exporter Reference"
+     },
+     "exporter_address": {
+      "type": "string",
+      "title": "Exporter Address"
+     },
+     "importer_name": {
+      "type": "string",
+      "title": "Importer Name"
+     },
+     "importer_address": {
+      "type": "string",
+      "title": "Importer Address"
+     },
+     "document": {
+      "type": "string",
+      "title": "Document"
+     },
+     "product_description": {
+      "type": "string",
+      "title": "Product Description"
+     },
+     "hs_code": {
+      "type": "string",
+      "title": "Hs Code"
+     },
+     "origin_criterion": {
+      "type": "string",
+      "title": "Origin Criterion"
+     },
+     "article_3_2_3": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "N"
+      ],
+      "title": "Article 3 2 3"
+     },
+     "declaration": {
+      "type": "string",
+      "title": "Declaration"
+     },
+     "place_and_date": {
+      "type": "string",
+      "title": "Place And Date"
+     },
+     "valid_until": {
+      "type": "string",
+      "format": "date",
+      "title": "Valid Until"
+     },
+     "is_usable": {
+      "type": "boolean",
+      "title": "Is Usable"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     }
+    },
+    "type": "object",
+    "required": [
+     "number",
+     "exporter_name",
+     "exporter_reference",
+     "exporter_address",
+     "importer_name",
+     "importer_address",
+     "document",
+     "product_description",
+     "hs_code",
+     "origin_criterion",
+     "article_3_2_3",
+     "declaration",
+     "place_and_date",
+     "valid_until",
+     "is_usable",
+     "warnings"
+    ],
+    "title": "StatementContent",
+    "description": "The ten boxes of the template."
+   },
+   "StatementInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "content": {
+      "$ref": "#/components/schemas/StatementContent"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "content"
+    ],
+    "title": "StatementInfo"
+   },
+   "StatementRequest": {
+    "properties": {
+     "product_description": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Product Description"
+     },
+     "hs_code": {
+      "type": "string",
+      "pattern": "^\\d{2,6}$",
+      "title": "Hs Code",
+      "description": "At the level of the product rule: 2, 4 or 6 digits"
+     },
+     "criterion": {
+      "type": "string",
+      "enum": [
+       "WO",
+       "PSR"
+      ],
+      "title": "Criterion"
+     },
+     "invoice_number": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Invoice Number"
+     },
+     "invoice_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Invoice Date"
+     },
+     "importer_name": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Importer Name",
+      "default": ""
+     },
+     "importer_address": {
+      "type": "string",
+      "maxLength": 400,
+      "title": "Importer Address",
+      "default": ""
+     },
+     "uses_eu_materials": {
+      "type": "boolean",
+      "title": "Uses Eu Materials",
+      "description": "Box 8: \"Y\" if Article 3.2(3) was applied",
+      "default": false
+     },
+     "uses_origin_quota": {
+      "type": "boolean",
+      "title": "Uses Origin Quota",
+      "default": false
+     },
+     "place": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 2,
+      "title": "Place"
+     },
+     "statement_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Statement Date"
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "product_description",
+     "hs_code",
+     "criterion",
+     "invoice_number",
+     "invoice_date",
+     "place",
+     "statement_date"
+    ],
+    "title": "StatementRequest",
+    "description": "What the exporter has to provide. The rest comes from the business profile."
+   },
+   "Text": {
+    "properties": {
+     "en": {
+      "type": "string",
+      "title": "En"
+     },
+     "hi": {
+      "type": "string",
+      "title": "Hi"
+     }
+    },
+    "type": "object",
+    "required": [
+     "en",
+     "hi"
+    ],
+    "title": "Text",
+    "description": "The same sentence in both languages of the app."
+   },
+   "ToolResult": {
+    "properties": {
+     "tool": {
+      "type": "string",
+      "title": "Tool"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary",
+      "description": "The result in one sentence",
+      "default": ""
+     },
+     "summary_hi": {
+      "type": "string",
+      "title": "Summary Hi",
+      "default": ""
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/Fact"
+      },
+      "type": "array",
+      "title": "Facts"
+     },
+     "link": {
+      "type": "string",
+      "title": "Link",
+      "description": "Page of the web app with the full result",
+      "default": ""
+     },
+     "data": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Data"
+     },
+     "title_hi": {
+      "type": "string",
+      "title": "Title Hi",
+      "readOnly": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "tool",
+     "title",
+     "facts",
+     "title_hi"
+    ],
+    "title": "ToolResult",
+    "description": "What a tool returns: short facts for the model and the reader, complete data for programs."
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "YearRow": {
+    "properties": {
+     "year": {
+      "type": "integer",
+      "title": "Year"
+     },
+     "starts": {
+      "type": "string",
+      "format": "date",
+      "title": "Starts"
+     },
+     "ends": {
+      "type": "string",
+      "format": "date",
+      "title": "Ends"
+     },
+     "duty_text": {
+      "type": "string",
+      "title": "Duty Text"
+     },
+     "duty_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duty Pct"
+     },
+     "duty_payable": {
+      "type": "number",
+      "title": "Duty Payable"
+     },
+     "saving": {
+      "type": "number",
+      "title": "Saving"
+     }
+    },
+    "type": "object",
+    "required": [
+     "year",
+     "starts",
+     "ends",
+     "duty_text",
+     "duty_pct",
+     "duty_payable",
+     "saving"
+    ],
+    "title": "YearRow"
+   }
+  }
+ }
+}
