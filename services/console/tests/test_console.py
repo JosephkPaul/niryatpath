@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock
 
 import niryat_console
+import pyarrow as pa
 import pytest
 from niryat_api.database.models import KnowledgePassage
 from niryat_api.search.embedding import HashingEmbedder
@@ -14,7 +17,7 @@ from niryat_api.search.lexical import Bm25
 from niryat_api.search.sources import LocalSource
 from niryat_api.search.vectors import FaissStore
 from niryat_console.laboratory import explain
-from niryat_console.warehouse import DuckDb
+from niryat_console.warehouse import DatabricksSql, DuckDb
 from streamlit.testing.v1 import AppTest
 
 PAGES = Path(niryat_console.__file__).parent / "pages"
@@ -33,6 +36,28 @@ def test_products_have_a_running_share() -> None:
     assert everything["position"].tolist() == list(range(1, len(everything) + 1))
     sector = everything["sector"].iloc[0]
     assert set(warehouse.query("products", {"sector": sector})["sector"]) == {sector}
+
+
+def test_a_databricks_app_asks_the_sql_warehouse(monkeypatch: pytest.MonkeyPatch) -> None:
+    from databricks import sql
+    from databricks.sdk import core
+
+    opened: list[dict[str, Any]] = []
+    connection = MagicMock()
+    connection.__enter__.return_value = connection
+    cursor = connection.cursor.return_value.__enter__.return_value
+    cursor.fetchall_arrow.return_value = pa.table({"sector": ["Textiles"]})
+    monkeypatch.setattr(sql, "connect", lambda **address: opened.append(address) or connection)
+    # The real class asks the host for its metadata, and this host does not exist.
+    monkeypatch.setattr(core, "Config", lambda: MagicMock(host="https://workspace.example.com"))
+
+    warehouse = DatabricksSql("abc123")
+    for _ in range(2):
+        assert warehouse.query("sectors", {})["sector"].tolist() == ["Textiles"]
+    # A connection per query: one that stays open for days would end with its token.
+    assert [address["http_path"] for address in opened] == ["/sql/1.0/warehouses/abc123"] * 2
+    assert opened[0]["server_hostname"] == "workspace.example.com"
+    assert "FROM chapter_summary" in cursor.execute.call_args.args[0]
 
 
 def test_markets_page_reacts_to_the_sector() -> None:

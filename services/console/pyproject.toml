@@ -6,13 +6,15 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
   "altair>=5.5",
   "duckdb>=1.4",
-  "niryat-api[postgres]",
-  "pandas>=2.3",
+  "pandas>=2.3,<3", # the same version as on Databricks
   "sqlglot>=27",
   "streamlit>=1.50",
+  "tradecore",
 ]
 
 [project.optional-dependencies]
+# The search laboratory runs the search of the API. Without it (as a Databricks App) the console has no such page.
+search = ["niryat-api[postgres]"]
 databricks = ["databricks-sdk>=0.179", "databricks-sql-connector>=4.1"]
 
 [project.scripts]
@@ -20,6 +22,7 @@ niryat-console = "niryat_console.__main__:main"
 
 [tool.uv.sources]
 niryat-api = { workspace = true }
+tradecore = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

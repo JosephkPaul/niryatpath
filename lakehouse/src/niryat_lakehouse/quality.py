@@ -27,6 +27,10 @@ ANSWERS: Rules = {
     "outcome_is_known": "outcome IN ('answered', 'clarify', 'refused', 'approval', 'fallback')",
     "cost_is_not_negative": "cost_usd >= 0",
 }
+NOTES: Rules = {
+    "has_text": "LENGTH(text) > 0",
+    "confidence_is_known": "confidence IN ('official', 'mixed', 'secondary')",
+}
 
 BROKEN = "broken_rules"
 

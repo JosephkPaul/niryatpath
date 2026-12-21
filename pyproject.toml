@@ -44,7 +44,8 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106"]
-"lakehouse/labs/**" = ["F821", "E402", "F811", "S608"]
+"lakehouse/labs/**" = ["F821", "E402", "F811", "S101", "S608"]
+"lakehouse/jobs/**" = ["S608"] # names of catalogs and schemas come from the bundle
 "lakehouse/pipelines/**" = ["F821"]
 "loadtest/**" = ["S101", "S105"]
 
@@ -61,7 +62,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["packages", "services", "lakehouse"]
-pythonpath = ["services/api/tests"]
+pythonpath = ["services/api/tests", "lakehouse/tests"]
 markers = [
     "spark: needs a local Spark session (Java 17+)",
     "official: parses the official treaty PDFs from .cache/official",

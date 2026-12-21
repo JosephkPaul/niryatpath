@@ -17,6 +17,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from tradecore.knowledge import load_passages
 from tradecore.reference import data_dir, read_csv, write_csv
 
 STATES = (
@@ -43,6 +44,15 @@ def write_reference(target: Path) -> int:
         files += 1
     (target / "chapters").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(reference / "hs_chapters.csv", target / "chapters" / "hs_chapters.csv")
+    (target / "product_names").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(
+        data_dir() / "knowledge" / "product_names.csv", target / "product_names" / "product_names.csv"
+    )
+    fields = {"id", "note_id", "title", "heading", "text", "topics", "hs", "confidence"}
+    _json_lines(
+        target / "notes" / "notes.json.gz",
+        (p.model_dump(mode="json", include=fields) for p in load_passages()),
+    )
     years: dict[str, list[dict[str, str]]] = {}
     for row in read_csv(reference / "eu_imports_hs6.csv.gz"):
         years.setdefault(row["year"], []).append(row)
@@ -51,7 +61,7 @@ def write_reference(target: Path) -> int:
         folder.mkdir(parents=True, exist_ok=True)
         write_csv(folder / "published.csv.gz", rows)
         files += 1
-    return files + 1
+    return files + 3
 
 
 def _json_lines(path: Path, rows: Iterable[dict[str, Any]]) -> None:

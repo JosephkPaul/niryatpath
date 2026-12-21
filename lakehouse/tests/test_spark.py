@@ -60,11 +60,11 @@ def test_events_are_counted_once_and_late_ratings_arrive(lake: Lake) -> None:
 def test_history_of_exporters_has_no_gaps(lake: Lake) -> None:
     history = lake.spark.table("silver.exporters")
     history.createOrReplaceTempView("history")
-    assert history.where("valid_to IS NULL").count() == 60
+    assert history.where("__END_AT IS NULL").count() == 60
     broken = lake.spark.sql("""
         SELECT * FROM (
-            SELECT *, LEAD(valid_from) OVER (PARTITION BY user_ref ORDER BY valid_from) AS next_from FROM history
-        ) WHERE next_from IS DISTINCT FROM valid_to
+            SELECT *, LEAD(__START_AT) OVER (PARTITION BY user_ref ORDER BY __START_AT) AS next_from FROM history
+        ) WHERE next_from IS DISTINCT FROM __END_AT
     """)
     assert broken.count() == 0
     # One person can move to the state where they already are, which is no change.
@@ -103,9 +103,13 @@ def test_a_new_file_changes_only_its_rows(lake: Lake) -> None:
     assert value() == 123.5, "an older file must not undo a correction"
     arrive("broken.csv", "a lot", 0)
     assert value() == 123.5
-    assert lake.spark.table("silver.eu_imports_quarantine").count() == 1
+    assert lake.spark.table("silver.eu_imports_hs6_quarantine").count() == 1
     assert lake.spark.table(imports).count() == before
     assert lake.spark.table("bronze.imports").count() == raw_before + 3, "every file is read exactly once"
+
+    # The next run of the gold tables takes the correction with it. Other tests rely on that too: they share this lake.
+    open_source.aggregate(lake.spark)
+    assert lake.spark.table("gold.opportunity").where("hs6 = '610910'").first()["india_eur"] == 124
 
 
 def test_a_new_field_does_not_stop_the_load(lake: Lake) -> None:

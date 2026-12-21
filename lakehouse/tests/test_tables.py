@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from niryat_lakehouse.landing import write_invented_events
-from niryat_lakehouse.tables import SCHEMA_OF, gold_statements, qualify
+from niryat_lakehouse.tables import LAYER_OF, gold_statements, qualify
 
 
 def test_only_known_tables_get_a_schema() -> None:
@@ -14,7 +14,7 @@ def test_only_known_tables_get_a_schema() -> None:
 
 def test_gold_tables_are_built_in_order() -> None:
     names = [table for table, _ in gold_statements()]
-    assert names == [table for table, schema in SCHEMA_OF.items() if schema == "gold"]
+    assert names == [table for table, schema in LAYER_OF.items() if schema == "gold"]
 
 
 def test_invented_events_are_the_same_every_time(tmp_path: Path) -> None:

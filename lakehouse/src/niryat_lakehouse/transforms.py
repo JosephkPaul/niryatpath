@@ -61,6 +61,21 @@ def answers(raw: DataFrame) -> DataFrame:
     )
 
 
+def notes(raw: DataFrame) -> DataFrame:
+    return raw.withColumns(
+        {
+            "topics": F.from_json("topics", "ARRAY<STRING>"),
+            "hs": F.from_json("hs", "ARRAY<STRING>"),
+            # The title gives the embedding model context that the answer alone does not carry.
+            "embedding_text": F.concat_ws("\n", F.concat_ws(". ", "title", "heading"), "text"),
+        }
+    )
+
+
+def product_names(raw: DataFrame) -> DataFrame:
+    return newest(raw, ["hs6"], "file_time").select("hs6", "name", "name_hi", "keywords")
+
+
 def exporters(raw: DataFrame) -> DataFrame:
     return _typed(raw, {"is_active": "BOOLEAN", "taken_on": "DATE"})
 

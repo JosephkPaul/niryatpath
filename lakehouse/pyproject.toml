@@ -3,11 +3,12 @@ name = "niryat-lakehouse"
 version = "0.1.0"
 description = "Bronze, silver and gold tables of NiryatPath, for Databricks and for open-source Spark with Delta Lake"
 requires-python = ">=3.12,<3.13"
-dependencies = ["tradecore"]
+dependencies = ["pyyaml>=6.0", "tradecore"]
 
 [project.optional-dependencies]
 # Databricks brings its own Spark. These are for the open-source run in Docker and for the tests.
-local = ["delta-spark>=4.5,<4.6", "pandas>=2.3", "psycopg[binary]>=3.3", "pyarrow>=21", "pyspark>=4.3,<4.4"]
+# PySpark does not work with pandas 3 yet, and Databricks has pandas 2 as well.
+local = ["delta-spark>=4.5,<4.6", "pandas>=2.3,<3", "psycopg[binary]>=3.3", "pyarrow>=21", "pyspark>=4.3,<4.4"]
 test = ["pytest>=8.4"]
 
 [project.scripts]
@@ -26,3 +27,4 @@ packages = ["src/niryat_lakehouse"]
 # The wheel for Databricks carries the SQL that DuckDB, open-source Spark and Databricks share.
 [tool.hatch.build.targets.wheel.force-include]
 "../data/sql" = "niryat_lakehouse/shared_sql"
+"../evals/questions.yaml" = "niryat_lakehouse/questions.yaml"
