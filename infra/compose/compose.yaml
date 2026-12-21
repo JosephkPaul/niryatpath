@@ -63,6 +63,7 @@ services:
   prepare:
     <<: *api
     command: ["niryat", "prepare"]
+    pull_policy: never  # "api" builds this image
     environment:
       <<: *api-environment
       NIRYAT_MIGRATE_ON_START: "true"
@@ -72,7 +73,7 @@ services:
 
   api:
     <<: *api
-    # "prepare" and "worker" run the same image, so only this service builds it.
+    # "prepare" and "worker" run the same image. If they built it too, the three builds would get in each other's way.
     build:
       context: ../..
       dockerfile: services/python.Dockerfile
@@ -87,6 +88,7 @@ services:
   worker:
     <<: *api
     command: ["niryat", "worker"]
+    pull_policy: never
     depends_on:
       prepare: {condition: service_completed_successfully}
       engine: {condition: service_healthy}

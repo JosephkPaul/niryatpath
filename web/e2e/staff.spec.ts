@@ -72,7 +72,7 @@ test.describe("staff", () => {
     ["", "[data-testid=stVegaLiteChart] canvas, [data-testid=stVegaLiteChart] svg"],
     ["search", "text=/An empty rank means/"],
     ["evaluation", "text=/failed question/"],
-  ]) {
+  ] as const) {
     test(`console page: ${path || "markets"}`, async ({ page }) => {
       await page.goto(`${consoleUrl}/${path}`);
       const end = page.locator(last).first();
