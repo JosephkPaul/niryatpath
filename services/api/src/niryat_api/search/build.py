@@ -55,8 +55,20 @@ async def build_search(
     product_source: CandidateSource
     passage_source: CandidateSource
     if settings.index_backend == "pgvector":
-        from niryat_api.search.postgres import PostgresSource
+        from niryat_api.search.postgres import PostgresSource, sync_index
 
+        if settings.migrate_on_start:
+            names = [p.hs6 for p in products]
+            await sync_index(
+                database,
+                embedder,
+                "products",
+                names,
+                [p.search_text for p in products],
+                [*map(product_meaning, products)],
+            )
+            notes = [passage_text(p) for p in passages]
+            await sync_index(database, embedder, "passages", [p.id for p in passages], notes, notes)
         product_source = PostgresSource(database, embedder, "products")
         passage_source = PostgresSource(database, embedder, "passages")
     else:

@@ -6,10 +6,10 @@ import asyncio
 import json
 import logging
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -29,12 +29,26 @@ async def _services() -> AsyncIterator[Services]:
         await services.close()
 
 
+def _needs_other_loop() -> bool:
+    """The PostgreSQL driver cannot use the default event loop of Windows."""
+    return sys.platform == "win32" and get_settings().is_postgres
+
+
+def _event_loop(use_subprocess: bool = False) -> asyncio.AbstractEventLoop:
+    return asyncio.SelectorEventLoop()
+
+
+def _wait[T](work: Coroutine[Any, Any, T]) -> T:
+    return asyncio.run(work, loop_factory=_event_loop if _needs_other_loop() else None)
+
+
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     """Run the API and, if it was built, the web app."""
     import uvicorn
 
-    uvicorn.run("niryat_api.main:create_app", factory=True, host=host, port=port, log_config=None)
+    loop = "niryat_api.cli:_event_loop" if _needs_other_loop() else "auto"
+    uvicorn.run("niryat_api.main:create_app", factory=True, host=host, port=port, log_config=None, loop=loop)
 
 
 @app.command()
@@ -45,7 +59,7 @@ def prepare() -> None:
         async with _services():
             typer.echo("Database, data and search index are ready.")
 
-    asyncio.run(run())
+    _wait(run())
 
 
 @app.command()
@@ -59,7 +73,7 @@ def worker() -> None:
         async with _services() as services:
             await work_forever(services)
 
-    asyncio.run(run())
+    _wait(run())
 
 
 @app.command()
@@ -77,7 +91,7 @@ def mcp() -> None:
         async with _services() as services:
             await create_mcp(services).run_stdio_async()
 
-    asyncio.run(run())
+    _wait(run())
 
 
 @app.command()
@@ -121,7 +135,7 @@ def ask(
             for source in state["answer"]["sources"]:
                 typer.echo(f"[{source['number']}] {source['title']}: {source['heading']} ({source['url']})")
 
-    asyncio.run(run())
+    _wait(run())
 
 
 @app.command()
@@ -161,7 +175,7 @@ def evaluate(
                 on_result=show,
             )
 
-    results = asyncio.run(run())
+    results = _wait(run())
     numbers = runner.summarise(results)
     path = report.write(out, name, settings, numbers, results)
     if settings.mlflow_tracking_uri:
@@ -200,7 +214,7 @@ def staff(email: str) -> None:
         await database.close()
         return int(getattr(result, "rowcount", 0))
 
-    typer.echo("Done." if asyncio.run(run()) else "There is no account with this email.")
+    typer.echo("Done." if _wait(run()) else "There is no account with this email.")
 
 
 if __name__ == "__main__":

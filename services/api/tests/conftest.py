@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import sys
 import uuid
 from collections.abc import AsyncIterator
 from decimal import Decimal, InvalidOperation
@@ -49,14 +51,36 @@ def recorded_engine(request: httpx.Request) -> httpx.Response:
 
 
 @pytest.fixture(scope="session")
+def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
+    if sys.platform == "win32" and os.environ.get("NIRYAT_TEST_DATABASE_URL"):
+        return asyncio.WindowsSelectorEventLoopPolicy()  # psycopg cannot use the default loop of Windows
+    return asyncio.DefaultEventLoopPolicy()
+
+
+def _new_database() -> str:
+    """With NIRYAT_TEST_DATABASE_URL the same tests run on PostgreSQL, each time in a fresh database."""
+    server = os.environ.get("NIRYAT_TEST_DATABASE_URL", "")
+    if not server:
+        return ""
+    import psycopg
+
+    name = f"niryat_test_{uuid.uuid4().hex[:12]}"
+    with psycopg.connect(server, autocommit=True) as connection:
+        connection.execute(f'CREATE DATABASE "{name}"')
+    return server.rpartition("/")[0] + f"/{name}"
+
+
+@pytest.fixture(scope="session")
 def settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
+    url = _new_database()
     return Settings(
         _env_file=None,
         environment="test",
         state_dir=tmp_path_factory.mktemp("state"),
         embedder="hashing",
         llm_provider="offline",
-        database_url="",
+        database_url=url,
+        index_backend="pgvector" if url else "faiss",
         run_worker=False,  # tests run jobs themselves, one at a time
     )
 

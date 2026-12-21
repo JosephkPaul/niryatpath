@@ -47,8 +47,8 @@ class FastEmbedder:
 class HashingEmbedder:
     """Deterministic vectors from hashed words. For tests: no download, no semantics, same shape."""
 
-    name = "hashing-256"
-    dimensions = 256
+    name = "hashing-384"
+    dimensions = 384  # the same as the default model, so that both fit into one table
 
     def _vector(self, text: str) -> Matrix:
         vector = np.zeros(self.dimensions, dtype=np.float32)
