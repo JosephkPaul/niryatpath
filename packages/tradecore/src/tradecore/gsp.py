@@ -59,6 +59,7 @@ class GspRate:
     duty: Duty
     section: str | None
     note: str
+    note_hi: str
 
 
 def _codes(cell: str) -> Iterator[tuple[str, str, bool]]:
@@ -104,17 +105,21 @@ def current_rate(entries: Iterable[GspEntry], code: str, mfn: Duty) -> GspRate:
     """The GSP duty India can claim in 2026-2028 for one tariff line."""
     entry = find_entry(entries, code)
     if entry is None:
-        return GspRate(GspStatus.NOT_COVERED, mfn, None, "Not covered by GSP: the normal duty applies.")
+        note = "Not covered by GSP: the normal duty applies."
+        return GspRate(GspStatus.NOT_COVERED, mfn, None, note, "GSP में शामिल नहीं: सामान्य शुल्क लागू है।")
     if entry.section in INDIA_SUSPENDED_2026_2028:
         note = f"GSP is suspended for India in section {entry.section} until the end of 2028."
-        return GspRate(GspStatus.SUSPENDED, mfn, entry.section, note)
+        note_hi = f"खंड {entry.section} में भारत के लिए GSP 2028 के अंत तक निलंबित है।"
+        return GspRate(GspStatus.SUSPENDED, mfn, entry.section, note, note_hi)
     if mfn.is_free:
-        return GspRate(GspStatus.DUTY_FREE, mfn, entry.section, "Already duty-free for everyone.")
+        note = "Already duty-free for everyone."
+        return GspRate(GspStatus.DUTY_FREE, mfn, entry.section, note, "सभी देशों के लिए पहले से शुल्क-मुक्त।")
     if not entry.sensitive:
         # Agricultural components survive (Article 7(1)); everything else is suspended.
         duty = Duty("0", (Term(Decimal(0)),), flags=mfn.flags)
-        return GspRate(GspStatus.DUTY_FREE, duty, entry.section, "Duty-free under GSP with proof of origin.")
-    return GspRate(GspStatus.REDUCED, _reduce(entry, mfn), entry.section, _reduction_note(entry))
+        note = "Duty-free under GSP with proof of origin."
+        return GspRate(GspStatus.DUTY_FREE, duty, entry.section, note, "मूल के प्रमाण के साथ GSP में शुल्क-मुक्त।")
+    return GspRate(GspStatus.REDUCED, _reduce(entry, mfn), entry.section, *_reduction_note(entry))
 
 
 def reduced_rate(entry: GspEntry, rate: Decimal) -> Decimal:
@@ -140,12 +145,23 @@ def _reduce(entry: GspEntry, mfn: Duty) -> Duty:
     return Duty(mfn.raw, tuple(terms), maximum=mfn.maximum, flags=mfn.flags)
 
 
-def _reduction_note(entry: GspEntry) -> str:
+def _reduction_note(entry: GspEntry) -> tuple[str, str]:
+    """The reason for the rate in English and Hindi."""
     if entry.section in CLOTHING_AND_TEXTILES:
-        return "GSP gives a 20 % cut in the duty with proof of origin."
+        return (
+            "GSP gives a 20 % cut in the duty with proof of origin.",
+            "मूल के प्रमाण के साथ GSP में शुल्क 20 % कम लगता है।",
+        )
     standard = "GSP gives a cut of 3.5 percentage points with proof of origin."
+    standard_hi = "मूल के प्रमाण के साथ GSP में शुल्क 3.5 प्रतिशत अंक कम लगता है।"
     if entry.older_share is None:
-        return standard
+        return standard, standard_hi
     if entry.older_is_sure:
-        return "An older GSP rate is lower and still applies with proof of origin (Article 7(3) of Regulation 978/2012)."
-    return f"{standard} An older, even lower rate may apply to this code: check TARIC."
+        return (
+            "An older GSP rate is lower and still applies with proof of origin (Article 7(3) of Regulation 978/2012).",
+            "GSP की एक पुरानी दर इससे कम है और मूल के प्रमाण के साथ आज भी लागू है (विनियम 978/2012, अनुच्छेद 7(3))।",
+        )
+    return (
+        f"{standard} An older, even lower rate may apply to this code: check TARIC.",
+        f"{standard_hi} इस कोड पर एक पुरानी, और भी कम दर लागू हो सकती है: TARIC में जाँचें।",
+    )

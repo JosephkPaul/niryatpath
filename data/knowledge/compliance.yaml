@@ -299,6 +299,17 @@ requirements:
     evidence: [Kimberley Process certificate]
     source: {label: "Kimberley Process", url: "https://www.kimberleyprocess.com/"}
 
+  - id: russian-crude
+    title: Proof that no Russian crude oil was used
+    hs: ["2710"]
+    severity: blocker
+    who: both
+    stage: before_shipment
+    applies_from: 2026-01-21
+    summary: The EU bans fuels and oils that were refined outside the EU from Russian crude oil. The importer must show where the crude came from.
+    evidence: [proof of the country of origin of the crude oil, guarantee from the refinery in the contract]
+    source: {label: "Regulation (EU) No 833/2014, Article 3ma", url: "https://eur-lex.europa.eu/eli/reg/2014/833/oj"}
+
   - id: packaging
     title: Packaging rules
     hs: ["*"]
