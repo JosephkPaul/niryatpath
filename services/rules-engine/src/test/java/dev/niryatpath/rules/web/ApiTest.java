@@ -73,6 +73,21 @@ class ApiTest {
     }
 
     @Test
+    void misspelledProductionStepIsNotSilentlyIgnored() throws Exception {
+        String body =
+                """
+                {"hsCode": "610910", "operations": ["KNITTING"],
+                 "materials": [{"name": "Yarn", "hsCode": "520512", "origin": "NON_ORIGINATING", "value": 1}]}
+                """;
+        http.perform(
+                        post("/v1/origin/evaluations")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail", containsString("KNITTING")));
+    }
+
+    @Test
     void listsRulesWithTheirQuota() throws Exception {
         http.perform(get("/v1/origin/rules/0306.17"))
                 .andExpect(status().isOk())

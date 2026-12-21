@@ -31,6 +31,7 @@ public class OriginEvaluator {
      *     its code
      */
     public OriginResult evaluate(Production production, String ruleId) {
+        ruleBook.requireKnown(production.operations());
         List<OriginRule> rules = selectRules(production, ruleId);
         OriginResult claimed = assess(production, rules);
         List<String> unproven = unprovenMaterialsThatMatter(production, rules, claimed.verdict());

@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.core.io.ClassPathResource;
@@ -50,13 +51,26 @@ public class RuleBook {
         return quotas.stream().filter(quota -> quota.covers(product)).findFirst();
     }
 
-    /**
-     * An unknown code counts as real manufacturing, because the exporter described it in their own
-     * words.
-     */
     boolean isSimple(String operationCode) {
-        Operation operation = operations.get(operationCode);
-        return operation != null && operation.simple();
+        return operations.get(operationCode).simple();
+    }
+
+    /**
+     * A misspelled step would silently turn a good product into a refused one, so it is an error.
+     */
+    void requireKnown(Set<String> operationCodes) {
+        List<String> unknown =
+                operationCodes.stream()
+                        .filter(code -> !operations.containsKey(code))
+                        .sorted()
+                        .toList();
+        if (!unknown.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Unknown production steps: "
+                            + String.join(", ", unknown)
+                            + ". Use the codes from operations.json, or OTHER_SUBSTANTIAL for other"
+                            + " real manufacturing.");
+        }
     }
 
     public int size() {
