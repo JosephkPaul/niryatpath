@@ -25,8 +25,115 @@ jobs:
       - run: uv sync --all-packages --all-extras --locked
       - run: uv run ruff format --check .
       - run: uv run ruff check .
-      - run: uv run mypy packages
+      - run: uv run mypy packages services/api
       - run: uv run pytest -n auto --cov --cov-report=term
+      - name: The committed API description is current
+        run: uv run niryat openapi web/openapi.json && git diff --exit-code web/openapi.json
+
+  engine:
+    name: Rules engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: ./mvnw -B -ntp verify
+        working-directory: services/rules-engine
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rules-engine
+          path: services/rules-engine/target/rules-engine.jar
+          retention-days: 7
+
+  web:
+    name: Web app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: The committed API types are current
+        run: npm run types && git diff --exit-code src/api/schema.d.ts
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          path: web/dist
+          retention-days: 7
+
+  system:
+    name: Whole system
+    needs: [engine, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NIRYAT_WEB_DIST: web/dist
+      NIRYAT_TEST_ENGINE_URL: http://127.0.0.1:8081
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rules-engine
+          path: services/rules-engine/target
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+          path: web/dist
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: var/models
+          key: search-models-${{ hashFiles('services/api/src/niryat_api/search/embedding.py') }}
+      - run: uv sync --all-packages --all-extras --locked
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Start the rules engine
+        run: |
+          java -jar services/rules-engine/target/rules-engine.jar > engine.log 2>&1 &
+          curl --retry 30 --retry-delay 1 --retry-all-errors -sf http://127.0.0.1:8081/actuator/health/readiness
+      - name: Python and Java agree on their contract
+        run: uv run pytest services/api/tests/test_engine_contract.py
+      - name: Answer quality
+        run: |
+          uv run niryat evaluate --name ci --out reports --gate evals/thresholds.yaml
+          cat reports/ci.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Journeys and accessibility in a browser
+        run: npm run e2e
+        working-directory: web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: reports
+          path: |
+            reports
+            web/playwright-report
+            web/test-results
+          retention-days: 14
 
   secrets:
     name: Secret scan
