@@ -4,7 +4,8 @@ const url = process.env.NIRYAT_URL ?? "http://127.0.0.1:8000";
 
 /**
  * The journeys run against the real API and the real rules engine. In CI the servers are started here.
- * On a developer machine `scripts/dev.ps1` has usually started them already.
+ * On a developer machine `scripts/dev.ps1` has usually started them already. With NIRYAT_URL, the system runs somewhere
+ * else, for example in containers, and nothing is started.
  */
 export default defineConfig({
   testDir: "e2e",
@@ -23,19 +24,21 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1280, height: 900 } } },
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /pages/ },
   ],
-  webServer: [
-    {
-      command: "java -jar ../services/rules-engine/target/rules-engine.jar",
-      url: "http://127.0.0.1:8081/actuator/health/readiness",
-      reuseExistingServer: true,
-      timeout: 60_000,
-    },
-    {
-      command: "uv run niryat serve",
-      cwd: "..",
-      url: `${url}/readyz`,
-      reuseExistingServer: true,
-      timeout: 90_000,
-    },
-  ],
+  webServer: process.env.NIRYAT_URL
+    ? []
+    : [
+        {
+          command: "java -jar ../services/rules-engine/target/rules-engine.jar",
+          url: "http://127.0.0.1:8081/actuator/health/readiness",
+          reuseExistingServer: true,
+          timeout: 60_000,
+        },
+        {
+          command: "uv run niryat serve",
+          cwd: "..",
+          url: `${url}/readyz`,
+          reuseExistingServer: true,
+          timeout: 90_000,
+        },
+      ],
 });

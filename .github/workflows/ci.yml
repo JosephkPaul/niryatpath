@@ -189,9 +189,11 @@ jobs:
         env:
           NIRYAT_URL: http://localhost:8080
         run: |
-          export OFFICE_PASSWORD=$(openssl rand -hex 16) GRAFANA_PASSWORD=$(grep ^GRAFANA_PASSWORD= ../infra/compose/.env | cut -d= -f2)
+          OFFICE_PASSWORD=$(openssl rand -hex 16)
+          GRAFANA_PASSWORD=$(grep ^GRAFANA_PASSWORD= ../infra/compose/.env | cut -d= -f2)
+          export OFFICE_PASSWORD GRAFANA_PASSWORD
           docker compose --project-directory ../infra/compose exec -T worker niryat watch --days 60
-          docker compose --project-directory ../infra/compose --profile office exec -T -e DJANGO_SUPERUSER_PASSWORD=$OFFICE_PASSWORD \
+          docker compose --project-directory ../infra/compose --profile office exec -T -e DJANGO_SUPERUSER_PASSWORD="$OFFICE_PASSWORD" \
             office niryat-office createsuperuser --noinput --username e2e --email e2e@example.com
           npx playwright test journeys staff
       - name: Logs of the containers
