@@ -83,7 +83,7 @@ if (-not $SkipPython) {
         if ($LASTEXITCODE -ne 0) { throw 'uv installation failed' }
     }
     Write-Host '[sync] Python workspace'
-    & (Join-Path $uvEnv 'Scripts\uv.exe') sync --project $Root --all-packages --python 3.12
+    & (Join-Path $uvEnv 'Scripts\uv.exe') sync --project $Root --all-packages --all-extras --python 3.12
     if ($LASTEXITCODE -ne 0) { throw 'uv sync failed' }
 }
 
