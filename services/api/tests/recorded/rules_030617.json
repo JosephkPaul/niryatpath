@@ -1,0 +1,53 @@
+{
+ "method": "GET",
+ "path": "/v1/origin/rules/030617",
+ "body": null,
+ "status": 200,
+ "response": {
+  "hsCode": "030617",
+  "rules": [
+   {
+    "id": "030617-030617@22",
+    "hsFrom": "030617",
+    "hsTo": "030617",
+    "level": 6,
+    "condition": "",
+    "text": "Production in which all the materials of chapter 3 used are wholly obtained.",
+    "source": "Annex 3-B",
+    "page": 22,
+    "alternatives": [
+     [
+      {
+       "kind": "WO_MATERIALS",
+       "codes": [
+        "03"
+       ],
+       "text": "Production in which all the materials of chapter 3 used are wholly obtained"
+      }
+     ]
+    ]
+   }
+  ],
+  "quota": {
+   "id": "OQ-SHRIMP-FROZEN",
+   "hs": [
+    "030617"
+   ],
+   "tonnesPerYear": 6300,
+   "statementPhrase": "Product originating in accordance with the PSR specified in Appendix 3-B-4 (Origin quotas and alternatives to the product-specific rules of origin in Annex 3-B)",
+   "alternatives": [
+    [
+     {
+      "kind": "PROCESS",
+      "anyOf": [
+       [
+        "PEELING_DEVEINING"
+       ]
+      ],
+      "text": "Preparatory operations including peeling and deveining"
+     }
+    ]
+   ]
+  }
+ }
+}

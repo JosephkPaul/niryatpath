@@ -1,0 +1,87 @@
+"""Embedding models behind one small interface."""
+
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+import structlog
+from numpy.typing import NDArray
+
+from niryat_api.search.text import tokenize
+from niryat_api.settings import Settings
+
+Matrix = NDArray[np.float32]
+log = structlog.get_logger()
+
+
+class Embedder(Protocol):
+    name: str
+    dimensions: int
+
+    def documents(self, texts: Sequence[str]) -> Matrix: ...
+
+    def query(self, text: str) -> Matrix: ...
+
+
+class FastEmbedder:
+    """A small open model that runs on the CPU through ONNX. No key, no network after the first download."""
+
+    def __init__(self, model: str, cache_dir: Path) -> None:
+        from fastembed import TextEmbedding
+
+        self._model = TextEmbedding(model, cache_dir=str(cache_dir))
+        self.name = model
+        self.dimensions = int(self.query("size").shape[0])
+
+    def documents(self, texts: Sequence[str]) -> Matrix:
+        return np.vstack(list(self._model.embed(list(texts), batch_size=64))).astype(np.float32)
+
+    def query(self, text: str) -> Matrix:
+        return next(iter(self._model.query_embed(text))).astype(np.float32)
+
+
+class HashingEmbedder:
+    """Deterministic vectors from hashed words. For tests: no download, no semantics, same shape."""
+
+    name = "hashing-256"
+    dimensions = 256
+
+    def _vector(self, text: str) -> Matrix:
+        vector = np.zeros(self.dimensions, dtype=np.float32)
+        for token in tokenize(text):
+            digest = hashlib.blake2b(token.encode(), digest_size=8).digest()
+            vector[int.from_bytes(digest[:4], "big") % self.dimensions] += 1 if digest[4] % 2 else -1
+        norm = float(np.linalg.norm(vector))
+        return vector / norm if norm else vector
+
+    def documents(self, texts: Sequence[str]) -> Matrix:
+        return np.vstack([self._vector(text) for text in texts])
+
+    def query(self, text: str) -> Matrix:
+        return self._vector(text)
+
+
+def create_embedder(settings: Settings) -> Embedder:
+    if settings.embedder == "hashing":
+        return HashingEmbedder()
+    return FastEmbedder(settings.embedding_model, settings.state_dir / "models")
+
+
+def cached_matrix(embedder: Embedder, name: str, texts: Sequence[str], folder: Path) -> Matrix:
+    """Embed a corpus once and keep the result until a text or the model changes."""
+    digest = hashlib.sha256("\x00".join([embedder.name, *texts]).encode()).hexdigest()[:16]
+    path = folder / f"{name}-{digest}.npy"
+    if path.exists():
+        cached: Matrix = np.load(path)
+        return cached
+    log.info("embedding_corpus", corpus=name, documents=len(texts), model=embedder.name)
+    matrix = embedder.documents(texts)
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob(f"{name}-*.npy"):
+        old.unlink()
+    np.save(path, matrix)
+    return matrix

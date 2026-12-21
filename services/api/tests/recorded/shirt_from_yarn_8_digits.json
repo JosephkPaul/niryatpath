@@ -1,0 +1,105 @@
+{
+ "method": "POST",
+ "path": "/v1/origin/evaluations",
+ "body": {
+  "hsCode": "61091000",
+  "exWorksPrice": "5",
+  "fobPrice": "5.5",
+  "materials": [
+   {
+    "name": "Chinese cotton yarn",
+    "hsCode": "520524",
+    "origin": "NON_ORIGINATING",
+    "role": "INPUT",
+    "value": "2",
+    "proofOfOrigin": false
+   }
+  ],
+  "operations": [
+   "KNITTING_OR_CROCHETING",
+   "MAKING_UP"
+  ]
+ },
+ "status": 200,
+ "response": {
+  "hsCode": "61091000",
+  "verdict": "QUALIFIES",
+  "criterion": "PSR",
+  "headline": "Your product meets its origin rule.",
+  "rules": [
+   {
+    "ruleId": "6101-6117@64#obtained-by-sewing-together-or-otherwise-assembling-two-or-m",
+    "condition": "Obtained by sewing together or otherwise assembling, two or more pieces of knitted or crocheted fabric which have been either cut to form or obtained directly to form",
+    "text": "Knitting or crocheting combined with making-up including cutting of fabric.",
+    "page": 64,
+    "verdict": "QUALIFIES",
+    "alternatives": [
+     {
+      "option": 1,
+      "outcome": "PASS",
+      "checks": [
+       {
+        "kind": "PROCESS",
+        "outcome": "PASS",
+        "requirement": "Knitting or crocheting combined with making-up including cutting of fabric",
+        "explanation": "You do the steps this option needs: knitting or crocheting + making up."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "ruleId": "6101-6117@65#others",
+    "condition": "Others",
+    "text": "Spinning of natural or man-made staple fibres combined with knitting or with crocheting; Extrusion of man-made filament yarn combined with knitting or with crocheting; or Knitting and making-up in one operation.",
+    "page": 65,
+    "verdict": "QUALIFIES",
+    "alternatives": [
+     {
+      "option": 1,
+      "outcome": "FAIL",
+      "checks": [
+       {
+        "kind": "PROCESS",
+        "outcome": "FAIL",
+        "requirement": "Spinning of natural or man-made staple fibres combined with knitting or with crocheting",
+        "explanation": "Your steps do not include what this option needs: spinning + knitting or crocheting."
+       }
+      ]
+     },
+     {
+      "option": 2,
+      "outcome": "FAIL",
+      "checks": [
+       {
+        "kind": "PROCESS",
+        "outcome": "FAIL",
+        "requirement": "Extrusion of man-made filament yarn combined with knitting or with crocheting",
+        "explanation": "Your steps do not include what this option needs: extrusion + knitting or crocheting."
+       }
+      ]
+     },
+     {
+      "option": 3,
+      "outcome": "PASS",
+      "checks": [
+       {
+        "kind": "PROCESS",
+        "outcome": "PASS",
+        "requirement": "Knitting and making-up in one operation",
+        "explanation": "You do the steps this option needs: knitting or crocheting + making up."
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "figures": {
+   "foreignValue": 2,
+   "foreignShareOfExWorks": 40.0,
+   "qualifyingShareOfFob": 63.64
+  },
+  "nextSteps": [],
+  "unproven": []
+ }
+}
