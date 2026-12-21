@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -121,6 +122,54 @@ def ask(
                 typer.echo(f"[{source['number']}] {source['title']}: {source['heading']} ({source['url']})")
 
     asyncio.run(run())
+
+
+@app.command()
+def evaluate(
+    questions: Path = Path("evals/questions.yaml"),
+    name: Annotated[str, typer.Option(help="Name of the report")] = "latest",
+    out: Annotated[Path, typer.Option(help="Folder for the report")] = Path("evals/reports"),
+    split: Annotated[str, typer.Option(help="dev, test or all")] = "all",
+    with_judge: Annotated[bool, typer.Option("--judge", help="Let a model check every answer")] = False,
+    gate: Annotated[Path | None, typer.Option(help="Fail when a number is below this file's minimum")] = None,
+    parallel: int = 1,
+) -> None:
+    """Ask the evaluation questions and write a report. Costs money when a paid model is configured."""
+    import yaml
+
+    from niryat_api.evaluation import report, runner
+    from niryat_api.evaluation.dataset import load_questions
+    from niryat_api.llm.provider import create_chat_model
+
+    settings = get_settings()
+    configure_logging(as_json=False, level=logging.WARNING)
+    chosen = load_questions(questions, None if split == "all" else split)  # type: ignore[arg-type]
+
+    def show(result: runner.Result) -> None:
+        # Test questions stay anonymous. Whoever knows which one failed starts to tune for it.
+        label = result.question.id if result.question.split == "dev" else "(test question)"
+        typer.echo(f"{'ok  ' if result.passed else 'FAIL'} {result.seconds:6.2f} s  {label}")
+
+    async def run() -> list[runner.Result]:
+        judge_model = create_chat_model(settings, "judge") if with_judge else None
+        async with _services() as services:
+            return await runner.run(
+                services,
+                chosen,
+                judge_model=judge_model,
+                parallel=parallel,
+                on_result=show,
+            )
+
+    results = asyncio.run(run())
+    numbers = runner.summarise(results)
+    path = report.write(out, name, settings, numbers, results)
+    if settings.mlflow_tracking_uri:
+        report.log_to_mlflow(settings, name, numbers, out)
+    typer.echo("\n".join(f"{key:24} {value:g}" for key, value in numbers.items()) + f"\n\n{path}")
+    if gate and (problems := runner.below(numbers, yaml.safe_load(gate.read_text(encoding="utf-8")))):
+        typer.echo("The quality gate failed:\n" + "\n".join(problems), err=True)
+        raise typer.Exit(1)
 
 
 @app.command()

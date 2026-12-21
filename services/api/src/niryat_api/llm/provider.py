@@ -8,7 +8,7 @@ from langchain_core.language_models import BaseChatModel
 
 from niryat_api.settings import LlmProvider, Settings
 
-Job = Literal["write", "plan"]
+Job = Literal["write", "plan", "judge"]
 
 #: Claude Opus 5.5 is the default where Anthropic is called directly. On Bedrock and Databricks the default is
 #: Haiku 5.5, because the cloud version of this project optimises for cost (see docs/adr/0007-model-choice.md).
@@ -22,13 +22,14 @@ DEFAULT_MODELS: dict[LlmProvider, str] = {
 
 
 def model_name(settings: Settings, job: Job = "write") -> str:
-    chosen = settings.llm_planner_model if job == "plan" else ""
+    chosen = {"plan": settings.llm_planner_model, "judge": settings.llm_judge_model}.get(job, "")
     return chosen or settings.llm_model or DEFAULT_MODELS[settings.llm_provider]
 
 
 def _anthropic_options(name: str, job: Job) -> dict[str, Any]:
     """Claude 5 models think adaptively and reject sampling parameters, so ``effort`` is the only dial."""
-    options: dict[str, Any] = {"output_config": {"effort": "low" if job == "plan" else "medium"}}
+    effort = {"plan": "low", "write": "medium", "judge": "high"}[job]
+    options: dict[str, Any] = {"output_config": {"effort": effort}}
     if "haiku" not in name:
         # If a safety classifier declines by mistake, the API retries on another model by itself.
         options["betas"] = ["server-side-fallback-2026-07-01"]

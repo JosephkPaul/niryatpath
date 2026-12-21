@@ -20,7 +20,7 @@ NOT_A_PRODUCT = frozenset(
     " origin rule certificate label chinese china foreign material raw yarn fabric paper form"
     " book service trade company business other article part free start date record keep need"
     " want sell price cost value document statement number work new small large".split()
-)
+) | set(tokenize("कपड़ा चीन माल उत्पाद"))
 
 
 #: A word that fits at most 8 of our 244 everyday products scores 3.4.

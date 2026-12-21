@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     #: Plans tool calls. Empty means the same model.
     llm_planner_model: str = ""
+    #: Checks answers in an evaluation. Best a stronger model than the one that writes. Empty means the same model.
+    llm_judge_model: str = ""
     ollama_url: str = "http://127.0.0.1:11434"
     aws_region: str = "ap-south-1"
     daily_question_limit: int = 40

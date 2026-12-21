@@ -121,7 +121,8 @@ class TemplateWriter:
         notes = material.sources[: 1 if material.results else 2]
         if notes:
             limit = 420 if material.results else 900
-            text = "\n\n".join(f"{_shorten(note.text, limit)} [{note.number}]" for note in notes)
+            # The heading is the question that a note answers. Without it, "No. There is no exemption." makes no sense.
+            text = "\n\n".join(f"**{n.heading}**\n{_shorten(n.text, limit)} [{n.number}]" for n in notes)
             in_english_only = material.language == "hi" and not material.results
             blocks.append(f"**{words['more']}**\n\n{text}" if material.results or in_english_only else text)
         if not blocks:

@@ -37,6 +37,9 @@ from niryat_api.database.models import Business, Product
 from niryat_api.domain import statements
 from niryat_api.errors import AppError
 from niryat_api.observability import NODE_SECONDS
+from niryat_api.search.knowledge import PassageHit
+from niryat_api.search.products import NOT_A_PRODUCT
+from niryat_api.search.text import tokenize
 from niryat_api.services import Services
 
 log = structlog.get_logger()
@@ -75,6 +78,10 @@ class Context:
 
 
 Node = Callable[[State, Runtime[Context]], Awaitable[dict[str, Any]]]
+
+#: Relevance of the best note, chosen with the "dev" questions of evals/questions.yaml. Clear answers score 4 to 10,
+#: questions that depend on the product mostly less, and questions about other subjects less than -9.
+CLEAR_ANSWER, UNRELATED = 3.9, -9.0
 
 _REFUSALS: dict[str, dict[Language, str]] = {
     "attack": {
@@ -213,7 +220,10 @@ def route_work(state: State) -> list[Send] | str:
         Send("run_tool", {"name": name, "arguments": arguments})
         for name, arguments in _tool_calls(plan, code)
     ]
-    return [*work, Send("search_notes", {"queries": plan.searches or [state["question"]], "code": code})]
+    # Hindi questions are searched with a few translated words, which is not enough to call them unrelated.
+    may_refuse = plan.topics == ["general"] and not code and state["language"] == "en"
+    search = {"queries": plan.searches or [state["question"]], "code": code, "may_refuse": may_refuse}
+    return [*work, Send("search_notes", search)]
 
 
 async def run_tool(call: dict[str, Any], runtime: Runtime[Context]) -> dict[str, Any]:
@@ -226,9 +236,26 @@ async def run_tool(call: dict[str, Any], runtime: Runtime[Context]) -> dict[str,
     return {"results": [result.model_dump(mode="json")]}
 
 
+def _is_about(query: str, hit: PassageHit) -> bool:
+    """A note about one sector only answers a question without a product if the question names that sector."""
+    return "*" in hit.passage.hs or bool(
+        set(tokenize(query)) & set(tokenize(hit.passage.title)) - NOT_A_PRODUCT
+    )
+
+
 async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[str, Any]:
     _say("status", step="search_notes")
     hits = await runtime.context.services.knowledge.search(call["queries"], code=call["code"], limit=5)
+    update: dict[str, Any] = {}
+    best = max((hit.relevance for hit in hits if hit.relevance is not None), default=None)
+    if best is not None and best < UNRELATED and call["may_refuse"]:
+        return _answer(_REFUSALS["off_topic"]["en"], "refused", {}, topics=["general"])
+    if best is not None and best >= CLEAR_ANSWER and _is_about(call["queries"][0], hits[0]):
+        update["asks_for_product"] = (
+            False  # "How long must I keep records?" is about origin but needs no product
+        )
+        if len(call["queries"]) == 1:
+            hits = [hit for hit in hits if (hit.relevance or 0) >= 0]  # weaker notes would only distract
     sources = [
         Source(
             number=number,
@@ -242,7 +269,7 @@ async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[
         )
         for number, hit in enumerate(hits, start=1)
     ]
-    return {"sources": [source.model_dump(mode="json") for source in sources]}
+    return {**update, "sources": [source.model_dump(mode="json") for source in sources]}
 
 
 def _material(state: State) -> Material:
@@ -424,7 +451,9 @@ def build_graph(checkpointer: BaseCheckpointSaver[Any] | None = None) -> Graph:
         "find_product", route_work, ["run_tool", "search_notes", "statement", "finish"]
     )
     graph.add_edge("run_tool", "write")
-    graph.add_edge("search_notes", "write")
+    graph.add_conditional_edges(
+        "search_notes", lambda state: "finish" if state.get("answer") else "write", ["write", "finish"]
+    )
     graph.add_edge("write", "verify")
     graph.add_conditional_edges("verify", after_verify, ["write", "finish"])
     graph.add_edge("statement", "finish")

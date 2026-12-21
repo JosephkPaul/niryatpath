@@ -16,6 +16,8 @@ from niryat_api.search.sources import CandidateSource
 class PassageHit:
     passage: KnowledgePassage
     score: float
+    #: How well the note answers the first query, from the re-ranker. None without a re-ranker.
+    relevance: float | None = None
 
 
 def _product_fit(passage: KnowledgePassage, code: str) -> float:
@@ -51,14 +53,17 @@ class KnowledgeSearch:
                 score = candidate.score * (_product_fit(passage, product) if product else 1.0)
                 best[candidate.id] = max(best.get(candidate.id, 0.0), score)
         ranked = sorted(best, key=lambda id_: -best[id_])
+        relevance: dict[str, float] = {}
         if self._reranker and queries:
-            ranked = await self._rerank(self._reranker, queries[0], ranked[:16])
-        return [PassageHit(self._passages[id_], best[id_]) for id_ in ranked[:limit]]
+            ranked, relevance = await self._rerank(self._reranker, queries[0], ranked[:16])
+        return [PassageHit(self._passages[id_], best[id_], relevance.get(id_)) for id_ in ranked[:limit]]
 
-    async def _rerank(self, reranker: Reranker, query: str, ids: list[str]) -> list[str]:
+    async def _rerank(
+        self, reranker: Reranker, query: str, ids: list[str]
+    ) -> tuple[list[str], dict[str, float]]:
         """Two opinions are better than one: the final order averages both rankings."""
         texts = [f"{self._passages[i].heading} {self._passages[i].text}" for i in ids]
-        logits = await reranker.scores(query, texts)
-        by_model = sorted(range(len(ids)), key=lambda i: -logits[i])
-        model_rank = {ids[i]: rank for rank, i in enumerate(by_model)}
-        return sorted(ids, key=lambda id_: ids.index(id_) + 2 * model_rank[id_])
+        relevance = dict(zip(ids, await reranker.scores(query, texts), strict=True))
+        model_rank = {id_: rank for rank, id_ in enumerate(sorted(ids, key=lambda id_: -relevance[id_]))}
+        order = {id_: rank + 2 * model_rank[id_] for rank, id_ in enumerate(ids)}
+        return sorted(ids, key=lambda id_: order[id_]), relevance
