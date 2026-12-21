@@ -11,7 +11,7 @@ ARG PACKAGE=niryat-api
 ARG EXTRAS="--extra postgres --extra ollama --extra mlflow"
 # Dependencies change rarely, so they get their own layer. uv has to know every member of the workspace.
 COPY pyproject.toml uv.lock ./
-COPY --parents packages/*/pyproject.toml services/*/pyproject.toml ./
+COPY --parents packages/*/pyproject.toml services/*/pyproject.toml lakehouse/pyproject.toml ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-workspace --package ${PACKAGE} ${EXTRAS}
 COPY --parents packages/*/src services/*/src ./
@@ -28,13 +28,13 @@ COPY --from=build /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 
 FROM runtime AS office
-RUN OFFICE_DEBUG= OFFICE_SECRET_KEY=build OFFICE_STATIC_ROOT=/opt/static niryat-office collectstatic --noinput
+RUN OFFICE_SECRET_KEY=build OFFICE_STATIC_ROOT=/opt/static niryat-office collectstatic --noinput
 ENV OFFICE_STATIC_ROOT=/opt/static
 USER 10001
 EXPOSE 8090
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 \
     CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8090/healthz', timeout=2)"]
-CMD ["sh", "-c", "niryat-office migrate --noinput && exec gunicorn niryat_office.wsgi --bind 0.0.0.0:8090 --workers 2 --worker-tmp-dir /dev/shm"]
+CMD ["sh", "-c", "niryat-office migrate --noinput && exec gunicorn niryat_office.wsgi --bind 0.0.0.0:8090 --workers 2 --worker-tmp-dir /dev/shm --no-control-socket"]
 
 FROM runtime AS with-data
 COPY --from=models /opt/models /opt/models

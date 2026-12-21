@@ -8,13 +8,6 @@ name: niryatpath
 
 x-api: &api
   image: niryatpath/api:${RELEASE:-dev}
-  build:
-    context: ../..
-    dockerfile: services/python.Dockerfile
-    target: api
-    args:
-      RELEASE: ${RELEASE:-dev}
-      EXTRAS: ${API_EXTRAS:---extra postgres --extra ollama --extra mlflow}
   environment: &api-environment
     NIRYAT_ENVIRONMENT: compose
     NIRYAT_DATABASE_URL: postgresql://niryat:${POSTGRES_PASSWORD:?run scripts/stack.ps1}@db:5432/niryat
@@ -79,6 +72,14 @@ services:
 
   api:
     <<: *api
+    # "prepare" and "worker" run the same image, so only this service builds it.
+    build:
+      context: ../..
+      dockerfile: services/python.Dockerfile
+      target: api
+      args:
+        RELEASE: ${RELEASE:-dev}
+        EXTRAS: ${API_EXTRAS:---extra postgres --extra ollama --extra mlflow}
     depends_on:
       prepare: {condition: service_completed_successfully}
       engine: {condition: service_healthy}
@@ -174,8 +175,31 @@ services:
     ports: ["127.0.0.1:${MLFLOW_PORT:-5000}:5000"]
     restart: unless-stopped
 
+  # --- profile "lakehouse": Spark and Delta Lake on demand ------------------------------------------------------------
+  spark: &spark
+    profiles: [lakehouse]
+    image: niryatpath/spark:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: lakehouse/Dockerfile
+      target: spark
+    entrypoint: ["sh", "-c", "niryat-lakehouse landing /lake/landing && niryat-lakehouse run --landing /lake/landing --warehouse /lake/warehouse"]
+    volumes: ["lake:/lake"]
+    mem_limit: 4g
+
+  spark-tests:
+    <<: *spark
+    image: niryatpath/spark-tests:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: lakehouse/Dockerfile
+      target: tests
+    entrypoint: ["python", "-m", "pytest", "-p", "no:cacheprovider", "lakehouse/tests"]
+    volumes: []
+
 volumes:
   db:
+  lake:
   prometheus:
   grafana:
   mlflow:

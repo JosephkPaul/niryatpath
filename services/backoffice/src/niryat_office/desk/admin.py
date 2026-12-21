@@ -13,6 +13,8 @@ from django.utils.safestring import SafeString
 
 from niryat_office.desk.models import Answer, AnswerReview, Exporter, NewsItem, Note, NoteCheck, Task
 
+NOTHING = SafeString("-")
+
 
 class ApiTableAdmin(admin.ModelAdmin):
     """Rows come from the API, so nobody adds or deletes them here."""
@@ -100,7 +102,7 @@ class AnswerAdmin(ApiTableAdmin):
             for result in answer.details.get("results", [])
             for fact in result["facts"]
         ]
-        return format_html_join("", "<div>{}: {} = <b>{}</b></div>", rows) or format_html("-")
+        return format_html_join("", "<div>{}: {} = <b>{}</b></div>", rows) or NOTHING
 
     @admin.display
     def sources(self, answer: Answer) -> SafeString:
@@ -108,7 +110,7 @@ class AnswerAdmin(ApiTableAdmin):
             (source["number"], source["url"], source["title"], source["heading"])
             for source in answer.details.get("sources", [])
         ]
-        return format_html_join("", '<div>[{}] <a href="{}">{}: {}</a></div>', rows) or format_html("-")
+        return format_html_join("", '<div>[{}] <a href="{}">{}: {}</a></div>', rows) or NOTHING
 
     def save_formset(self, request: HttpRequest, form: Any, formset: Any, change: bool) -> None:
         for review in formset.save(commit=False):

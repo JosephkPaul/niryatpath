@@ -8,7 +8,12 @@ def main() -> None:
     from streamlit.web import cli
 
     app = Path(__file__).with_name("app.py")
-    defaults = ["--browser.gatherUsageStats=false", "--theme.primaryColor=#0b6b57", "--theme.base=light"]
+    defaults = [
+        "--browser.gatherUsageStats=false",
+        "--client.toolbarMode=minimal",
+        "--theme.primaryColor=#0b6b57",
+        "--theme.base=light",
+    ]
     sys.argv = ["streamlit", "run", str(app), *defaults, *sys.argv[1:]]
     sys.exit(cli.main())
 

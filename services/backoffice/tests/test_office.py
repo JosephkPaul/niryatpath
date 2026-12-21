@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import uuid
 from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
@@ -65,6 +66,15 @@ def test_review_of_an_answer_becomes_an_evaluation_case(
     assert yaml.safe_load(target.read_text(encoding="utf-8"))[0]["facts"] == ["0 ?%|free"]
     case = load_questions(target)[0]  # the evaluation of the API can read it
     assert (case.product, case.topics) == ("610910", ["duty"])
+
+
+def test_an_answer_without_facts_can_be_opened(reviewer: Client, exporter: Exporter, add: Add) -> None:
+    chat = uuid.uuid4()
+    question_back = api.ChatMessage(conversation_id=chat, role="assistant", text="Which product?", details={})
+    add(api.Conversation(id=chat, user_id=exporter.pk, title="Hello"), question_back)
+    page = reviewer.get(f"/desk/answer/{Answer.objects.get().pk}/change/")
+    assert page.status_code == 200
+    assert "Which product?" in page.content.decode()
 
 
 def test_a_note_needs_a_new_check_when_it_changes_or_gets_old(reviewer: Client, note: Note) -> None:

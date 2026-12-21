@@ -6,7 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
   "altair>=5.5",
   "duckdb>=1.4",
-  "niryat-api",
+  "niryat-api[postgres]",
   "pandas>=2.3",
   "sqlglot>=27",
   "streamlit>=1.50",

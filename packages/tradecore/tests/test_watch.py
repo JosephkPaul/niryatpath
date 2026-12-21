@@ -62,3 +62,17 @@ def test_collect_keeps_relevant_items_and_survives_a_broken_source() -> None:
     assert items[0].url.endswith("CELEX:32026R2538")
     assert failures == ["Press Information Bureau of India"]
     assert len({item.id for item in items}) == 3
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        ("R&D and T&T; trade", "R&D and T&T; trade"),
+        ("Caf&eacute;&nbsp;trade", "Café trade"),
+        ("Duty < 5 % \x02trade", "Duty < 5 % trade"),
+        ("Fish &amp; tariff &#8211; quota", "Fish & tariff – quota"),
+    ],
+)
+def test_feeds_with_mistakes_are_still_read(written: str, read: str) -> None:
+    rss = f"<rss><channel><item><title>India trade agreement: {written}</title><link>https://example.in/1</link></item></channel></rss>"
+    assert [item.title for item in watch.read_feed("PIB", rss)] == [f"India trade agreement: {read}"]

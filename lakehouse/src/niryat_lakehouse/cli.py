@@ -1,0 +1,43 @@
+"""``niryat-lakehouse landing``, ``niryat-lakehouse run`` and ``niryat-lakehouse sql``."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+from pathlib import Path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="niryat-lakehouse", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    landing = commands.add_parser("landing", help="write the files that the lakehouse ingests")
+    landing.add_argument("target", type=Path)
+    run = commands.add_parser("run", help="build all tables with open-source Spark and Delta Lake")
+    run.add_argument("--landing", type=Path, required=True)
+    run.add_argument("--warehouse", type=Path, required=True)
+    sql = commands.add_parser("sql", help="run one SQL statement on the tables")
+    sql.add_argument("statement")
+    sql.add_argument("--warehouse", type=Path, required=True)
+    arguments = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    if arguments.command == "landing":
+        from niryat_lakehouse.landing import write_invented_events, write_reference
+
+        print(write_reference(arguments.target), "reference files")
+        print(write_invented_events(arguments.target))
+    elif arguments.command == "run":
+        from niryat_lakehouse import open_source
+
+        spark = open_source.run(arguments.landing, arguments.warehouse)
+        for schema in open_source.SCHEMAS:
+            for table in spark.catalog.listTables(schema):
+                print(f"{spark.table(f'{schema}.{table.name}').count():>8,}  {schema}.{table.name}")
+    else:
+        from niryat_lakehouse import open_source
+
+        open_source.session(arguments.warehouse).sql(arguments.statement).show(50, truncate=60)
+
+
+if __name__ == "__main__":
+    main()

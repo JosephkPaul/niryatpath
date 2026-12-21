@@ -13,8 +13,7 @@
 !data/marts/**
 !data/reference/**
 !data/sql/**
-!lakehouse/pyproject.toml
-!lakehouse/src/**
+!lakehouse/**
 !web/**
 web/node_modules
 web/dist

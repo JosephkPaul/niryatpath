@@ -84,10 +84,15 @@ def read_eu_law(answer: str) -> Iterator[Item]:
             yield Item("EUR-Lex", url, title, date.fromisoformat(row["date"]["value"]), topics)
 
 
+def repair_xml(text: str) -> str:
+    """Feeds written by hand contain a bare "&" or "<", HTML entities or control characters, which XML forbids."""
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufeff]", "", text)
+    text = re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)", "&amp;", text)
+    return re.sub(r"<(?![A-Za-z/!?])", "&lt;", text)
+
+
 def read_feed(source: str, rss: str) -> Iterator[Item]:
-    # Feeds written by hand contain a bare "&" now and then, which is not valid XML.
-    xml = re.sub(r"&(?!#?\w+;)", "&amp;", rss.lstrip("\ufeff"))
-    for entry in ET.fromstring(xml).iter("item"):  # noqa: S314 - official feeds over TLS
+    for entry in ET.fromstring(repair_xml(rss)).iter("item"):  # noqa: S314 - official feeds over TLS
         title = " ".join(html.unescape(entry.findtext("title") or "").split())
         url = (entry.findtext("link") or "").strip()
         if url.startswith("https://") and (topics := topics_of(title)):

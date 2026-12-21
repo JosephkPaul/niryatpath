@@ -9,18 +9,20 @@ SHOWN = 200
 
 st.title("Where the agreement saves duty")
 st.caption(
-    "Yearly duty that EU buyers would save on today's Indian exports once all cuts are complete. An upper estimate:"
-    " some goods, such as many medicine ingredients, are already free of duty."
+    "Duty that EU buyers would save in the first year of the agreement, if they buy the same Indian goods as in the"
+    " latest trade data. An upper estimate: some goods, such as many medicine ingredients, are already free of duty."
 )
 sectors = query("sectors")
 sector = st.selectbox("Sector", ["All sectors", *sectors["sector"]])
 products = query("products", sector=sector)
 
-total, half = products["yearly_saving_eur"].sum(), int((products["running_share"] < 0.8).sum()) + 1
+# The whole sector, with the few products whose duty goes up: today's GSP rate is lower than the rate of the agreement.
+chosen = sectors if sector == "All sectors" else sectors[sectors["sector"] == sector]
+total, most = chosen["yearly_saving_eur"].sum(), int((products["running_share"] < 0.8).sum()) + 1
 first, second, third = st.columns(3)
 first.metric("Saving per year", f"€{total / 1e6:,.0f} million")
 second.metric("Products with a saving", f"{len(products):,}")
-third.metric("Products that make 80 % of it", f"{half:,}")
+third.metric("Products that make 80 % of it", f"{most:,}")
 
 st.subheader("How few products make most of the saving")
 line = (

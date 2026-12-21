@@ -1,0 +1,130 @@
+"""Writes the files that arrive in the landing volume.
+
+Tariffs, trade and chapters are the real reference data. The events of the application are invented here, with the
+problems that real events have: duplicates, late ratings, broken rows and a new column. For real events use
+``niryat export-events``.
+"""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import random
+import shutil
+from collections.abc import Iterable
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from tradecore.reference import data_dir, read_csv, write_csv
+
+STATES = (
+    "Tamil Nadu",
+    "Gujarat",
+    "Maharashtra",
+    "Kerala",
+    "Uttar Pradesh",
+    "Punjab",
+    "West Bengal",
+    "Karnataka",
+)
+OUTCOMES = ("answered",) * 85 + ("clarify",) * 6 + ("refused",) * 4 + ("fallback",) * 5
+
+
+def write_reference(target: Path) -> int:
+    """Real data: tariff lines, chapters, and imports with one file per year, as a new year would arrive."""
+    reference = data_dir() / "reference"
+    files = 0
+    for side in ("eu", "in"):
+        folder = target / "tariff_lines" / f"side_{side}"
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(reference / f"tariff_lines_{side}.csv.gz", folder / "2026-12-16.csv.gz")
+        files += 1
+    (target / "chapters").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(reference / "hs_chapters.csv", target / "chapters" / "hs_chapters.csv")
+    years: dict[str, list[dict[str, str]]] = {}
+    for row in read_csv(reference / "eu_imports_hs6.csv.gz"):
+        years.setdefault(row["year"], []).append(row)
+    for year, rows in years.items():
+        folder = target / "imports" / f"year_{year}"
+        folder.mkdir(parents=True, exist_ok=True)
+        write_csv(folder / "published.csv.gz", rows)
+        files += 1
+    return files + 1
+
+
+def _json_lines(path: Path, rows: Iterable[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8") as file:
+        for row in rows:
+            file.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def write_invented_events(target: Path, days: int = 14, exporters: int = 60, seed: int = 7) -> dict[str, int]:
+    """The same seed always gives the same files, so a test can count on them."""
+    chance = random.Random(seed)
+    products = [row["hs6"] for row in read_csv(data_dir() / "marts" / "opportunity.csv.gz")]
+    sectors = sorted({row["sector"] for row in read_csv(data_dir() / "reference" / "hs_chapters.csv")})
+    first = date(2026, 12, 1)
+    people = [
+        {
+            "user_ref": hashlib.sha256(f"{seed}-{n}".encode()).hexdigest()[:16],
+            "state": chance.choice(STATES),
+            "sector": chance.choice(sectors),
+            "locale": chance.choices(["en", "hi"], [7, 3])[0],
+            "is_active": "true",
+        }
+        for n in range(exporters)
+    ]
+    counts = {"events": 0, "duplicates": 0, "broken": 0, "late_ratings": 0, "moves": 0}
+    waiting: list[dict[str, Any]] = []
+    for number in range(days):
+        day = first + timedelta(days=number)
+        if number:
+            chance.choice(people)["state"] = chance.choice(STATES)
+            counts["moves"] += 1
+        _json_lines(target / "exporters" / f"{day}.json.gz", [{**p, "taken_on": str(day)} for p in people])
+        exported = datetime(day.year, day.month, day.day, 23, 30, tzinfo=UTC)
+        events = []
+        for old in waiting:  # yesterday's answers that got a rating today
+            events.append(
+                {**old, "rating": chance.choice(["1", "1", "1", "-1"]), "exported_at": exported.isoformat()}
+            )
+            counts["late_ratings"] += 1
+        waiting = []
+        for n in range(chance.randint(40, 90)):
+            tokens = chance.randint(900, 4200)
+            event = {
+                "event_id": hashlib.sha256(f"{seed}-{day}-{n}".encode()).hexdigest()[:32],
+                "event_time": (exported - timedelta(minutes=chance.randint(1, 1300))).isoformat(),
+                "user_ref": chance.choice(people)["user_ref"],
+                "product_code": chance.choice(products[:400]) if chance.random() < 0.8 else "",
+                "topics": json.dumps(
+                    chance.sample(["duty", "origin", "requirements", "market"], chance.randint(1, 2))
+                ),
+                "outcome": chance.choice(OUTCOMES),
+                "language": chance.choices(["en", "hi"], [7, 3])[0],
+                "rating": "",
+                "model": "claude-haiku-5-5",
+                "input_tokens": str(tokens),
+                "output_tokens": str(tokens // 6),
+                "cost_usd": f"{tokens * 1e-7 + tokens / 6 * 5e-7:.7f}",
+                "exported_at": exported.isoformat(),
+            }
+            if number >= days // 2:
+                event["channel"] = chance.choice(
+                    ["web", "mcp"]
+                )  # a new version of the app sends one more field
+            events.append(event)
+            counts["events"] += 1
+            if chance.random() < 0.1:
+                waiting.append(event)
+            if chance.random() < 0.03:
+                events.append(dict(event))
+                counts["duplicates"] += 1
+            if chance.random() < 0.02:
+                events.append({**event, "event_id": f"broken-{day}-{n}", "cost_usd": "-1"})
+                counts["broken"] += 1
+        _json_lines(target / "answers" / f"{day}.json.gz", events)
+    return counts
