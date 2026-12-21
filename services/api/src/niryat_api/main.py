@@ -11,10 +11,12 @@ from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 
+from niryat_api.assistant.checkpoints import open_checkpointer
+from niryat_api.assistant.service import Assistant
 from niryat_api.errors import NotFound, install_error_handlers
 from niryat_api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
 from niryat_api.observability import configure_logging
-from niryat_api.routers import accounts, health, portfolio, trade
+from niryat_api.routers import accounts, assistant, health, portfolio, trade
 from niryat_api.services import Services
 from niryat_api.settings import Settings, get_settings
 
@@ -42,10 +44,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.services = await Services.start(config)
+        services = await Services.start(config)
+        app.state.services = services
         log.info("ready", environment=config.environment, llm=config.llm_provider, index=config.index_backend)
-        yield
-        await app.state.services.close()
+        async with open_checkpointer(config) as checkpointer:
+            app.state.assistant = Assistant(services, checkpointer)
+            yield
+        await services.close()
 
     app = FastAPI(
         title="NiryatPath API",
@@ -63,7 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     app.include_router(health.router)
-    for router in (accounts.router, trade.router, portfolio.router):
+    for router in (accounts.router, trade.router, portfolio.router, assistant.router):
         app.include_router(router, prefix="/api/v1")
     if config.web_dist and (config.web_dist / "index.html").exists():
         _serve_web(app, config.web_dist)

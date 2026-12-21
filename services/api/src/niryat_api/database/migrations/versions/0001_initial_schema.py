@@ -77,6 +77,7 @@ def upgrade() -> None:
     sa.Column('sector', sa.String(length=60), nullable=False),
     sa.Column('name', sa.String(length=200), nullable=False),
     sa.Column('name_hi', sa.String(length=200), nullable=False),
+    sa.Column('keywords', sa.String(length=300), nullable=False),
     sa.Column('is_common', sa.Boolean(), nullable=False),
     sa.Column('search_text', sa.Text(), nullable=False),
     sa.PrimaryKeyConstraint('hs6')
@@ -214,6 +215,7 @@ def upgrade() -> None:
     sa.Column('operations', Json, nullable=False),
     sa.Column('materials', Json, nullable=False),
     sa.Column('last_verdict', sa.String(length=20), nullable=True),
+    sa.Column('last_criterion', sa.String(length=3), nullable=True),
     sa.Column('created_at', UtcDateTime, nullable=False),
     sa.Column('updated_at', UtcDateTime, nullable=False),
     sa.ForeignKeyConstraint(['business_id'], ['businesses.id'], ondelete='CASCADE'),

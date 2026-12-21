@@ -29,6 +29,7 @@ class ProductGroup:
     sector: str
     name: str
     name_hi: str
+    keywords: str
     is_common: bool
     search_text: str
 
@@ -95,6 +96,7 @@ def load_products() -> tuple[ProductGroup, ...]:
                 sector=sectors.get(hs6[:2], "Other"),
                 name=common.name if common else title_from_path(shared),
                 name_hi=common.name_hi if common else "",
+                keywords=common.keywords if common else "",
                 is_common=common is not None,
                 search_text=f"{words} {shared.replace(' > ', '. ')}".strip(),
             )

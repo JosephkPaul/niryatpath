@@ -64,6 +64,7 @@ class Product(Base):
     operations: Mapped[list[str]] = mapped_column(default=list)
     materials: Mapped[list[Any]] = mapped_column(default=list)
     last_verdict: Mapped[str | None] = mapped_column(String(20))
+    last_criterion: Mapped[str | None] = mapped_column(String(3))
     created_at: Mapped[Created]
     updated_at: Mapped[Created] = mapped_column(onupdate=utc_now)
 
@@ -198,6 +199,7 @@ class CatalogueProduct(Base):
     sector: Mapped[str] = mapped_column(String(60))
     name: Mapped[Name]
     name_hi: Mapped[str] = mapped_column(String(200), default="")
+    keywords: Mapped[str] = mapped_column(String(300), default="")
     is_common: Mapped[bool]
     search_text: Mapped[str] = mapped_column(Text)
 

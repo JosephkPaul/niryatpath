@@ -149,7 +149,7 @@ async def opportunity(session: AsyncSession, code: str) -> Opportunity | None:
 
 def _notes(report: SavingsReport, line: TariffLine, uses_gsp: bool) -> list[str]:
     notes = []
-    if report.gsp.status.value in ("reduced", "duty_free") and uses_gsp:
+    if report.gsp.status.value in ("reduced", "duty_free") and uses_gsp and report.mfn_payable > 0:
         notes.append(
             "The GSP rate is our calculation from Regulation (EU) No 978/2012. Check it in TARIC before you quote a price."
         )

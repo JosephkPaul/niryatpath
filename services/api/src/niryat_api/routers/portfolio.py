@@ -92,7 +92,7 @@ async def update_product(
 ) -> SavedProduct:
     product = await _own_product(session, business, product_id)
     _apply(product, form)
-    product.last_verdict = None  # the old result no longer describes this recipe
+    product.last_verdict = product.last_criterion = None  # the old result no longer describes this recipe
     await session.flush()
     return SavedProduct.model_validate(product)
 
@@ -123,7 +123,7 @@ async def check_product(
             operations=saved.operations,
         ),
     )
-    product.last_verdict = result.verdict
+    product.last_verdict, product.last_criterion = result.verdict, result.criterion
     await session.flush()
     return CheckedProduct(product=SavedProduct.model_validate(product), result=result)
 

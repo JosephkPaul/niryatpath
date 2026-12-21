@@ -31,6 +31,7 @@ class OpportunityInfo(BaseModel):
     normal_pct: float | None
     today_pct: float | None
     agreement_pct: float | None
+    agreement_year5_pct: float | None
     yearly_saving_eur: float
     has_quota: bool
     parts: dict[str, float] = Field(
@@ -69,6 +70,7 @@ def to_info(row: Opportunity, product: CatalogueProduct) -> OpportunityInfo:
         normal_pct=row.mfn_pct,
         today_pct=row.today_pct,
         agreement_pct=row.fta_year1_pct,
+        agreement_year5_pct=row.fta_year5_pct,
         yearly_saving_eur=row.yearly_saving_eur,
         has_quota=row.quota_lines > 0,
         parts={

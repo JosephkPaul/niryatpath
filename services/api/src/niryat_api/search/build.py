@@ -24,8 +24,7 @@ def passage_text(passage: KnowledgePassage) -> str:
 
 def product_meaning(product: CatalogueProduct) -> str:
     """The text to embed: short names only. The long legal wording is left to BM25, which reads it for free."""
-    trade_terms = product.search_text.split(product.name_hi)[-1] if product.name_hi else ""
-    return f"{product.name}. {trade_terms}"[:160].strip()
+    return f"{product.name}. {product.keywords}"[:160].strip()
 
 
 def _local(

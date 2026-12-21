@@ -122,6 +122,13 @@ def load_lines(side: str) -> list[dict[str, str]]:
 
 
 @cache
+def load_partners() -> dict[str, tuple[str, str]]:
+    """English and Hindi names (Unicode CLDR) of the countries we have trade data for."""
+    rows = read_csv(data_dir() / "reference" / "partners.csv")
+    return {row["code"]: (row["name"], row["name_hi"]) for row in rows}
+
+
+@cache
 def load_rules() -> tuple[dict[str, Any], ...]:
     return tuple(json.loads((data_dir() / "reference" / RULES).read_text(encoding="utf-8")))
 

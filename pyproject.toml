@@ -38,6 +38,7 @@ ignore = [
     "RUF001", # the treaty text uses typographic dashes on purpose
     "RUF002",
     "RUF003",
+    "SIM905", # "a b c".split() is easier to read and to diff than a long list of words
     "S311",   # random is only used for synthetic data and jitter
 ]
 
