@@ -59,6 +59,11 @@ docker compose --project-directory infra/compose --profile lakehouse run --rm --
 `.\scripts\stack.ps1 -Down` stops everything and keeps the data. Docker Desktop is free for personal use but not open source;
 Docker Engine inside WSL or Podman run the same files.
 
+## The cloud version
+
+It runs on AWS Lambda and sleeps when nobody uses it. You can try it on your computer without an AWS account:
+[docs/deployment.md](docs/deployment.md) shows how, and how to release it. [docs/costs.md](docs/costs.md) shows what it costs.
+
 ## Why it is built this way
 
 The numbers and the yes/no decisions never come from a language model. They come from the official tariff schedules
@@ -71,7 +76,7 @@ The language model only plans, explains and cites.
 | --- | --- | --- |
 | 1 | Runs on one laptop, no Docker, no API keys | done |
 | 2 | Full stack from free, open-source tools in Docker | done |
-| 3 | Serverless cloud version for 100+ users at low cost | planned |
+| 3 | Serverless cloud version for 100+ users at low cost | built and tested without an account, not released to AWS yet |
 
 ## Where things are
 
@@ -84,9 +89,11 @@ The language model only plans, explains and cites.
 | `services/console` | Markets, search laboratory and evaluation, for analysts | Python, Streamlit |
 | `web` | Web app in English and Hindi | TypeScript, React |
 | `lakehouse` | Bronze, silver and gold tables | PySpark, Delta Lake |
+| `infra/aws` | The cloud version: functions, queue, CloudFront, alarms | OpenTofu, AWS Lambda |
 | `infra/compose` | The stack in Docker with metrics and traces | Compose, PostgreSQL, Prometheus, Grafana, MLflow |
 | `data` | Parsed official data, curated notes, SQL | CSV, JSON, Markdown |
 | `evals` | Questions that measure the assistant | YAML |
+| `loadtest` | 100 exporters at the same time | Python |
 
 ## Data
 
