@@ -95,7 +95,7 @@ The first run failed: half of the answers took longer than 18 seconds. There wer
 The test changed too. The 100 people used to arrive within 10 seconds, and now they arrive within 40. The old program fails the
 new test as well: with it, half of the answers took longer than 11 seconds on another machine with two cores.
 
-**The machine matters as much as the program.** GitHub gives every run another machine, and the same program needed between 0.24 and
-0.55 seconds for a question. On a slow one, the test failed again with 8 seconds. The tracing (MLflow) takes a fifth of the
+**The machine matters as much as the program.** GitHub gives every run another machine. Two runs of the same evening needed
+0.32 and 0.55 seconds for a question, with three changed lines between them. On a slow machine, the test failed again with 8 seconds. The tracing (MLflow) takes a fifth of the
 computing time, so CI now stops it, the dashboards and the back office before the test. That is also what the commands above
 start. If your own server runs all of them for 100 people, give it four cores.
