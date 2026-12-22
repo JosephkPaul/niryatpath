@@ -16,6 +16,7 @@ import structlog
 from fastapi import FastAPI
 
 from niryat_api import jobs
+from niryat_api.cloud import metrics
 from niryat_api.deps import ServicesDep
 from niryat_api.errors import Unprocessable, install_error_handlers
 from niryat_api.housekeeping import run_daily
@@ -37,6 +38,9 @@ async def _run(services: Services, record: dict[str, Any]) -> bool:
         return False
     if outcome and outcome.status == "queued":
         return await jobs.announce(services.settings, outcome.job_id, outcome.wait_s)
+    if outcome and outcome.status == "failed":
+        # Its message is done and never becomes a dead letter. So only this number tells the owner.
+        metrics.emit("cloud", FailedPlans=1)
     return True
 
 

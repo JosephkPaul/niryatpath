@@ -25,9 +25,13 @@ locals {
       dimensions = { FunctionName = module.engine.name }
     }
     lost-work = {
-      text       = "A plan or the daily run failed three times. Look into the queue ${aws_sqs_queue.dead.name}."
+      text       = "A message could not be handled, or the daily run failed. Look into the queue ${aws_sqs_queue.dead.name}."
       namespace  = "AWS/SQS", metric = "ApproximateNumberOfMessagesVisible", above = 0, minutes = 15
       dimensions = { QueueName = aws_sqs_queue.dead.name }
+    }
+    failed-plans = {
+      text       = "A plan failed in all of its attempts.", namespace = "NiryatPath", metric = "FailedPlans", above = 0, minutes = 5
+      dimensions = { Environment = "cloud" }
     }
     failed-answers = {
       text       = "The assistant breaks off, or templates answer because the model fails.", namespace = "NiryatPath", metric = "FailedAnswers", above = 3, minutes = 15

@@ -459,6 +459,29 @@ async def test_the_owner_hears_that_the_model_is_out_of_reach(
     assert last_report()["FailedAnswers"] == 1
 
 
+async def test_the_owner_hears_that_a_plan_failed(
+    asha: httpx.AsyncClient,
+    services: Services,
+    tasks: httpx.AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    last_report: Callable[[], dict[str, float]],
+) -> None:
+    """The message of a plan that failed is done, so it does not become a dead letter, and that alarm stays silent."""
+
+    async def fail(*_: Any) -> dict[str, Any]:
+        raise RuntimeError("no luck")
+
+    monkeypatch.setitem(jobs.HANDLERS, "export_plan", fail)
+    ordered = (await asha.post("/api/v1/my/plans", json={"product_code": "420221"})).json()
+    async with services.database.session() as session:
+        last_attempt = update(Job).where(Job.id == uuid.UUID(ordered["id"])).values(attempts=2)
+        await session.execute(last_attempt)
+    message = _records(ordered["id"])
+    assert (await tasks.post("/events", json=message)).json() == {"batchItemFailures": []}
+    assert (await asha.get(f"/api/v1/my/plans/{ordered['id']}")).json()["status"] == "failed"
+    assert last_report() == {"FailedPlans": 1}
+
+
 async def test_a_crew_is_paid_even_when_it_fails(
     asha: httpx.AsyncClient,
     services: Services,
