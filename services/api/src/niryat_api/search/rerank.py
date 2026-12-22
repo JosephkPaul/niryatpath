@@ -17,9 +17,9 @@ class Reranker(Protocol):
 #: The model of the same name without "int8", from the same source, but calculated with 8-bit instead of 32-bit numbers.
 #: That is a quarter of the size and about twice as fast. The library does not list it, so we add it.
 INT8 = "Xenova/ms-marco-MiniLM-L-6-v2-int8"
-#: Texts of one batch are filled up to the length of the longest, and the model reads the filling too. The library sorts
-#: them by length, so small batches need little filling: with four, 16 notes take about half the time of one batch.
-BATCH = 4
+#: One text at a time. The compressed model fits its 8-bit numbers to a whole batch, so the same note would get another score
+#: beside other notes. It is also faster: texts of a batch are filled up to the longest, and the model reads the filling too.
+BATCH = 1
 
 
 class CrossEncoderReranker:
