@@ -199,3 +199,13 @@ jobs:
             aws ecr put-image --repository-name "$repository" --image-tag "live-$GITHUB_SHA" --image-digest "$digest" \
               --image-manifest "$manifest" --query image.imageId.imageTag --output text
           done
+      # With SNAP_START, AWS charges for the memory picture of every version until somebody deletes that version.
+      - name: Delete the pictures of older versions
+        run: |
+          live=$(aws lambda get-alias --function-name niryat-prod-api --name live --query FunctionVersion --output text)
+          pictures="Versions[?SnapStart.ApplyOn=='PublishedVersions' && Version!='\$LATEST' && Version!='$live'].Version"
+          older=$(aws lambda list-versions-by-function --function-name niryat-prod-api --query "$pictures" --output text)
+          if [ -n "$older" ]; then sleep 120; fi # an answer that started in the old version may take this long
+          for version in $older; do
+            aws lambda delete-function --function-name niryat-prod-api --qualifier "$version"
+          done

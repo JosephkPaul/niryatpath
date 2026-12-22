@@ -46,7 +46,9 @@ def run_step(step: str, folder: Path, answers: dict[str, str], **variables: str)
     program = folder / "bin" / "aws"
     program.parent.mkdir(exist_ok=True)
     program.write_text(PRETEND_AWS.replace("{python}", sys.executable), encoding="utf-8")
-    program.chmod(0o755)
+    (program.parent / "sleep").write_text("#!/bin/sh\n", encoding="utf-8")
+    for file in program.parent.iterdir():
+        file.chmod(0o755)
     environment = {
         "PATH": f"{program.parent}:{os.environ['PATH']}",
         "ANSWERS": json.dumps(answers),
@@ -94,3 +96,17 @@ def test_the_registry_keeps_what_a_release_marks(tmp_path: Path) -> None:
     )
     bootstrap = (ROOT / "infra/aws/bootstrap/main.tf").read_text(encoding="utf-8")
     assert re.findall(r'tagPrefixList = \["(.+?)"\]', bootstrap) == ["live-"]
+
+
+def test_only_the_live_version_costs_money(tmp_path: Path) -> None:
+    """The price of SNAP_START counts for each version that exists, and every release publishes one."""
+    answers = {
+        "lambda get-alias --function-name niryat-prod-api": "12",
+        "lambda list-versions-by-function --function-name niryat-prod-api": "10\t11",
+        "lambda delete-function": "",
+    }
+    asked = run_step("Delete the pictures of older versions", tmp_path, answers)
+    assert "SnapStart.ApplyOn=='PublishedVersions' && Version!='$LATEST' && Version!='12'" in asked[1]
+    assert asked[2:] == [
+        f"lambda delete-function --function-name niryat-prod-api --qualifier {n}" for n in (10, 11)
+    ]
