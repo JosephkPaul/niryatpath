@@ -127,6 +127,7 @@ async def login(
     await _brake(request, services, body.email)
     user = await session.scalar(select(User).where(User.email == body.email.lower()))
     stored = user.password_hash if user else None
+    await session.commit()  # gives the connection back, because the check may have to wait in line
     is_right = await compute(verify_password, body.password, stored)
     if not is_right or user is None or not user.is_active:
         raise Unauthorized("The email or the password is wrong.")

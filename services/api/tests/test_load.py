@@ -8,9 +8,11 @@ import threading
 import time
 from collections.abc import AsyncIterator
 
+import httpx
 import pytest
 from helpers import SignUp
 from niryat_api.compute import compute
+from niryat_api.routers import accounts
 from niryat_api.services import Services
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import AsyncAdaptedQueuePool
@@ -45,6 +47,20 @@ async def test_no_request_waits_for_a_second_connection(sign_up: SignUp) -> None
     assert decision.status_code == 422  # nothing to approve
     plan = await browser.post("/api/v1/my/plans", json={"product_code": "610910", "destination": "DE"})
     assert plan.status_code == 202
+
+
+@pytest.mark.usefixtures("single_connection")
+async def test_nobody_keeps_a_connection_while_a_password_is_checked(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def slow(*_: object) -> bool:
+        time.sleep(1.2)  # longer than the pool waits
+        return False
+
+    monkeypatch.setattr(accounts, "verify_password", slow)
+    people = [{"email": f"{name}@example.com", "password": "wrong password"} for name in ("asha", "ravi")]
+    answers = await asyncio.gather(*(client.post("/api/v1/auth/login", json=person) for person in people))
+    assert [answer.status_code for answer in answers] == [401, 401]
 
 
 async def test_long_calculations_leave_one_core_to_everybody_else() -> None:
