@@ -54,6 +54,7 @@ def settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
         _env_file=None,
         environment="test",
         state_dir=tmp_path_factory.mktemp("state"),
+        shared_dir=tmp_path_factory.mktemp("shared"),  # never the real documents and models of this computer
         embedder="hashing",
         llm_provider="offline",
         database_url="",
