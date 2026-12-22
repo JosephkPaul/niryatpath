@@ -155,7 +155,8 @@ jobs:
         env:
           IMAGE: ${{ needs.build.outputs.api }}
         run: |
-          docker run --rm --entrypoint "" -e AWS_REGION -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN \
+          docker run --rm --entrypoint "" -e AWS_DEFAULT_REGION="$AWS_REGION" \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN \
             -e NIRYAT_PARAMETERS=/niryat/prod -e NIRYAT_MIGRATE_ON_START=true "$IMAGE" niryat prepare
       - name: Change the infrastructure
         run: tofu apply -input=false release.tfplan
