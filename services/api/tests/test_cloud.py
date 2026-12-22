@@ -251,6 +251,29 @@ async def test_a_failed_job_comes_back_later(
         assert [delay for _, delay in announced] == expected
 
 
+@pytest.mark.parametrize("status", ["queued", "running"])
+async def test_a_message_that_comes_too_early_comes_again(
+    asha: httpx.AsyncClient,
+    services: Services,
+    tasks: httpx.AsyncClient,
+    announced: list[tuple[uuid.UUID, int]],
+    status: str,
+) -> None:
+    """SQS can deliver a message twice, while the first function is still at work. If that one dies, its job needs a message."""
+    ordered = uuid.UUID((await asha.post("/api/v1/my/plans", json={"product_code": "420221"})).json()["id"])
+    async with services.database.session() as session:
+        later = utc_now() + timedelta(minutes=5)
+        await session.execute(update(Job).where(Job.id == ordered).values(status=status, run_after=later))
+    announced.clear()
+    assert (await tasks.post("/events", json=_records(ordered))).json() == {"batchItemFailures": []}
+    [(job, delay)] = announced
+    assert job == ordered and 290 < delay <= 300
+    async with services.database.session() as session:
+        await session.execute(update(Job).where(Job.id == ordered).values(status="done"))
+    await tasks.post("/events", json=_records(ordered))
+    assert len(announced) == 1, "a finished job needs no message"
+
+
 async def test_broken_messages_stay_in_the_queue(
     tasks: httpx.AsyncClient, services: Services, monkeypatch: pytest.MonkeyPatch
 ) -> None:

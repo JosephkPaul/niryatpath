@@ -7,6 +7,7 @@ jobs at the same time, because ``FOR UPDATE SKIP LOCKED`` lets each one skip row
 from __future__ import annotations
 
 import asyncio
+import math
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -91,12 +92,21 @@ async def _claim(session: AsyncSession, job_id: uuid.UUID | None) -> Job | None:
     return job
 
 
+async def _not_yet(session: AsyncSession, job_id: uuid.UUID) -> Outcome | None:
+    """A message can arrive while another function has the job, or before a pause is over. That function may still die, so
+    the job needs one more message later."""
+    job = await session.get(Job, job_id)
+    if job is None or job.status not in ("queued", "running"):
+        return None
+    return Outcome(job_id, "queued", max(1, math.ceil((job.run_after - utc_now()).total_seconds())))
+
+
 async def run_next(services: Services, job_id: uuid.UUID | None = None) -> Outcome | None:
     """Runs one job. Returns None when there is nothing to do."""
     async with services.database.session() as session:
         job = await _claim(session, job_id)
         if job is None:
-            return None
+            return await _not_yet(session, job_id) if job_id else None
         if job.status == "failed":
             log.error("job_given_up", job=str(job.id), attempts=job.attempts)
             return Outcome(job.id, "failed")
