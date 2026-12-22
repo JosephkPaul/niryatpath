@@ -208,7 +208,10 @@ describe("assistant page", () => {
     const sent = fakeApi({ ...QUIET, [`${GUEST_URL}ta`]: GUEST, [ASK]: () => events(["answer", ANSWER]) });
     const user = userEvent.setup();
     open("/", routes);
-    await user.click(await screen.findByRole("button", { name: /உறைந்த இறாலை/ }));
+    expect(
+      await screen.findByRole("button", { name: "Which EU rules apply to frozen shrimp?" }),
+    ).toBeDefined();
+    await user.type(screen.getByRole("textbox"), "உறைந்த இறால் ஸ்பெயினுக்கு{Enter}");
     expect(await screen.findByText("€4,800 வரி மிச்சம்")).toBeDefined();
     expect(screen.getByRole("heading", { name: "வெளிநாட்டு மூலப்பொருட்கள் உள்ளனவா?" })).toBeDefined();
     expect(document.documentElement.lang).toBe("ta");

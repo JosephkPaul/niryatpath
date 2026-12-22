@@ -251,10 +251,10 @@ export function AssistantPage() {
       </div>
       {isEmpty && (
         <ul className="examples" aria-label={texts.examples}>
-          {EXAMPLES.map((example) => (
-            <li key={example.language} lang={example.language}>
-              <button type="button" onClick={() => sendWords(example.text)}>
-                {example.text}
+          {EXAMPLES[language].map((example) => (
+            <li key={example}>
+              <button type="button" onClick={() => sendWords(example)}>
+                {example}
               </button>
             </li>
           ))}

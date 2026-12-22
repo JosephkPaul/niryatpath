@@ -385,12 +385,16 @@ const ta: AssistantTexts = {
   },
 };
 
-/** One example per language, because an example also shows in which languages people can write. */
-export const EXAMPLES: { language: Language; text: string }[] = [
-  { language: "en", text: "Cotton T-shirts to Hamburg, 50,000 euro" },
-  { language: "hi", text: "चमड़े के जूते फ्रांस भेजने हैं, 20,000 यूरो के" },
-  { language: "ta", text: "உறைந்த இறாலை ஸ்பெயினுக்கு அனுப்ப வேண்டும், 30,000 யூரோ" },
-];
+/** What people can say, in the language of the app. Each shows another way to ask. */
+export const EXAMPLES: Record<Language, readonly string[]> = {
+  en: [
+    "Cotton T-shirts to Hamburg, 50,000 euro",
+    "Can I sell leather shoes in France without duty?",
+    "Which EU rules apply to frozen shrimp?",
+  ],
+  hi: ["चमड़े के जूते फ्रांस भेजने हैं, 20,000 यूरो के"],
+  ta: ["உறைந்த இறாலை ஸ்பெயினுக்கு அனுப்ப வேண்டும், 30,000 யூரோ"],
+};
 
 export const ASSISTANT_TEXTS: Record<Language, AssistantTexts> = { en, hi, ta };
 
