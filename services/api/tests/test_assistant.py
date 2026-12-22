@@ -284,6 +284,8 @@ def test_an_answer_from_notes_needs_a_citation_and_the_right_language() -> None:
         ("card 4111 1111 1111 1111", ("CARD",)),
         ("aadhaar 2345 6789 0123", ("AADHAAR",)),
         ("mail me at a.b@example.com", ("EMAIL",)),
+        ("call 09876543210", ("PHONE",)),
+        ("call 00919876543210", ("PHONE",)),
         ("Duty on HS 61091000 for 120000 EUR, 25000 kg?", ()),
     ],
 )
