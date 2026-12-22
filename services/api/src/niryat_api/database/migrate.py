@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import structlog
 from alembic import command
 from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy.engine import Connection
 
 from niryat_api.database.session import Database
+
+log = structlog.get_logger()
 
 
 def config(connection: Connection | None = None) -> Config:
@@ -17,8 +22,21 @@ def config(connection: Connection | None = None) -> Config:
     return cfg
 
 
+def _is_newer(connection: Connection) -> bool:
+    known = {script.revision for script in ScriptDirectory.from_config(config()).walk_revisions()}
+    return not known.issuperset(MigrationContext.configure(connection).get_current_heads())
+
+
 async def upgrade(database: Database, revision: str = "head") -> None:
+    """Brings the structure to what this program knows.
+
+    A newer structure stays as it is. Migrations only add things, so an older program can work with it. That happens during
+    every release, and when somebody goes back to an older version.
+    """
     async with database.engine.begin() as connection:
+        if await connection.run_sync(_is_newer):
+            log.warning("database_is_newer")
+            return
         await connection.run_sync(lambda sync: command.upgrade(config(sync), revision))
 
 

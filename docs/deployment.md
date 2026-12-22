@@ -99,7 +99,7 @@ After the first release, AWS sends a mail to the address for alarms. Confirm it,
 
 ### Go back, change a secret, remove everything
 
-- **Go back** to an older version: `gh workflow run cloud-release.yml --ref v1.0.0 -f go=true`.
+- **Go back** to an older version: `gh workflow run cloud-release.yml --ref v1.0.0 -f go=true`. The structure of the database stays the newer one, because changes only add things.
 - **Change a secret**: put the new value into the Parameter Store with `--overwrite`, then start a release. Running functions keep the old value.
 - **Remove everything**: `tofu destroy` in `infra/aws`, then delete the database at its provider, the images in the registry and the parameters. The bucket for the state protects itself; remove `prevent_destroy` in the bootstrap if you really want to delete it.
 
