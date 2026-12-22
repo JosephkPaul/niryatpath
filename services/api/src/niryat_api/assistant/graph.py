@@ -33,7 +33,13 @@ from niryat_api.assistant.guard import check_answer, check_question
 from niryat_api.assistant.planner import Planner
 from niryat_api.assistant.schemas import Answer, Language, Plan, Source, ToolResult, Topic, Turn
 from niryat_api.assistant.toolbox import Toolbox
-from niryat_api.assistant.writer import Material, ModelRefusedError, TemplateWriter, Writer
+from niryat_api.assistant.writer import (
+    AnswerCutOffError,
+    Material,
+    ModelRefusedError,
+    TemplateWriter,
+    Writer,
+)
 from niryat_api.database.models import Business, Product
 from niryat_api.domain import statements
 from niryat_api.errors import AppError
@@ -301,6 +307,12 @@ async def write(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
                 _say("token", text=piece)
     except ModelRefusedError:
         return {"draft": "", "attempts": MAX_ATTEMPTS, "problems": ["The model declined to answer."]}
+    except AnswerCutOffError:  # what is there may be correct, so the check of the numbers would not notice
+        return {
+            "draft": "",
+            "attempts": attempt,
+            "problems": ["The answer was too long, so its end is missing."],
+        }
     except Exception as error:  # provider errors: show checked facts instead of an error page
         log.warning("writer_failed", error=f"{type(error).__name__}: {error}"[:300])
         return {"draft": "", "attempts": MAX_ATTEMPTS, "problems": ["The language model is not available."]}

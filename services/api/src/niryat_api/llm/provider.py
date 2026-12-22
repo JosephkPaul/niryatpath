@@ -31,7 +31,8 @@ def model_name(settings: Settings, job: Job = "write") -> str:
 def _claude_options(name: str, job: Job) -> dict[str, Any]:
     """Claude 5 models think adaptively and reject sampling parameters, so ``effort`` is the only dial. Haiku 4.5 does not
     have it."""
-    options: dict[str, Any] = {"timeout": TIMEOUT_S, "max_retries": 2}
+    # A stream that ends without a reason broke off. LangChain checks this by itself only at Anthropic's own address.
+    options: dict[str, Any] = {"timeout": TIMEOUT_S, "max_retries": 2, "require_finish_signal": True}
     if "haiku-4" not in name:
         options["output_config"] = {"effort": {"plan": "low", "write": "medium", "judge": "high"}[job]}
     return options
@@ -90,4 +91,5 @@ def create_chat_model(settings: Settings, job: Job = "write") -> BaseChatModel |
                 max_tokens=max_tokens,
                 client=claude(TIMEOUT_S),
                 async_client=async_claude(TIMEOUT_S),
+                require_finish_signal=True,
             )

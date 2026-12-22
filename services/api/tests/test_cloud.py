@@ -19,6 +19,7 @@ import pytest
 from fastapi import FastAPI
 from niryat_api import housekeeping, jobs
 from niryat_api.assistant import service
+from niryat_api.assistant.writer import ModelWriter
 from niryat_api.cloud import events, queue, snapstart
 from niryat_api.cloud.parameters import FOLDER, ParameterStore
 from niryat_api.cloud.sigv4 import SigV4Auth
@@ -290,7 +291,7 @@ async def test_the_daily_run_cleans_up_and_finds_forgotten_jobs(
         await session.execute(update(Job).values(status="done"))
 
 
-# --- models that are slow -----------------------------------------------------------------------------------------------
+# --- models that are slow, or stop in the middle ------------------------------------------------------------------------
 
 
 async def test_a_silent_model_does_not_cost_the_visitor_the_answer(
@@ -319,6 +320,65 @@ async def test_a_silent_model_does_not_cost_the_visitor_the_answer(
         answer = await ask(asha, "How much duty on cotton t-shirts, silent test?")
     assert answer["outcome"] == "fallback"
     assert "9.6 %" in answer["text"]
+
+
+def _spoken(*pieces: str, stop: str | None) -> str:
+    """How an answer of Claude travels. Without a reason to stop, the connection broke off."""
+    start = {**_namaste("databricks-claude-haiku-5-5"), "content": [], "stop_reason": None}
+    events: list[dict[str, Any]] = [
+        {"type": "message_start", "message": start},
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+    ]
+    for piece in pieces:
+        delta = {"type": "text_delta", "text": piece}
+        events.append({"type": "content_block_delta", "index": 0, "delta": delta})
+    if stop:
+        delta = {"stop_reason": stop, "stop_sequence": None}
+        events.append({"type": "message_delta", "delta": delta, "usage": {"output_tokens": 2}})
+        events.append({"type": "message_stop"})
+    return "".join(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events)
+
+
+@pytest.fixture
+def speak(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+    """Lets the writer talk to a pretend Databricks, which sends these answers one after the other."""
+    pytest.importorskip("databricks.sdk")
+    import httpx2
+    from niryat_api.llm import databricks
+
+    def use(*answers: str) -> None:
+        left = iter(answers)
+        sse = {"content-type": "text/event-stream"}
+        network = httpx2.MockTransport(lambda _: httpx2.Response(200, headers=sse, text=next(left)))
+        monkeypatch.setattr(
+            databricks, "DefaultAsyncHttpxClient", lambda auth: httpx2.AsyncClient(transport=network)
+        )
+        monkeypatch.setattr(databricks, "Config", lambda: SimpleNamespace(host="https://example.com"))
+        model = create_chat_model(Settings(_env_file=None, llm_provider="databricks"))
+        assert model
+        monkeypatch.setattr(app.state.assistant, "writer", ModelWriter(model))
+
+    return use
+
+
+async def test_an_answer_without_its_end_is_written_again(
+    asha: httpx.AsyncClient, speak: Callable[..., None]
+) -> None:
+    """All numbers in the first half are right. So the check of the text alone would show it, and share it for a day."""
+    half, rest = "Today your buyer pays 9.6 % for cotton t-shirts, and", " under the agreement nothing."
+    speak(_spoken(half, stop="max_tokens"), _spoken(half, rest, stop="end_turn"))
+    answer = await ask(asha, "How much duty on cotton t-shirts, long test?")
+    assert (answer["outcome"], answer["text"]) == ("answered", half + rest)
+    assert "its end is missing" in answer["checks"][0]
+
+
+async def test_an_answer_that_breaks_off_is_replaced(
+    asha: httpx.AsyncClient, speak: Callable[..., None]
+) -> None:
+    speak(_spoken("Today your buyer pays 9.6 % for cotton t-shirts, and", stop=None))
+    answer = await ask(asha, "How much duty on cotton t-shirts, broken test?")
+    assert answer["outcome"] == "fallback"
+    assert "Duty-free from the first day" in answer["text"]
 
 
 # --- cost ---------------------------------------------------------------------------------------------------------------

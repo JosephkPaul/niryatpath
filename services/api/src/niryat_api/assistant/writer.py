@@ -35,6 +35,14 @@ class ModelRefusedError(RuntimeError):
     """The provider's safety system declined to answer."""
 
 
+class AnswerCutOffError(RuntimeError):
+    """The model reached its limit in the middle of the answer."""
+
+
+#: Why a model stops too early, in the words of Claude and of Ollama.
+_CUT_OFF = frozenset({"max_tokens", "model_context_window_exceeded", "length"})
+
+
 class ModelWriter:
     """``languages`` lists what the model writes well. Other languages go to the templates.
 
@@ -61,11 +69,16 @@ class ModelWriter:
             asks_for_product=material.asks_for_product,
             problems=material.problems,
         )
+        reason = ""
         async for chunk in self._model.astream([SystemMessage(WRITER), HumanMessage(message)]):
-            if chunk.response_metadata.get("stop_reason") == "refusal":
-                raise ModelRefusedError
+            about = chunk.response_metadata
+            reason = about.get("stop_reason") or about.get("done_reason") or reason
             if chunk.text:
                 yield chunk.text
+        if reason == "refusal":
+            raise ModelRefusedError
+        if reason in _CUT_OFF:
+            raise AnswerCutOffError
 
 
 _TEXT = {
