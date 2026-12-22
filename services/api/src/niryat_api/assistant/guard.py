@@ -56,6 +56,14 @@ def check_question(text: str) -> CheckedQuestion:
     return CheckedQuestion(clean, detect_language(clean), tuple(removed), bool(_INJECTION.search(clean)))
 
 
+_PLACEHOLDER = re.compile(rf"\[(?:{'|'.join(name for name, _ in _PRIVATE)})\]")
+
+
+def without_placeholders(text: str) -> str:
+    """For everything that looks for words: "[PHONE]" stands for a number, not for a product or a subject."""
+    return _PLACEHOLDER.sub(" ", text)
+
+
 _NUMBER = re.compile(r"\d+(?:,\d{2,3})*(?:\.\d+)?")
 _CITATION = re.compile(r"\[(\d{1,2})\]")
 _LIST_MARKER = re.compile(r"^\s*(?:[-*]\s*)?\d{1,2}[.)]\s", re.MULTILINE)

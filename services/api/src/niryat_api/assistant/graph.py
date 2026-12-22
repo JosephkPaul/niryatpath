@@ -29,7 +29,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import Overwrite, Send, interrupt
 from sqlalchemy import select
 
-from niryat_api.assistant.guard import check_answer, check_question
+from niryat_api.assistant.guard import check_answer, check_question, without_placeholders
 from niryat_api.assistant.planner import Planner
 from niryat_api.assistant.schemas import Answer, Language, Plan, Source, ToolResult, Topic, Turn
 from niryat_api.assistant.toolbox import Toolbox
@@ -161,7 +161,7 @@ async def guard(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
 async def plan(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     _say("status", step="plan")
     made = await runtime.context.planner.plan(
-        state["question"], state.get("history", []), state.get("product_name", "")
+        without_placeholders(state["question"]), state.get("history", []), state.get("product_name", "")
     )
     return {"plan": made.model_dump(mode="json")}
 
@@ -176,7 +176,7 @@ async def find_product(state: State, runtime: Runtime[Context]) -> dict[str, Any
     found, code = None, wanted.hs_code
     if code:
         found = products.get(code)
-    if found is None and (mentioned := products.mentioned_in(state["question"])):
+    if found is None and (mentioned := products.mentioned_in(without_placeholders(state["question"]))):
         found, code = mentioned, mentioned.hs6
     if found is None and wanted.product:  # the model also understands rare products and spelling mistakes
         hits = await products.search(wanted.product, 1)
