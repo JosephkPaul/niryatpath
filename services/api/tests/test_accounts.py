@@ -115,6 +115,17 @@ async def test_an_error_of_the_database_does_not_repeat_the_values(services: Ser
     assert "asha@example.com" not in str(error.value)
 
 
+async def test_a_text_that_postgresql_refuses_is_not_our_error(
+    client: httpx.AsyncClient, services: Services
+) -> None:
+    """A zero byte is valid JSON, and SQLite stores it. A 500 would set off the alarm for errors."""
+    body = {**ACCOUNT, "email": "zero@example.com", "name": "Ravi\0"}
+    created = await client.post("/api/v1/auth/register", json=body)
+    found = await client.get("/api/v1/opportunities", params={"sector": "ab\0cd"})
+    refused = services.settings.is_postgres
+    assert (created.status_code, found.status_code) == ((422, 422) if refused else (201, 200))
+
+
 # --- protection against guessing --------------------------------------------------------------------------------------
 
 

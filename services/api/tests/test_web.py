@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from niryat_api.errors import install_error_handlers
 from niryat_api.main import _serve_web
+from sqlalchemy.exc import DataError
 
 
 @pytest.fixture
@@ -41,3 +42,16 @@ def test_files_outside_the_folder_and_unknown_endpoints_stay_hidden(web: TestCli
     missing = web.get("/api/v1/unknown")
     assert missing.status_code == 404
     assert missing.headers["content-type"] == "application/problem+json"
+
+
+def test_a_value_that_the_database_refuses_is_a_wrong_input() -> None:
+    app = FastAPI()
+    install_error_handlers(app)
+
+    @app.get("/")
+    async def refuse() -> None:
+        raise DataError("INSERT INTO users ...", {"name": "Ravi"}, ValueError("no zero bytes"))
+
+    answer = TestClient(app).get("/")
+    assert (answer.status_code, answer.json()["type"]) == (422, "/problems/invalid_input")
+    assert "Ravi" not in answer.text

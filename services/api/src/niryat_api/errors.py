@@ -8,6 +8,7 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
 log = structlog.get_logger()
@@ -81,6 +82,12 @@ def install_error_handlers(app: FastAPI) -> None:
             for e in error.errors()
         ]
         return problem(422, "invalid_input", "Some fields are missing or wrong.", errors=fields)
+
+    @app.exception_handler(DataError)
+    async def _refused_value(request: Request, error: DataError) -> JSONResponse:
+        """PostgreSQL refuses some valid JSON, such as a zero byte in a text or a price with 20 digits."""
+        log.warning("value_refused", path=request.url.path, error=type(error.orig).__name__)
+        return problem(422, "invalid_input", "Some fields are missing or wrong.")
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, error: Exception) -> JSONResponse:
