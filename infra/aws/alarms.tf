@@ -21,8 +21,9 @@ locals {
       dimensions = { FunctionName = module.api.name }
     }
     engine-errors = {
-      text       = "The rules engine fails.", namespace = "AWS/Lambda", metric = "Errors", above = 2, minutes = 5
-      dimensions = { FunctionName = module.engine.name }
+      # Not "Errors": the Java program answers with 500 after an error, so for Lambda every call was a success.
+      text       = "The rules engine fails.", namespace = "AWS/Lambda", metric = "Url5xxCount", above = 2, minutes = 5
+      dimensions = { FunctionName = module.engine.name, Resource = "${module.engine.name}:${module.engine.alias}" }
     }
     lost-work = {
       text       = "A message could not be handled, or the daily run failed. Look into the queue ${aws_sqs_queue.dead.name}."

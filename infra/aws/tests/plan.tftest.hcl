@@ -137,6 +137,13 @@ run "a_model_that_is_too_old_is_refused" {
   expect_failures = [var.llm_model]
 }
 
+run "alarms_count_answers_with_errors" {
+  assert {
+    condition     = alltrue([for name in ["api-errors", "engine-errors"] : aws_cloudwatch_metric_alarm.this[name].metric_name == "Url5xxCount"])
+    error_message = "Both programs give an answer after an error too. Lambda counts it as Url5xxCount, and not as Errors."
+  }
+}
+
 run "alarms_stay_free" {
   assert {
     condition     = length(aws_cloudwatch_metric_alarm.this) <= 10
