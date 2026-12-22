@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, Index, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, ForeignKey, Index, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from niryat_api.database.base import Base, Created, Id, Name, utc_now
@@ -140,7 +140,7 @@ class UsageEvent(Base):
     """One row per model call, for daily limits and cost reports."""
 
     __tablename__ = "usage_events"
-    __table_args__ = (Index("ix_usage_user_day", "user_id", "day"),)
+    __table_args__ = (Index("ix_usage_user_day", "user_id", "day"), Index("ix_usage_day", "day"))
 
     id: Mapped[Id]
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
@@ -160,6 +160,17 @@ class AnswerCache(Base):
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     answer: Mapped[dict[str, Any]]
+    hits: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[Created]
+
+
+class RateLimit(Base):
+    """How often something was tried in one window of time. The key is a keyed hash, never an address."""
+
+    __tablename__ = "rate_limits"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    window: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     hits: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[Created]
 

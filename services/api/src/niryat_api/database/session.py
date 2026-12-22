@@ -30,6 +30,10 @@ class Database:
         options: dict[str, Any]
         if settings.is_postgres:
             options = {"pool_size": settings.database_pool_size, "max_overflow": 5, "pool_pre_ping": True}
+            if settings.environment == "cloud":
+                # A pooler in front of the database gives each transaction another connection, and a prepared
+                # statement lives in only one of them.
+                options["connect_args"] = {"prepare_threshold": None}
         else:
             Path(settings.state_dir).mkdir(parents=True, exist_ok=True)
             options = {"poolclass": NullPool}

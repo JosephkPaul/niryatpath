@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from niryat_api.database.models import Business, User
 from niryat_api.deps import ServicesDep, SessionDep, UserDep
 from niryat_api.errors import Conflict, Forbidden, LimitReached, Unauthorized
+from niryat_api.limits import client_address
 from niryat_api.security import COOKIE, create_token, hash_password, verify_password
 from niryat_api.services import Services
 from niryat_api.settings import Settings
@@ -80,10 +81,17 @@ def _sign_in(response: Response, user: User, settings: Settings) -> None:
     )
 
 
-def _brake(request: Request, services: Services, email: str) -> None:
-    client = request.client.host if request.client else "unknown"
-    if not all(services.sign_in_limit.allow(key) for key in (f"ip:{client}", f"email:{email.lower()}")):
-        raise LimitReached("Too many attempts. Please wait a minute and try again.")
+async def _brake(request: Request, services: Services, email: str) -> None:
+    settings = services.settings
+    address = client_address(request, settings.client_ip_header)
+    limits = {
+        f"email:{email.lower()}": settings.sign_in_limit_email,
+        f"ip:{address}": settings.sign_in_limit_address,
+    }
+    # Both counters go up every time, so nobody can use one to hide from the other.
+    allowed = [await services.limiter.allow(key, limit=limit) for key, limit in limits.items()]
+    if not all(allowed):
+        raise LimitReached("Too many attempts. Please wait five minutes and try again.")
 
 
 @router.post("/register", status_code=201)
@@ -92,7 +100,7 @@ async def register(
 ) -> Account:
     if not services.settings.allow_signup:
         raise Forbidden("Sign-up is closed at the moment.")
-    _brake(request, services, body.email)
+    await _brake(request, services, body.email)
     user = User(
         email=body.email.lower(),
         password_hash=hash_password(body.password),
@@ -114,7 +122,7 @@ async def register(
 async def login(
     body: LoginRequest, request: Request, response: Response, services: ServicesDep, session: SessionDep
 ) -> Account:
-    _brake(request, services, body.email)
+    await _brake(request, services, body.email)
     user = await session.scalar(select(User).where(User.email == body.email.lower()))
     if (
         not verify_password(body.password, user.password_hash if user else None)

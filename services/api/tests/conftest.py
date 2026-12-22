@@ -82,6 +82,7 @@ def settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
         database_url=url,
         index_backend="pgvector" if url else "faiss",
         run_worker=False,  # tests run jobs themselves, one at a time
+        sign_in_limit_address=100_000,  # all test users share one address
     )
 
 
@@ -105,7 +106,6 @@ async def app(settings: Settings) -> AsyncIterator[FastAPI]:
     services: Services = application.state.services
     await services.engine.close()
     services.engine = RulesEngine(settings, transport=httpx.MockTransport(recorded_engine))
-    services.sign_in_limit._burst = 10_000
     yield application
     finished.set()
     await life
