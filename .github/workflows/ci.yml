@@ -269,8 +269,19 @@ jobs:
             office niryat-office createsuperuser --noinput --username e2e --email e2e@example.com
           npx playwright test journeys staff
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Like docs/costs.md: only the app. The tracing, the dashboards and the back office of the steps above need computing time of
+      # the same two cores, and some machines of GitHub are half as fast as others.
+      - name: Leave only the app running
+        shell: pwsh
+        env:
+          SIGN_IN_LIMIT_ADDRESS: "1000"
+        run: |
+          docker compose --project-directory infra/compose --profile office --profile observe stop office console prometheus grafana mlflow
+          ./scripts/stack.ps1 -NoBuild
       - name: 100 exporters at the same time
         run: |
+          lscpu | grep -E "^(CPU\(s\)|Model name)"
+          (sleep 100 && docker stats --no-stream) & # who needs the computing time, if the test fails
           uv run --no-project --with httpx python loadtest/users.py http://localhost:8080 --users 100 --minutes 3 \
             --report loadtest/reports/ci.md
       - name: Show how long they waited
