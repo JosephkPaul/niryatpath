@@ -10,7 +10,7 @@ import pytest
 from langchain_core.language_models import BaseChatModel
 from niryat_api.assistant.case import Case, CaseFacts, Topic
 from niryat_api.assistant.planner import ModelPlanner, RulePlanner
-from niryat_api.assistant.schemas import Reading, ReadMaterial
+from niryat_api.assistant.schemas import Plan, Reading, ReadMaterial
 from niryat_api.assistant.understanding.facts import Reader
 from niryat_api.evaluation.understanding import load_sentences
 
@@ -176,7 +176,7 @@ def _reading(**said: Any) -> Reading:
     return Reading.model_validate(empty | said)
 
 
-async def _with_model(words: str, reading: Reading, case: Case = NOTHING) -> CaseFacts:
+async def _plan_with_model(words: str, reading: Reading, case: Case = NOTHING) -> Plan:
     class Model:
         def with_structured_output(self, *_: Any, **__: Any) -> Model:
             return self
@@ -185,7 +185,24 @@ async def _with_model(words: str, reading: Reading, case: Case = NOTHING) -> Cas
             return reading
 
     planner = ModelPlanner(cast(BaseChatModel, Model()), RulePlanner())
-    return (await planner.plan(words, [], case)).facts
+    return await planner.plan(words, [], case)
+
+
+async def _with_model(words: str, reading: Reading, case: Case = NOTHING) -> CaseFacts:
+    return (await _plan_with_model(words, reading, case)).facts
+
+
+async def test_a_word_from_the_product_list_does_not_make_a_question_about_trade() -> None:
+    unrelated = await _plan_with_model("who won the cricket match?", _reading(off_topic=True))
+    assert unrelated.off_topic
+    assert unrelated.topics == ["general"]
+    assert unrelated.facts == CaseFacts()
+
+
+async def test_the_model_cannot_call_a_message_with_trade_facts_unrelated() -> None:
+    trade = await _plan_with_model("cricket bats to Hamburg, 5000 euro", _reading(off_topic=True))
+    assert not trade.off_topic
+    assert trade.facts.destination == "DE"
 
 
 async def test_the_model_names_products_that_no_list_knows() -> None:

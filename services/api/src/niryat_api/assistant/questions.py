@@ -92,7 +92,7 @@ _USUAL_IMPORTS = {
     "94": Text(en="wood, fabric or fittings", hi="लकड़ी, कपड़ा या फिटिंग", ta="மரம், துணி அல்லது ஃபிட்டிங்ஸ்"),
 }
 _FOOD_IMPORTS = Text(en="sugar, oil or spices", hi="चीनी, तेल या मसाले", ta="சர்க்கரை, எண்ணெய் அல்லது மசாலா")
-_ANY_IMPORTS = Text(en="parts or raw materials", hi="पुर्ज़े या कच्चा माल", ta="பாகங்கள் அல்லது மூலப்பொருட்கள்")
+_ANY_IMPORTS = Text(en="steel, plastic or fabric", hi="पुर्ज़े या कच्चा माल", ta="பாகங்கள் அல்லது மூலப்பொருட்கள்")
 
 _STEP_NAMES = {
     "SPINNING": Text(en="spinning", hi="कताई", ta="நூல் நூற்பது"),

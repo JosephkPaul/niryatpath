@@ -25,7 +25,6 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 $env:Path = "$Root\.tools\node;$env:Path"
 $env:PYTHONUTF8 = '1'
-$SearchModel = 'bge-m3'
 $Ollama = 'http://127.0.0.1:11434'
 
 function Test-Stale {
@@ -97,12 +96,6 @@ try {
             Write-Host "[model] $Model writes the answers."
         } else {
             Write-Host "[model] $Model is not installed. Download it once for all stages with: ollama pull $Model"
-        }
-        if ($installed -contains "${SearchModel}:latest") {
-            $env:NIRYAT_EMBEDDER = 'ollama'
-            Write-Host "[model] $SearchModel searches in English, Hindi and Tamil."
-        } else {
-            Write-Host "[model] $SearchModel is not installed. Download it once for all stages with: ollama pull $SearchModel"
         }
     }
     if (Test-Listening 8081) {

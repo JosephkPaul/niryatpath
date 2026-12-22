@@ -98,9 +98,9 @@ test("a visitor gets an answer from a few words, corrects a fact and keeps the c
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("button", { name: "Change: France" })).toBeVisible({ timeout: 30_000 });
 
-  await expect(page.locator(".answer")).toHaveCount(2);
+  await expect(page.getByRole("article")).toHaveCount(2); // finished ones, a running answer is no article yet
   await page.reload();
-  await expect(page.locator(".answer")).toHaveCount(2);
+  await expect(page.getByRole("article")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Change: France" })).toBeVisible();
 });
 

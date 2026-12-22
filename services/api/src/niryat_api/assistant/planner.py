@@ -61,6 +61,8 @@ class ModelPlanner:
             return plan
         if reading is None:
             return plan
+        if reading.off_topic and not _speaks_of_trade(plan):
+            return Plan(topics=["general"], facts=CaseFacts(), searches=plan.searches, off_topic=True)
         # The plain question finds notes best. Only a Hindi or Tamil question needs the English words of the model first.
         found, own = [query.strip() for query in reading.searches if query.strip()], plan.searches
         searches = [*own, *found] if question.isascii() else [*found, *own]
@@ -68,8 +70,14 @@ class ModelPlanner:
             topics=_topics(reading.topics, plan.topics),
             facts=_facts(Message(question), plan.facts, reading),
             searches=list(dict.fromkeys(searches))[:3],
-            off_topic=reading.off_topic and plan.topics == ["general"],
+            off_topic=False,
         )
+
+
+def _speaks_of_trade(plan: Plan) -> bool:
+    """The rules find "cricket" in the list of products, so a product alone does not make a question about trade."""
+    facts = plan.facts.model_dump(exclude_defaults=True, exclude={"product"})
+    return bool(facts) or not set(plan.topics) <= {"general", "overview"}
 
 
 def _topics(from_model: Sequence[Topic], from_rules: Sequence[Topic]) -> list[Topic]:
