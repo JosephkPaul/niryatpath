@@ -34,26 +34,68 @@ async def collect_evidence(toolbox: Toolbox, request: PlanRequest) -> list[ToolR
     return evidence
 
 
-def _fact(evidence: list[ToolResult], tool: str, *labels: str) -> str:
-    facts = [f for result in evidence if result.tool == tool for f in result.facts]
-    found = [
-        f"{f.label}: {f.value.rstrip('.')}"
-        for f in facts
-        if not labels or any(f.label.startswith(label) for label in labels)
-    ]
-    return ". ".join(found) + "." if found else ""
+def _result(evidence: list[ToolResult], tool: str) -> ToolResult | None:
+    return next((result for result in evidence if result.tool == tool), None)
 
 
-def _verdict(evidence: list[ToolResult]) -> tuple[str, bool]:
-    duty = next((result for result in evidence if result.tool == "duty_savings"), None)
+def _saves(evidence: list[ToolResult]) -> bool:
+    """If the agreement makes the product cheaper for the buyer."""
+    duty, market = _result(evidence, "duty_savings"), _result(evidence, "market_position")
+    if duty and duty.data and "total_saving_eur" in duty.data:
+        return float(duty.data["total_saving_eur"]) > 0
+    # Several 8-digit codes with different duties: the trade statistics know the average of the group.
+    return bool(market and market.data and market.data.get("yearly_saving_eur", 0) > 0)
+
+
+def _market(evidence: list[ToolResult]) -> str:
+    market = _result(evidence, "market_position")
+    if market is None:
+        return "There are no EU import statistics for this product."
+    growth = [f"{fact.label}: {fact.value}." for fact in market.facts if fact.label.startswith("Growth")]
+    return " ".join([market.summary, *growth])
+
+
+def _price(evidence: list[ToolResult], saves: bool) -> str:
+    duty = _result(evidence, "duty_savings")
     if duty is None or not duty.data:
-        return "The product has several duty rates. Choose the exact 8-digit code to see your saving.", False
-    return duty.summary, float(duty.data["total_saving_eur"]) > 0
+        return "The duty could not be loaded."
+    if "choices" in duty.data:
+        lines = [f"{fact.label}: {fact.value}" for fact in duty.facts if fact.label.startswith("HS ")]
+        return " ".join([duty.summary, *lines, "Confirm your 8-digit code before you quote a price."])
+    data = duty.data
+    if not saves:
+        return f"{duty.summary} Win the order with quality, delivery time and price."
+    today = f"Your buyer pays {data['normal_duty_text']} duty today"
+    if data["today_basis"] == "GSP":
+        today = f"Your buyer pays {data['gsp_duty_text']} duty today with your GSP proof of origin, and {data['normal_duty_text']} without it"
+    return (
+        f"{today}. Under the agreement: {data['staging']['label']} {duty.summary} "
+        "The buyer pays the duty, so you can ask for part of this saving when you agree on the price."
+    )
+
+
+def _origin(evidence: list[ToolResult]) -> str:
+    """The rule in full. A condition stays with its options, because they are only valid together."""
+    origin = _result(evidence, "origin_rule")
+    if origin is None or not origin.data or not origin.data.get("rules"):
+        return "The origin rule could not be loaded."
+    parts = []
+    for rule in origin.data["rules"]:
+        ways = ", or: ".join(option.rstrip(".") for option in rule["options"])
+        condition = rule["condition"]
+        if condition.lower() in ("other", "others"):
+            parts.append(f"For all other goods: {ways}.")
+        elif condition:
+            parts.append(f"For goods “{condition[0].lower()}{condition[1:]}”: {ways}.")
+        else:
+            parts.append(f"{ways}.")
+    opening = "Your product counts as Indian if it fulfils this rule."
+    return " ".join([opening, *parts, "Check it with your real materials before you promise a lower duty."])
 
 
 def write_plan(evidence: list[ToolResult], request: PlanRequest, start: date) -> ExportPlan:
     """A complete plan from checked facts. Less elegant than a crew, but free, instant and always right."""
-    summary, saves = _verdict(evidence)
+    duty, saves = _result(evidence, "duty_savings"), _saves(evidence)
     code = request.product_code
     rules = requirements_for(code)
     blockers = [rule for rule in rules if rule.severity is Severity.BLOCKER]
@@ -107,18 +149,16 @@ def write_plan(evidence: list[ToolResult], request: PlanRequest, start: date) ->
     return ExportPlan(
         summary=" ".join(
             [
-                summary,
+                duty.summary if duty else "",
                 "The agreement lowers your buyer's cost."
                 if saves
                 else "The agreement brings no duty advantage here.",
-                f"Start with this EU rule: {blockers[0].title}."
-                if blockers
-                else "No EU rule blocks this product.",
+                f"Start with this EU rule: {first[0].title}." if (first := blockers or rules) else "",
             ]
         ),
-        market=_fact(evidence, "market_position") or "There are no EU import statistics for this product.",
-        price=_fact(evidence, "duty_savings", "Normal", "Duty today", "Under", "Duty by year", "Saving"),
-        origin=_fact(evidence, "origin_rule", "Rule", "Option") or "The origin rule could not be loaded.",
+        market=_market(evidence),
+        price=_price(evidence, saves),
+        origin=_origin(evidence),
         rules=[f"{rule.title}: {rule.summary}" for rule in rules[:5]],
         steps=steps,
         risks=[

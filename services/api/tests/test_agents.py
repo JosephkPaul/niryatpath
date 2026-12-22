@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 import uuid
 from collections.abc import Iterator
 from decimal import Decimal
@@ -26,7 +27,9 @@ from niryat_api.assistant.writer import ModelWriter, TemplateWriter
 from niryat_api.database.models import Job
 from niryat_api.language import Text
 from niryat_api.llm.usage import Usage
+from niryat_api.plans.builder import collect_evidence, write_plan
 from niryat_api.plans.schemas import ExportPlan, PlanRequest, PlanStep
+from niryat_api.plans.service import create_plan
 from niryat_api.services import Services
 from pydantic import Field
 
@@ -300,6 +303,46 @@ async def test_a_plan_is_written_in_the_background(asha: httpx.AsyncClient, serv
     }
 
 
+@pytest.mark.parametrize(
+    ("code", "price", "origin"),
+    [
+        (
+            "610910",
+            "Your buyer pays 9.6 % duty today with your GSP proof of origin, and 12 % without it.",
+            "For all other goods:",
+        ),
+        (
+            "030617",
+            "Confirm your 8-digit code before you quote a price.",
+            "is grown, caught or farmed in India",
+        ),
+        ("420221", "already free of EU duty today", ", or: Foreign materials cost at most 50 %"),
+    ],
+)
+async def test_the_rules_write_whole_sentences_for_every_kind_of_duty(
+    services: Services, code: str, price: str, origin: str
+) -> None:
+    from niryat_api.plans.checks import check_plan
+
+    request = PlanRequest(product_code=code)
+    evidence = await collect_evidence(Toolbox(services), request)
+    plan = write_plan(evidence, request, services.settings.entry_into_force)
+    assert price in plan.price
+    assert origin in plan.origin
+    assert check_plan(plan, evidence, request) == []
+    asks_for_a_share = any("shares the duty saving" in step.action for step in plan.steps)
+    assert asks_for_a_share == (code != "420221")
+
+
+async def test_a_local_model_does_not_write_plans(
+    services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(services.settings, "llm_provider", "ollama")
+    monkeypatch.setitem(sys.modules, "niryat_api.plans.crew", None)  # importing it would fail
+    document = await create_plan(services, {"product_code": "610910"})
+    assert (document["written_by"], document["checks"]) == ("rules", [])
+
+
 async def test_plans_are_private_and_need_a_real_product(asha: httpx.AsyncClient, sign_up: Any) -> None:
     ordered = (await asha.post("/api/v1/my/plans", json={"product_code": "091030"})).json()
     assert (await (await sign_up("Ravi")).get(f"/api/v1/my/plans/{ordered['id']}")).status_code == 404
@@ -329,7 +372,6 @@ async def test_a_failing_job_is_retried_and_then_gives_up(
 
 async def test_the_crew_returns_a_checked_plan(services: Services) -> None:
     from crewai import BaseLLM
-    from niryat_api.plans.builder import collect_evidence
     from niryat_api.plans.crew import run_crew
 
     good = ExportPlan(

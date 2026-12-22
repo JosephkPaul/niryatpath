@@ -47,6 +47,7 @@ ignore = [
 "lakehouse/labs/**" = ["F821", "E402", "F811", "S608"]
 "lakehouse/pipelines/**" = ["F821"]
 "loadtest/**" = ["S101", "S105"]
+"scripts/**" = ["S603", "S607"] # starts the tools of this repository
 
 [tool.mypy]
 python_version = "3.12"
