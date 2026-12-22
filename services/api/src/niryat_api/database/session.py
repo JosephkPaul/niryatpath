@@ -37,7 +37,8 @@ class Database:
         else:
             Path(settings.state_dir).mkdir(parents=True, exist_ok=True)
             options = {"poolclass": NullPool}
-        self.engine: AsyncEngine = create_async_engine(url, **options)
+        # Without this, the text of an error repeats all values, and so emails and password hashes reach the log.
+        self.engine: AsyncEngine = create_async_engine(url, hide_parameters=True, **options)
         if not settings.is_postgres:
             event.listen(self.engine.sync_engine, "connect", _tune_sqlite)
         self._sessions = async_sessionmaker(self.engine, expire_on_commit=False)

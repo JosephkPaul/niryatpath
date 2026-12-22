@@ -5,7 +5,8 @@ from niryat_api.database.models import RateLimit
 from niryat_api.limits import client_address
 from niryat_api.security import COOKIE, create_token, hash_password, read_token, verify_password
 from niryat_api.services import Services
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 from starlette.requests import Request
 
 ACCOUNT = {"email": "ravi@example.com", "password": "correct horse battery", "name": "Ravi"}
@@ -103,6 +104,15 @@ def test_tokens_expire_and_cannot_be_forged() -> None:
     ):
         with pytest.raises(Unauthorized):
             read_token(token, used_key)
+
+
+async def test_an_error_of_the_database_does_not_repeat_the_values(services: Services) -> None:
+    """Its text ends up in the log, and the values are emails, names and password hashes."""
+    with pytest.raises(DBAPIError) as error:
+        async with services.database.session() as session:
+            await session.execute(text("SELECT :email FROM no_such_table"), {"email": "asha@example.com"})
+    assert "no_such_table" in str(error.value)
+    assert "asha@example.com" not in str(error.value)
 
 
 # --- protection against guessing --------------------------------------------------------------------------------------
