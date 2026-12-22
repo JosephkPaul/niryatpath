@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from helpers import SignUp
 from niryat_api.assistant.guard import check_answer, check_question
 from niryat_api.assistant.planner import RulePlanner
 from niryat_api.assistant.schemas import Fact, Source, ToolResult
+from niryat_api.assistant.writer import Material, TemplateWriter
 from niryat_api.services import Services
 
 SHIRT = {
@@ -154,6 +158,24 @@ async def test_general_answers_are_cached_until_the_program_changes(
     monkeypatch.setattr(services.settings, "release", "next-version")
     await ask(asha, question)
     assert len(planned) == 2
+
+
+async def test_people_who_ask_the_same_at_the_same_moment_all_get_an_answer(
+    asha: httpx.AsyncClient, sign_up: SignUp, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every answer wants to be the one that is shared. Only PostgreSQL shows the problem, SQLite writes one by one."""
+    people = [asha, await sign_up("Ravi"), await sign_up("Meera")]
+    together = asyncio.Barrier(len(people))
+
+    class InStep(TemplateWriter):
+        async def write(self, material: Material) -> AsyncIterator[str]:
+            await together.wait()
+            yield self.compose(material)
+
+    monkeypatch.setattr(app.state.assistant, "writer", InStep())
+    answers = await asyncio.gather(*(ask(person, "Which day does the deal start?") for person in people))
+    assert len({answer["text"] for answer in answers}) == 1
+    assert len({answer["message_id"] for answer in answers}) == len(people)
 
 
 async def test_conversations_are_private_and_can_be_deleted(asha: httpx.AsyncClient, sign_up: SignUp) -> None:
