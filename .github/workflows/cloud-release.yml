@@ -158,8 +158,9 @@ jobs:
           docker run --rm --entrypoint "" -e AWS_DEFAULT_REGION="$AWS_REGION" \
             -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN \
             -e NIRYAT_PARAMETERS=/niryat/prod -e NIRYAT_MIGRATE_ON_START=true "$IMAGE" niryat prepare
+      # If somebody stops the release, GitHub tells only the first process of a step. With "exec", that is OpenTofu itself.
       - name: Change the infrastructure
-        run: tofu apply -input=false release.tfplan
+        run: exec tofu apply -input=false release.tfplan
         working-directory: infra/aws
       - name: Upload the web app
         run: |
@@ -171,8 +172,9 @@ jobs:
             --paths "/index.html" "/" --query Invalidation.Status --output text
       - name: Smoke test
         run: python3 scripts/smoke.py "$(tofu -chdir=infra/aws output -raw address)" --wait 300
+      # Also after a stop by a person, or after the time limit above.
       - name: Go back to the version before
-        if: ${{ failure() }}
+        if: ${{ failure() || cancelled() }}
         run: |
           for name in engine api tasks; do
             if [ -s "before/$name" ]; then

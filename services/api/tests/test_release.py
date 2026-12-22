@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -19,12 +20,12 @@ from sqlalchemy import text
 ROOT = Path(__file__).parents[3]
 
 
-def commands(step: str) -> str:
-    """What one step of the workflow runs."""
+def commands(step: str, key: str = "run") -> str:
+    """What one step of the workflow runs, or when it runs (``if``)."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/cloud-release.yml").read_text(encoding="utf-8"))
     steps = [found for job in workflow["jobs"].values() for found in job["steps"]]
-    [run] = [found["run"] for found in steps if found.get("name") == step]
-    return str(run)
+    [value] = [found[key] for found in steps if found.get("name") == step]
+    return str(value)
 
 
 #: Writes down what it is asked and gives the prepared answer. No answer means: AWS does not know this thing.
@@ -110,3 +111,33 @@ def test_only_the_live_version_costs_money(tmp_path: Path) -> None:
     assert asked[2:] == [
         f"lambda delete-function --function-name niryat-prod-api --qualifier {n}" for n in (10, 11)
     ]
+
+
+#: Works for three seconds, unless somebody stops it.
+PRETEND_TOFU = """#!{python}
+import signal, sys, time
+signal.signal(signal.SIGINT, lambda *_: sys.exit("stopped"))
+print("started", flush=True)
+time.sleep(3)
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the release runs on Linux")
+def test_a_stopped_release_stops_and_goes_back(tmp_path: Path) -> None:
+    """GitHub sends the signal only to the first process of a step. OpenTofu must not go on changing AWS after that."""
+    program = tmp_path / "tofu"
+    program.write_text(PRETEND_TOFU.replace("{python}", sys.executable), encoding="utf-8")
+    program.chmod(0o755)
+    (tmp_path / "step.sh").write_text(commands("Change the infrastructure"), encoding="utf-8")
+    step = subprocess.Popen(
+        ["bash", "-e", "step.sh"],  # noqa: S607
+        cwd=tmp_path,
+        env={"PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    assert step.stdout is not None and step.stdout.readline() == "started\n"
+    step.send_signal(signal.SIGINT)
+    assert step.communicate()[0] == "stopped\n"
+    assert "cancelled()" in commands("Go back to the version before", "if")
