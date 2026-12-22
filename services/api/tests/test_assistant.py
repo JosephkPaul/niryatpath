@@ -203,6 +203,16 @@ async def test_conversations_are_private_and_can_be_deleted(asha: httpx.AsyncCli
     assert (await asha.get(url)).status_code == 404
 
 
+async def test_the_assistant_forgets_a_deleted_account(asha: httpx.AsyncClient, app: FastAPI) -> None:
+    """The state of a conversation is in tables of its own, and the daily cleaning only finds it by the conversation."""
+    answer = await ask(asha, "I am Asha of Asha Textiles in Tiruppur. When does the agreement start?")
+    thread = {"configurable": {"thread_id": answer["conversation_id"]}}
+    states = app.state.assistant._checkpointer
+    assert await states.aget_tuple(thread)
+    assert (await asha.delete("/api/v1/auth/me")).status_code == 204
+    assert await states.aget_tuple(thread) is None
+
+
 async def test_the_daily_limit_is_a_normal_error(
     asha: httpx.AsyncClient, services: Services, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -218,6 +218,12 @@ class Assistant:
         await session.delete(await self._own(session, user.id, conversation_id))
         await self._checkpointer.adelete_thread(str(conversation_id))
 
+    async def forget(self, session: AsyncSession, user: User) -> None:
+        """Deletes the states of all conversations. Call it before the account goes, because later nobody finds them."""
+        own = select(Conversation.id).where(Conversation.user_id == user.id)
+        for conversation_id in await session.scalars(own):
+            await self._checkpointer.adelete_thread(str(conversation_id))
+
     async def rate(
         self, session: AsyncSession, user: User, message_id: uuid.UUID, rating: int, comment: str
     ) -> None:

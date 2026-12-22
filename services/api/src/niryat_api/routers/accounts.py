@@ -16,6 +16,7 @@ from niryat_api.database.models import Business, User
 from niryat_api.deps import ServicesDep, SessionDep, UserDep
 from niryat_api.errors import Conflict, Forbidden, LimitReached, Unauthorized
 from niryat_api.limits import client_address
+from niryat_api.routers.assistant import AssistantDep
 from niryat_api.security import COOKIE, create_token, hash_password, verify_password
 from niryat_api.services import Services
 from niryat_api.settings import Settings
@@ -158,7 +159,10 @@ async def update_business(body: BusinessProfile, user: UserDep, session: Session
 
 
 @router.delete("/me", status_code=204)
-async def delete_account(user: UserDep, session: SessionDep, response: Response) -> None:
+async def delete_account(
+    user: UserDep, session: SessionDep, assistant: AssistantDep, response: Response
+) -> None:
     """Deletes the account with everything that belongs to it."""
+    await assistant.forget(session, user)
     await session.delete(user)
     response.delete_cookie(COOKIE, path="/")
