@@ -5,7 +5,7 @@ import { api, type Schema } from "~/api/client";
 import { queries } from "~/api/queries";
 import { Bars, Columns } from "~/components/charts";
 import { Checkbox, Loaded, NumberField, Select } from "~/components/common";
-import { nameOf, useLanguage } from "~/i18n";
+import { nameOf, say, sayField, useLanguage } from "~/i18n";
 import { hasGsp, periods, type Range, rangeOf, rateToday, shortDescription } from "~/lib/duty";
 import { change, day, euro, euroShort, hsCode, percent, share, toNumber } from "~/lib/format";
 
@@ -57,7 +57,7 @@ function Details({ product }: { product: Product }) {
             <Link to={`/my/plans?code=${code}`}>{t.product.plan}</Link>
           </li>
           <li>
-            <Link to={`/assistant?code=${code}`}>{t.product.ask}</Link>
+            <Link to={`/?code=${code}`}>{t.product.ask}</Link>
           </li>
         </ul>
       </section>
@@ -230,7 +230,7 @@ function Savings({ result, today }: { result: Schema["SavingsResponse"]; today: 
       </div>
       {result.notes.map((note) => (
         <p key={note.en} className="note">
-          {note[language]}
+          {say(note, language)}
         </p>
       ))}
     </div>
@@ -267,7 +267,7 @@ function Lines({ product }: { product: Product }) {
                 <td>{shortDescription(line.description)}</td>
                 <td className="number">{rateText(line, t.free)}</td>
                 <td>
-                  {language === "hi" ? line.staging.label_hi : line.staging.label}{" "}
+                  {sayField(line.staging, "label", language)}{" "}
                   <small title={line.source}>({line.staging.code})</small>
                 </td>
               </tr>

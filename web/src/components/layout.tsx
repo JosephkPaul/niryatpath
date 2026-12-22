@@ -1,16 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { queries } from "~/api/queries";
-import { useLanguage } from "~/i18n";
+import { LANGUAGES, type Language, useLanguage } from "~/i18n";
 import { day } from "~/lib/format";
 import { Icon, type IconName, Logo } from "./icons";
 
 const LINKS = [
-  { to: "/", key: "duty", icon: "search", area: /^\/(products\/|$)/ },
-  { to: "/origin", key: "origin", icon: "check", area: /^\/origin/ },
-  { to: "/landed-cost", key: "cost", icon: "coins", area: /^\/landed-cost/ },
-  { to: "/opportunities", key: "markets", icon: "chart", area: /^\/opportunities/ },
-  { to: "/assistant", key: "assistant", icon: "chat", area: /^\/assistant/ },
+  { to: "/", key: "assistant", icon: "chat", area: /^\/$/ },
+  {
+    to: "/opportunities",
+    key: "markets",
+    icon: "chart",
+    area: /^\/(opportunities|products\/|origin|landed-cost)/,
+  },
   { to: "/my/products", key: "mine", icon: "folder", area: /^\/my\// },
 ] as const satisfies readonly { to: string; key: string; icon: IconName; area: RegExp }[];
 
@@ -26,9 +28,43 @@ function AgreementStatus() {
   );
 }
 
-export function Layout() {
+/** Each language stands under its own name, so people find it also in a page that they cannot read. */
+function LanguageSwitch() {
   const { t, language, setLanguage } = useLanguage();
+  return (
+    <select
+      className="language"
+      aria-label={t.language}
+      value={language}
+      onChange={(event) => setLanguage(event.target.value as Language)}
+    >
+      {Object.entries(LANGUAGES).map(([code, name]) => (
+        <option key={code} value={code} lang={code}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function AccountLink() {
+  const { t } = useLanguage();
   const { data: account } = useQuery(queries.account());
+  const { pathname, search } = useLocation();
+  if (!account) return <Link to="/sign-in">{t.signIn}</Link>;
+  // A guest already has an account. An email and a password make it last.
+  if (account.is_guest) {
+    return <Link to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}>{t.keep}</Link>;
+  }
+  return (
+    <Link to="/my/profile" className="account">
+      {account.name}
+    </Link>
+  );
+}
+
+export function Layout() {
+  const { t } = useLanguage();
   const { pathname } = useLocation();
   return (
     <>
@@ -49,21 +85,8 @@ export function Layout() {
             ))}
           </nav>
           <div className="top-tools">
-            <button
-              type="button"
-              className="quiet"
-              lang={language === "en" ? "hi" : "en"}
-              onClick={() => setLanguage(language === "en" ? "hi" : "en")}
-            >
-              {t.otherLanguage}
-            </button>
-            {account ? (
-              <Link to="/my/profile" className="account">
-                {account.name}
-              </Link>
-            ) : (
-              <Link to="/sign-in">{t.signIn}</Link>
-            )}
+            <LanguageSwitch />
+            <AccountLink />
           </div>
         </div>
       </header>
@@ -71,9 +94,12 @@ export function Layout() {
       <main id="content" className="wrap">
         <Outlet />
       </main>
-      <footer className="wrap no-print">
-        <p>{t.footer}</p>
-      </footer>
+      {/* The conversation says the same in one short line at its input. */}
+      {pathname !== "/" && (
+        <footer className="wrap no-print">
+          <p>{t.footer}</p>
+        </footer>
+      )}
       <ScrollRestoration />
     </>
   );

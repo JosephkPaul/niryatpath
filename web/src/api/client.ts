@@ -16,15 +16,23 @@ type PathWith<M extends Method> = {
 }[keyof paths];
 
 type JsonOf<T> = T extends { content: { "application/json": infer Body } } ? Body : undefined;
+/** Recordings and files travel as they are, everything else as JSON. */
+type BodyOf<Content> = Content extends { "application/json": infer Body }
+  ? Body
+  : Content extends { "multipart/form-data": unknown }
+    ? FormData
+    : Blob;
 type Output<Op> = Op extends { responses: infer R } ? JsonOf<R[keyof R & (200 | 201 | 202 | 204)]> : never;
 
-type Input<Op> = (Op extends { parameters: { path: infer Path } } ? { path: Path } : unknown) &
+type Input<Op> = { signal?: AbortSignal } & (Op extends { parameters: { path: infer Path } }
+  ? { path: Path }
+  : unknown) &
   (Op extends { parameters: { query: infer Query } }
     ? { query: Query }
     : Op extends { parameters: { query?: infer Query } }
       ? { query?: Query }
       : unknown) &
-  (Op extends { requestBody: { content: { "application/json": infer Body } } } ? { body: Body } : unknown);
+  (Op extends { requestBody: { content: infer Content } } ? { body: BodyOf<Content> } : unknown);
 
 /** The input may only be left out if nothing in it is required. */
 type Arguments<I> = Record<never, never> extends I ? [input?: I] : [input: I];
@@ -63,16 +71,16 @@ export async function send(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<Response> {
+  // The browser knows the content type of a recording or a form, and only it knows the boundary between form parts.
+  const isRaw = body instanceof Blob || body instanceof FormData;
+  const isJson = body !== undefined && !isRaw;
   let response: Response;
   try {
     response = await fetch(url, {
       method: method.toUpperCase(),
       // The API refuses changes without this header, which protects the session cookie against other websites.
-      headers: {
-        "x-niryat-client": "web",
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
-      },
-      body: body === undefined ? null : JSON.stringify(body),
+      headers: { "x-niryat-client": "web", ...(isJson ? { "content-type": "application/json" } : {}) },
+      body: isJson ? JSON.stringify(body) : isRaw ? body : null,
       signal: signal ?? null,
     });
   } catch (error) {
@@ -87,6 +95,7 @@ interface AnyInput {
   path?: Record<string, unknown>;
   query?: Record<string, unknown>;
   body?: unknown;
+  signal?: AbortSignal;
 }
 
 export function buildUrl(template: string, { path = {}, query = {} }: AnyInput): string {
@@ -103,8 +112,8 @@ function caller<M extends Method>(method: M) {
     path: P,
     ...[input]: Arguments<Input<Operation<P, M>>>
   ): Promise<Output<Operation<P, M>>> => {
-    const { body, ...rest } = (input ?? {}) as AnyInput;
-    const response = await send(method, buildUrl(path, rest), body);
+    const { body, signal, ...rest } = (input ?? {}) as AnyInput;
+    const response = await send(method, buildUrl(path, rest), body, signal);
     return (response.status === 204 ? undefined : await response.json()) as Output<Operation<P, M>>;
   };
 }
