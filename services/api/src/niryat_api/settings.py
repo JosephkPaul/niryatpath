@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     embedder: Literal["fastembed", "hashing"] = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     index_backend: IndexBackend = "faiss"
-    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2-int8"
     rerank: bool = True
     databricks_search_endpoint: str = ""
     databricks_search_index: str = ""

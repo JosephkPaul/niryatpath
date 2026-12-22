@@ -43,6 +43,8 @@ follow [Semantic Versioning](https://semver.org/).
 - Limits for signing in are counted in the database, so all instances share them, and behind a proxy they use the address of
   the visitor.
 - The lakehouse release continues to production only when a person asks for it.
+- The search models use one core per question, and the model that sorts the notes is a compressed form of the same model. A
+  question needs less than half of the computing time.
 
 ### Fixed
 
