@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Sequence
 from datetime import date
@@ -92,18 +93,20 @@ class ModelPlanner:
     """The model reads the meaning, the rules read codes, amounts and dates.
 
     Both have a job that suits them: a model understands "my buyer wants a lower price", and a regular expression
-    never misreads a number. If the model fails, the rules alone are still a usable plan.
+    never misreads a number. If the model fails or needs too long, the rules alone are still a usable plan.
     """
 
-    def __init__(self, model: BaseChatModel, rules: Planner) -> None:
+    def __init__(self, model: BaseChatModel, rules: Planner, limit_s: float | None = None) -> None:
         self._model = model.with_structured_output(Reading, method="json_schema")
         self._rules = rules
+        self._limit_s = limit_s
 
     async def plan(self, question: str, history: Sequence[Turn], known_product: str) -> Plan:
         plan = await self._rules.plan(question, history, known_product)
         messages = [SystemMessage(PLANNER), HumanMessage(planner_message(question, history, known_product))]
         try:
-            reading = cast(Reading | None, await self._model.ainvoke(messages))
+            async with asyncio.timeout(self._limit_s):
+                reading = cast(Reading | None, await self._model.ainvoke(messages))
         except Exception as error:  # a planner that fails must not stop the answer
             log.warning("planner_failed", error=f"{type(error).__name__}: {error}"[:300])
             return plan

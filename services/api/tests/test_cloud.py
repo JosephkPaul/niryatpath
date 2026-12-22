@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -17,6 +18,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from niryat_api import housekeeping, jobs
+from niryat_api.assistant import service
 from niryat_api.cloud import events, queue, snapstart
 from niryat_api.cloud.parameters import FOLDER, ParameterStore
 from niryat_api.cloud.sigv4 import SigV4Auth
@@ -286,6 +288,37 @@ async def test_the_daily_run_cleans_up_and_finds_forgotten_jobs(
             rows = select(func.count()).select_from(table).where(table.key == "old")  # type: ignore[attr-defined]
             assert await session.scalar(rows) == 0
         await session.execute(update(Job).values(status="done"))
+
+
+# --- models that are slow -----------------------------------------------------------------------------------------------
+
+
+async def test_a_silent_model_does_not_cost_the_visitor_the_answer(
+    asha: httpx.AsyncClient, app: FastAPI, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The library waits for minutes and tries again. Lambda ends the request after two."""
+
+    class Silent:
+        def with_structured_output(self, *_: Any, **__: Any) -> Silent:
+            return self
+
+        async def ainvoke(self, _: Any) -> Any:
+            await asyncio.sleep(3600)
+
+        async def astream(self, _: Any) -> Any:
+            await asyncio.sleep(3600)
+            yield
+
+    monkeypatch.setattr(service, "PLAN_S", 0.1)
+    monkeypatch.setattr(service, "ANSWER_S", 1)
+    monkeypatch.setattr(service, "create_chat_model", lambda *_: Silent())
+    planner, writer = service.Assistant.brains(services.settings)
+    monkeypatch.setattr(app.state.assistant, "planner", planner)
+    monkeypatch.setattr(app.state.assistant, "writer", writer)
+    async with asyncio.timeout(20):
+        answer = await ask(asha, "How much duty on cotton t-shirts, silent test?")
+    assert answer["outcome"] == "fallback"
+    assert "9.6 %" in answer["text"]
 
 
 # --- cost ---------------------------------------------------------------------------------------------------------------

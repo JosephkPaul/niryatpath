@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -42,6 +43,10 @@ from niryat_api.settings import Settings
 
 log = structlog.get_logger()
 Input = State | Command[Any]
+#: Lambda ends a request after 120 seconds (infra/aws/main.tf), and then the visitor gets nothing at all. But a model that
+#: hangs, or tells us to come back later, can keep us waiting for minutes. So these are the seconds for the planner, and
+#: for everything until the last word. After that, rules and templates answer.
+PLAN_S, ANSWER_S = 25, 90
 
 
 class Event(BaseModel):
@@ -88,7 +93,7 @@ class Assistant:
             )
             writer = ModelWriter(model, languages)
         if model := create_chat_model(settings, "plan"):
-            planner = ModelPlanner(model, rules=planner)
+            planner = ModelPlanner(model, rules=planner, limit_s=_limit(settings, PLAN_S))
         return planner, writer
 
     # --- before the stream starts: every error here is a normal HTTP error -------------------------------------
@@ -146,12 +151,14 @@ class Assistant:
         config = self._config(run.conversation_id)
         config["callbacks"] = [usage]
         planner, writer = self.free_brains if run.is_saving else (self.planner, self.writer)
+        limit = _limit(self._services.settings, ANSWER_S)
         context = Context(
             services=self._services,
             toolbox=self.toolbox,
             planner=planner,
             writer=writer,
             user_id=str(run.user_id),
+            deadline=limit and asyncio.get_running_loop().time() + limit,
         )
         started = time.perf_counter()
         try:
@@ -296,6 +303,11 @@ class Assistant:
                 return None
             row.hits += 1
             return Answer.model_validate(row.answer)
+
+
+def _limit(settings: Settings, seconds: float) -> float | None:
+    """A model on a laptop may need minutes, and nobody ends the request there. So it gets no limit."""
+    return None if settings.llm_provider == "ollama" else seconds
 
 
 @cache

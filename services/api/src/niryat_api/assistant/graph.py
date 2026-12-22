@@ -11,6 +11,7 @@ A workflow and not a free-running agent, because the steps are known. That makes
 
 from __future__ import annotations
 
+import asyncio
 import operator
 import time
 from collections.abc import Awaitable, Callable
@@ -77,6 +78,8 @@ class Context:
     planner: Planner
     writer: Writer
     user_id: str = ""
+    #: When the model has to be done, by the clock of the event loop. None means that it may take its time.
+    deadline: float | None = None
 
 
 Node = Callable[[State, Runtime[Context]], Awaitable[dict[str, Any]]]
@@ -292,9 +295,10 @@ async def write(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     _say("status", step="write" if attempt == 1 else "repair")
     draft = ""
     try:
-        async for piece in runtime.context.writer.write(material):
-            draft += piece
-            _say("token", text=piece)
+        async with asyncio.timeout_at(runtime.context.deadline):
+            async for piece in runtime.context.writer.write(material):
+                draft += piece
+                _say("token", text=piece)
     except ModelRefusedError:
         return {"draft": "", "attempts": MAX_ATTEMPTS, "problems": ["The model declined to answer."]}
     except Exception as error:  # provider errors: show checked facts instead of an error page
