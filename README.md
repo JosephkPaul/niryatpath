@@ -1,8 +1,9 @@
 # NiryatPath
 
-NiryatPath helps Indian business owners use the India-EU Free Trade Agreement. Type in a product and it shows
-the duty you save, whether your product counts as "made in India" under the treaty, which EU rules apply, and what to
-prepare before the first shipment. An AI assistant answers questions and cites the treaty article behind each answer.
+NiryatPath helps Indian business owners use the India-EU Free Trade Agreement. Tell the assistant what you sell, in English,
+Hindi or Tamil. You can type, speak or show an invoice. It works out the duty you save, whether your product counts as "made
+in India" under the treaty and which EU rules apply. It asks one question at a time, only when the answer changes the result,
+prepares the Statement on Origin for your approval, and shows the article of the treaty or law behind each answer.
 
 > The agreement was signed on 16 December 2026 and is **not in force yet**. A start around June 2027 is expected.
 > NiryatPath gives guidance, not legal or customs advice.
@@ -14,15 +15,22 @@ prepare before the first shipment. An AI assistant answers questions and cites t
 You need Python 3.12 and Java 17 or newer. Everything else is installed inside this folder.
 
 ```powershell
-.\scripts\dev.ps1
+.\run.cmd
 ```
 
 Open http://127.0.0.1:8000. The first start takes a few minutes, because it installs packages and downloads two small open
-search models (150 MB). To let a local model write the answers, install [Ollama](https://ollama.com) and name the model:
+search models (150 MB). It answers from rules and templates.
+
+To let the assistant speak in its own words, listen, read photos and cite the official documents, install
+[Ollama](https://ollama.com) and download the open models and the documents once (8 GB):
 
 ```powershell
-.\scripts\dev.ps1 -Model qwen2.5:7b-instruct
+winget install Ollama.Ollama
+powershell -ExecutionPolicy RemoteSigned -File .\scripts\bootstrap.ps1 -Shared
 ```
+
+The next start finds them by itself. They are stored in one folder for all stages, see
+[decision 14](docs/adr/0014-shared-library.md). A graphics card with 8 GB of memory is recommended.
 
 Other ways in:
 
@@ -34,7 +42,8 @@ Other ways in:
 
 The numbers and the yes/no decisions never come from a language model. They come from the official tariff schedules
 (9,728 EU lines and 12,638 Indian lines, parsed from the treaty) and from a rules engine that evaluates the origin rules.
-The language model only plans, explains and cites.
+The language model only understands, explains and cites. Code chooses the next step, so the assistant works the same way with
+every model, and also without one.
 
 ## Status
 
@@ -51,16 +60,18 @@ The language model only plans, explains and cites.
 | `packages/tradecore` | Reads the treaty PDFs, calculates duties, builds the analytical tables | Python, SQL (DuckDB) |
 | `services/rules-engine` | Origin rules and landed cost | Java 17, Spring Boot |
 | `services/api` | REST API, assistant, export plans, MCP server, evaluation | Python, FastAPI, SQLAlchemy, LangGraph, CrewAI |
-| `web` | Web app in English and Hindi | TypeScript, React |
-| `data` | Parsed official data, curated notes, SQL | CSV, JSON, Markdown |
+| `web` | Web app in English, Hindi and Tamil | TypeScript, React |
+| `data` | Parsed official data, curated notes, list of official documents, SQL | CSV, JSON, YAML, Markdown |
 | `evals` | Questions that measure the assistant | YAML |
 
 ## Data
 
-`data/reference` holds the parsed treaty data and EU trade statistics. Rebuild it from the official sources:
+`data/reference` holds the parsed treaty data and EU trade statistics. `data/library` lists the official documents that the
+assistant cites. Rebuild everything from the official sources:
 
 ```powershell
-uv run tradecore fetch-official
+uv run tradecore library fetch
+uv run tradecore library build
 uv run tradecore build-reference
 uv run tradecore fetch-trade
 uv run tradecore build-marts

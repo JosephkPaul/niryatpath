@@ -8,10 +8,12 @@
 
 .EXAMPLE
   .\scripts\bootstrap.ps1            # Python env + Node (Stages 1 and 2)
+  .\scripts\bootstrap.ps1 -Shared    # also the AI models and the trade documents, stored once for all stages (8 GB)
   .\scripts\bootstrap.ps1 -Cloud     # also OpenTofu + Databricks CLI (Stage 3)
 #>
 param(
     [switch]$Cloud,
+    [switch]$Shared,
     [switch]$SkipPython
 )
 
@@ -87,5 +89,23 @@ if (-not $SkipPython) {
     if ($LASTEXITCODE -ne 0) { throw 'uv sync failed' }
 }
 
+if ($Shared) {
+    if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
+        throw 'Ollama is missing. It runs the AI models on this computer. Install it with: winget install Ollama.Ollama'
+    }
+    $env:PYTHONUTF8 = '1'
+    $steps = [ordered]@{
+        'Model that answers, hears and reads documents (6.1 GB)' = { & ollama pull gemma4:e4b-it-qat }
+        'Model that searches in three languages (1.2 GB)'        = { & ollama pull bge-m3 }
+        'Trade documents'                                        = { & "$Root\.venv\Scripts\tradecore.exe" library fetch }
+        'Passages of the trade documents'                        = { & "$Root\.venv\Scripts\tradecore.exe" library build }
+    }
+    foreach ($name in $steps.Keys) {
+        Write-Host "[get ] $name"
+        & $steps[$name]
+        if ($LASTEXITCODE -ne 0) { throw "$name failed" }
+    }
+}
+
 Write-Host ''
-Write-Host 'Toolchain ready. Next: .\scripts\dev.ps1'
+Write-Host 'Toolchain ready. Next: .\run.cmd'
