@@ -7,6 +7,36 @@ updates:
     groups:
       python-minor:
         update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /web
+    schedule: {interval: monthly}
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+  - package-ecosystem: maven
+    directory: /services/rules-engine
+    schedule: {interval: monthly}
+    groups:
+      java-minor:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directories: [/services, /services/rules-engine, /web, /lakehouse, /infra/compose]
+    schedule: {interval: monthly}
+    groups:
+      images:
+        patterns: ["*"]
+  - package-ecosystem: docker-compose
+    directories: [/infra/compose, /infra/aws/local]
+    schedule: {interval: monthly}
+    groups:
+      compose-images:
+        patterns: ["*"]
+  - package-ecosystem: opentofu
+    directories: [/infra/aws, /infra/aws/bootstrap]
+    schedule: {interval: monthly}
+    groups:
+      infrastructure:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}

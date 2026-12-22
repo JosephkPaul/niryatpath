@@ -1,10 +1,16 @@
 name: Release the lakehouse
 
-# Deploys the Databricks bundle: first to staging, where the whole job runs once, then to production.
+# Deploys the Databricks bundle: first to staging, where the whole job runs once. It continues to production only if a person
+# asks for it.
 # Nobody stores a password. GitHub proves its identity with a short token (OpenID Connect), and Databricks lets in a service
 # principal that trusts exactly this repository and environment. The setup is in docs/deployment.md.
 on:
   workflow_dispatch:
+    inputs:
+      production:
+        description: Continue to production if staging works
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,9 +48,10 @@ jobs:
   production:
     name: Production
     needs: staging
+    if: ${{ inputs.production }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    environment: production # a person approves here
+    environment: production # with a reviewer in the settings of this environment, two people have to agree
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
