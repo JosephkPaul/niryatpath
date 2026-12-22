@@ -16,7 +16,7 @@ requests. That is 11,000 questions and 44,000 requests. There are 100 export pla
 | CloudFront | a few GB | [1 TB](https://aws.amazon.com/blogs/networking-and-content-delivery/introducing-flat-rate-pricing-plans-with-no-overages) | 0 $ |
 | Database (Neon) | awake for 10 hours on 22 days with a quarter of a unit: 55 hours of a full unit | [100 hours, 1 GB](https://neon.com/pricing) | 0 $ |
 | Claude Haiku 5.5 | 6,000 tokens in and 1,500 out for each question | nothing | 15 $ |
-| Images, files, logs, queue, alarms | up to five versions of two images | partly | 1 to 3 $ |
+| Images, files, logs, queue, alarms | up to five releases of two images, and three more for plans | partly | 1 to 3 $ |
 | **Together** | | | **about 16 to 18 $** |
 
 Without a language model (`LLM_PROVIDER=offline`) only the last small line is left.

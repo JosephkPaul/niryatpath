@@ -112,16 +112,26 @@ resource "aws_ecr_repository" "this" {
   }
 }
 
+# A function stops when its image disappears. So a release marks its images, and images for a plan never push them out: AWS
+# leaves an image to the first rule that fits its tag.
 resource "aws_ecr_lifecycle_policy" "this" {
   for_each   = aws_ecr_repository.this
   repository = each.value.name
   policy = jsonencode({
-    rules = [{
-      rulePriority = 1
-      description  = "Five versions are enough to go back"
-      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 5 }
-      action       = { type = "expire" }
-    }]
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Five releases are enough to go back"
+        selection    = { tagStatus = "tagged", tagPrefixList = ["live-"], countType = "imageCountMoreThan", countNumber = 5 }
+        action       = { type = "expire" }
+      },
+      {
+        rulePriority = 2
+        description  = "The others were only built for a plan"
+        selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 3 }
+        action       = { type = "expire" }
+      },
+    ]
   })
 }
 

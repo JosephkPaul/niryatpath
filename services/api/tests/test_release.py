@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -21,6 +25,35 @@ def commands(step: str) -> str:
     steps = [found for job in workflow["jobs"].values() for found in job["steps"]]
     [run] = [found["run"] for found in steps if found.get("name") == step]
     return str(run)
+
+
+#: Writes down what it is asked and gives the prepared answer. No answer means: AWS does not know this thing.
+PRETEND_AWS = """#!{python}
+import json, os, sys
+asked = " ".join(sys.argv[1:])
+with open("asked.txt", "a") as notes:
+    notes.write(asked + chr(10))
+answers = json.loads(os.environ["ANSWERS"])
+found = [answer for start, answer in answers.items() if asked.startswith(start)]
+sys.exit(254) if not found else print(found[0])
+"""
+
+
+def run_step(step: str, folder: Path, answers: dict[str, str], **variables: str) -> list[str]:
+    """Runs a step as GitHub does, with a pretend AWS. Returns what it asked AWS to do."""
+    if sys.platform == "win32":
+        pytest.skip("the release runs on Linux")
+    program = folder / "bin" / "aws"
+    program.parent.mkdir(exist_ok=True)
+    program.write_text(PRETEND_AWS.replace("{python}", sys.executable), encoding="utf-8")
+    program.chmod(0o755)
+    environment = {
+        "PATH": f"{program.parent}:{os.environ['PATH']}",
+        "ANSWERS": json.dumps(answers),
+        **variables,
+    }
+    subprocess.run(["bash", "-e", "-c", commands(step)], cwd=folder, env=environment, check=True)  # noqa: S603, S607
+    return (folder / "asked.txt").read_text(encoding="utf-8").splitlines()
 
 
 def test_the_database_step_names_a_region(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -44,3 +77,20 @@ async def test_an_older_version_accepts_a_newer_database(tmp_path: Path) -> None
     async with database.engine.connect() as connection:
         assert await connection.scalar(text("SELECT version_num FROM alembic_version")) == "tomorrow"
     await database.close()
+
+
+def test_the_registry_keeps_what_a_release_marks(tmp_path: Path) -> None:
+    """Without a mark of its own, the image of the running version would leave the registry after a few plans."""
+    answers = {
+        "ecr describe-images --repository-name niryat/tasks": "marked before",
+        "ecr batch-get-image --repository-name niryat/api --image-ids imageDigest=sha256:1": "{}",
+        "ecr put-image": "live-abc",
+    }
+    images = "1.dkr.ecr.eu-west-1.amazonaws.com/niryat/api@sha256:1 1.dkr.ecr.eu-west-1.amazonaws.com/niryat/tasks@sha256:2"
+    asked = run_step("Keep the images of this release", tmp_path, answers, IMAGES=images, GITHUB_SHA="abc")
+    [mark] = [line for line in asked if line.startswith("ecr put-image")]
+    assert mark.startswith(
+        "ecr put-image --repository-name niryat/api --image-tag live-abc --image-digest sha256:1"
+    )
+    bootstrap = (ROOT / "infra/aws/bootstrap/main.tf").read_text(encoding="utf-8")
+    assert re.findall(r'tagPrefixList = \["(.+?)"\]', bootstrap) == ["live-"]
