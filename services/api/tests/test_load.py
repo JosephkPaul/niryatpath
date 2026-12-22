@@ -7,6 +7,7 @@ import os
 import threading
 import time
 from collections.abc import AsyncIterator
+from typing import Any
 
 import httpx
 import pytest
@@ -61,6 +62,48 @@ async def test_nobody_keeps_a_connection_while_a_password_is_checked(
     people = [{"email": f"{name}@example.com", "password": "wrong password"} for name in ("asha", "ravi")]
     answers = await asyncio.gather(*(client.post("/api/v1/auth/login", json=person) for person in people))
     assert [answer.status_code for answer in answers] == [401, 401]
+
+
+@pytest.mark.usefixtures("single_connection")
+async def test_nobody_keeps_a_connection_while_the_rules_engine_thinks(
+    services: Services, sign_up: SignUp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    browser = await sign_up()
+    shirt = {
+        "name": "Printed T-shirt",
+        "code": "61091000",
+        "ex_works_price": 5,
+        "fob_price": 5.5,
+        "operations": ["KNITTING_OR_CROCHETING", "MAKING_UP"],
+        "materials": [
+            {"name": "Chinese cotton yarn", "hs_code": "520524", "origin": "NON_ORIGINATING", "value": 2}
+        ],
+    }
+    product = (await browser.post("/api/v1/my/products", json=shirt)).json()
+    shipment = {
+        "code": "61091000",
+        "destination": "DE",
+        "goods_value_eur": 50_000,
+        "freight_eur": 2_000,
+        "insurance_eur": 200,
+        "handling_eur": 1_500,
+        "net_weight_kg": 4_000,
+        "units": 20_000,
+        "uses_gsp": False,
+    }
+    think = services.engine._call
+
+    async def slow(*request: Any) -> dict[str, Any]:
+        await asyncio.sleep(1.2)  # longer than the pool waits
+        return await think(*request)
+
+    monkeypatch.setattr(services.engine, "_call", slow)
+    for path, body in (
+        (f"/api/v1/my/products/{product['id']}/check", None),
+        ("/api/v1/landed-cost", shipment),
+    ):
+        answers = await asyncio.gather(*(browser.post(path, json=body) for _ in range(2)))
+        assert [answer.status_code for answer in answers] == [200, 200], path
 
 
 async def test_long_calculations_leave_one_core_to_everybody_else() -> None:

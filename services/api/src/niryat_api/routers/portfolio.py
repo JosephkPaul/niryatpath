@@ -111,6 +111,9 @@ async def check_product(
     if not product.materials:
         raise Unprocessable("Add the materials you use first.")
     saved = SavedProduct.model_validate(product)
+    await (
+        session.commit()
+    )  # gives the connection back: a rules engine that has to start first needs some seconds
     result = await origin.check_origin(
         services.engine,
         origin.OriginCheckRequest(
