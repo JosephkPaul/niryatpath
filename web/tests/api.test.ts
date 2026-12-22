@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { ApiError, api, buildUrl, type Schema } from "~/api/client";
 import { type AssistantEvent, parseEvent, readEvents } from "~/api/stream";
 import { fakeApi } from "./helpers";
@@ -18,6 +18,18 @@ describe("client", () => {
     // @ts-expect-error savings only supports POST
     const wrong = () => api.get("/api/v1/savings");
     expect(wrong).toBeTypeOf("function");
+  });
+
+  it("sends the hash that CloudFront needs to sign a request with content", async () => {
+    const network = vi.fn(async (_url: string, _init: RequestInit) => Response.json({}));
+    vi.stubGlobal("fetch", network);
+    await api.post("/api/v1/auth/login", { body: { email: "a@example.com", password: "secret" } });
+    await api.get("/api/v1/countries");
+    const hashes = network.mock.calls.map(([, init]) =>
+      new Headers(init.headers).get("x-amz-content-sha256"),
+    );
+    // SHA-256 of {"email":"a@example.com","password":"secret"}, calculated by another program
+    expect(hashes).toEqual(["5c3a9136bb067849aaaf38f1bccbb5472233ea69bf698098e9f342465e86b34a", null]);
   });
 
   it("turns problem documents into errors for people", async () => {
