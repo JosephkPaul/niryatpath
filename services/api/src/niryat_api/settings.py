@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from tradecore import library
+from tradecore.library import shared_dir as find_shared_dir
 
 LlmProvider = Literal["offline", "ollama", "anthropic", "bedrock", "databricks"]
 IndexBackend = Literal["faiss", "chroma", "pgvector", "databricks"]
@@ -108,7 +108,7 @@ class Settings(BaseSettings):
     @property
     def shared(self) -> Path:
         """The shared folder, or the state folder of an installation that has none."""
-        return self.shared_dir or library.shared_dir() or self.state_dir
+        return self.shared_dir or find_shared_dir() or self.state_dir
 
     @property
     def models_dir(self) -> Path:

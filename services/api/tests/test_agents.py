@@ -17,6 +17,7 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatResult
 from niryat_api import jobs
 from niryat_api.assistant.agent import ask_agent, toolbox_tools
+from niryat_api.assistant.case import Case, CaseFacts
 from niryat_api.assistant.graph import Context, build_graph
 from niryat_api.assistant.planner import ModelPlanner, RulePlanner
 from niryat_api.assistant.schemas import Plan, Reading
@@ -100,7 +101,9 @@ async def _run(services: Services, model: ScriptedModel, **plan: Any) -> dict[st
 
 async def test_an_invented_number_is_repaired_once(services: Services) -> None:
     model = scripted("The duty falls to 3 % for you soon.", "The duty falls from 9.6 % to zero for you.")
-    answer = await _run(services, model, topics=["duty"], product="cotton t-shirt", searches=["duty"])
+    answer = await _run(
+        services, model, topics=["duty"], facts=CaseFacts(product="cotton t-shirt"), searches=["duty"]
+    )
     assert answer["outcome"] == "answered"
     assert answer["text"] == "The duty falls from 9.6 % to zero for you."
     assert "not in the facts" in answer["checks"][0]
@@ -109,7 +112,9 @@ async def test_an_invented_number_is_repaired_once(services: Services) -> None:
 
 async def test_a_model_that_keeps_inventing_is_replaced_by_checked_facts(services: Services) -> None:
     model = scripted("The duty falls to 3 % for you soon.", "Sorry, the duty falls to 4 % for you soon.")
-    answer = await _run(services, model, topics=["duty"], product="cotton t-shirt", searches=["duty"])
+    answer = await _run(
+        services, model, topics=["duty"], facts=CaseFacts(product="cotton t-shirt"), searches=["duty"]
+    )
     assert answer["outcome"] == "fallback"
     assert "EUR" in answer["text"] and "3 %" not in answer["text"]
 
@@ -120,7 +125,11 @@ async def test_a_broken_model_still_gives_an_answer(services: Services) -> None:
             raise ConnectionError("model server is down")
 
     answer = await _run(
-        services, Broken(messages=iter([])), topics=["duty"], product="turmeric", searches=["duty"]
+        services,
+        Broken(messages=iter([])),
+        topics=["duty"],
+        facts=CaseFacts(product="turmeric"),
+        searches=["duty"],
     )
     assert answer["outcome"] == "fallback"
     assert "Turmeric" in answer["text"]
@@ -141,14 +150,23 @@ async def test_model_and_rules_plan_together() -> None:
 
     question = "Mein buyer in Berlin wants a better price for 40,000 euro of shirts, is the origin fine?"
     reading = Reading(
-        product="shirt", topics=["duty", "statement"], searches=["", "origin of shirts"], off_topic=False
+        product="shirt",
+        topics=["duty", "statement"],
+        buyer_country="DE",
+        amount=40000,
+        currency="EUR",
+        weight_kg=0,
+        materials=[],
+        all_indian=False,
+        searches=["", "origin of shirts"],
+        off_topic=False,
     )
-    plan = await ModelPlanner(Structured(reading), RulePlanner()).plan(question, [], "")  # type: ignore[arg-type]
+    plan = await ModelPlanner(Structured(reading), RulePlanner()).plan(question, [], Case())  # type: ignore[arg-type]
     assert plan.topics == ["duty", "origin"]  # no document without a clear request
-    assert plan.shipment_value_eur == 40000
+    assert plan.facts.value_eur == 40000
     assert plan.searches == [question, "origin of shirts"]  # the plain question finds most notes
 
-    broken = await ModelPlanner(Structured(TimeoutError()), RulePlanner()).plan(question, [], "")  # type: ignore[arg-type]
+    broken = await ModelPlanner(Structured(TimeoutError()), RulePlanner()).plan(question, [], Case())  # type: ignore[arg-type]
     assert broken.topics == ["origin"]
 
 

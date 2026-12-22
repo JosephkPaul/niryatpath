@@ -28,6 +28,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import Overwrite, Send, interrupt
 from sqlalchemy import select
 
+from niryat_api.assistant.case import Case
 from niryat_api.assistant.guard import check_answer, check_question
 from niryat_api.assistant.planner import Planner
 from niryat_api.assistant.schemas import Answer, Language, Plan, Source, ToolResult, Topic, Turn
@@ -149,10 +150,18 @@ async def guard(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
 
 async def plan(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     _say("status", step="plan")
-    made = await runtime.context.planner.plan(
-        state["question"], state.get("history", []), state.get("product_name", "")
-    )
-    return {"plan": made.model_dump(mode="json")}
+    known = Case(product=state.get("product_name", ""), hs_code=state.get("product_code", ""))
+    made = await runtime.context.planner.plan(state["question"], state.get("history", []), known)
+    return {"plan": _without_new_topics(made).model_dump(mode="json")}
+
+
+# --- stand-in: this graph does not know the topics "overview", "cost" and "plan" yet. Delete it with the new graph. -----
+
+
+def _without_new_topics(made: Plan) -> Plan:
+    known: dict[Topic, list[Topic]] = {"overview": ["duty"], "cost": ["duty"], "plan": ["duty"]}
+    topics = dict.fromkeys(old for topic in made.topics for old in known.get(topic, [topic]))
+    return made.model_copy(update={"topics": list(topics)})
 
 
 _NEEDS_PRODUCT: frozenset[Topic] = frozenset({"duty", "origin", "requirements", "statement"})
@@ -162,13 +171,15 @@ async def find_product(state: State, runtime: Runtime[Context]) -> dict[str, Any
     """From the words in the question, else from the page the user is on, else from the conversation."""
     wanted = Plan.model_validate(state["plan"])
     products = runtime.context.services.products
-    found, code = None, wanted.hs_code
+    found, code = None, wanted.facts.hs_code
     if code:
         found = products.get(code)
     if found is None and (mentioned := products.mentioned_in(state["question"])):
         found, code = mentioned, mentioned.hs6
-    if found is None and wanted.product:  # the model also understands rare products and spelling mistakes
-        hits = await products.search(wanted.product, 1)
+    if (
+        found is None and wanted.facts.product
+    ):  # the model also understands rare products and spelling mistakes
+        hits = await products.search(wanted.facts.product, 1)
         found, code = (hits[0].product, hits[0].product.hs6) if hits else (None, "")
     if found is None:
         code = state.get("page_product") or state.get("product_code", "")
@@ -190,7 +201,11 @@ def _tool_calls(plan: Plan, code: str) -> list[tuple[str, dict[str, Any]]]:
             calls.append(
                 (
                     "duty_savings",
-                    {"code": code, "value_eur": plan.shipment_value_eur, "net_weight_kg": plan.net_weight_kg},
+                    {
+                        "code": code,
+                        "value_eur": plan.facts.value_eur,
+                        "net_weight_kg": plan.facts.net_weight_kg,
+                    },
                 )
             )
         if "origin" in topics:
@@ -368,7 +383,7 @@ _STATEMENT_TEXT: dict[str, dict[Language, str]] = {
 async def statement(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     """Drafts a Statement on Origin, then stops until the user approves it."""
     context, language = runtime.context, state["language"]
-    details = Plan.model_validate(state["plan"]).statement
+    details = Plan.model_validate(state["plan"]).facts
     topics: list[Topic] = ["statement"]
 
     def reply(key: str, outcome: str = "clarify", **values: str) -> dict[str, Any]:

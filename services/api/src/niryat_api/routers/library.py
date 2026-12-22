@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from tradecore import library
+from tradecore.library import load_documents, path_of
 
 from niryat_api.deps import ServicesDep
 from niryat_api.errors import NotFound
@@ -30,9 +30,9 @@ async def documents(services: ServicesDep) -> list[LibraryDocument]:
     return [
         LibraryDocument(
             **document.model_dump(include={"id", "title", "publisher", "url", "version", "licence"}),
-            is_available=library.path_of(document, shared).is_file(),
+            is_available=path_of(document, shared).is_file(),
         )
-        for document in library.load_documents()
+        for document in load_documents()
     ]
 
 

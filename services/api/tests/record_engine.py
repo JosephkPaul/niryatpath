@@ -1,12 +1,23 @@
-"""Records answers of the real rules engine for the tests that run without Java."""
+"""Records answers of the real rules engine for the tests that run without Java.
+
+python services/api/tests/record_engine.py http://127.0.0.1:8081
+"""
 
 from __future__ import annotations
 
+import asyncio
+import gzip
 import json
 import sys
+import tempfile
 from pathlib import Path
+from typing import Any
 
 import httpx
+from journeys import walk_everything
+from niryat_api.domain.rules_engine import RulesEngine
+from niryat_api.services import Services
+from niryat_api.settings import Settings
 
 COTTON_YARN = {
     "name": "Chinese cotton yarn",
@@ -50,9 +61,8 @@ CASES = {
 }
 
 
-def main(engine: str) -> None:
-    folder = Path(__file__).parent / "recorded"
-    folder.mkdir(exist_ok=True)
+def record_cases(engine: str, folder: Path) -> None:
+    """One readable file for each request that a test names."""
     for name, (method, path, body) in CASES.items():
         response = httpx.request(method, engine + path, json=body, timeout=10)
         case = {
@@ -65,6 +75,58 @@ def main(engine: str) -> None:
         text = json.dumps(case, ensure_ascii=False, indent=1)
         (folder / f"{name}.json").write_text(text + "\n", encoding="utf-8", newline="\n")
         print(name, response.status_code)
+
+
+class RecordingTransport(httpx.AsyncHTTPTransport):
+    """Passes requests on and keeps the evaluations of origin."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.evaluations: dict[str, Any] = {}
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        response = await super().handle_async_request(request)
+        content = await response.aread()
+        if request.url.path == "/v1/origin/evaluations":
+            body = json.loads(request.content)
+            answer = {"body": body, "status": response.status_code, "response": json.loads(content)}
+            self.evaluations[json.dumps(body, sort_keys=True)] = answer
+        headers = {"content-type": response.headers["content-type"]}
+        return httpx.Response(response.status_code, content=content, headers=headers)
+
+
+async def record_journeys(engine: str, folder: Path) -> None:
+    """All conversations about origin in one packed file, because they need more than a thousand evaluations."""
+    transport = RecordingTransport()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as state:
+        settings = Settings(
+            _env_file=None,
+            environment="test",
+            state_dir=Path(state),
+            shared_dir=Path(state),
+            embedder="hashing",
+            llm_provider="offline",
+            database_url="",
+            run_worker=False,
+            rules_engine_url=engine,
+        )
+        services = await Services.start(settings)
+        await services.engine.close()
+        services.engine = RulesEngine(settings, transport=transport)
+        await walk_everything(services)
+        await services.close()
+    answers = [transport.evaluations[key] for key in sorted(transport.evaluations)]
+    text = json.dumps(answers, ensure_ascii=False, separators=(",", ":"))
+    # Without a time stamp the file only changes when an answer does.
+    (folder / "evaluations.json.gz").write_bytes(gzip.compress(text.encode(), mtime=0))
+    print("evaluations", len(answers))
+
+
+def main(engine: str) -> None:
+    folder = Path(__file__).parent / "recorded"
+    folder.mkdir(exist_ok=True)
+    record_cases(engine.rstrip("/"), folder)
+    asyncio.run(record_journeys(engine, folder))
 
 
 if __name__ == "__main__":

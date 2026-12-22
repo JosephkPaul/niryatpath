@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 import pytest
 from helpers import SignUp
+from niryat_api.assistant.case import Case
 from niryat_api.assistant.guard import check_answer, check_question
 from niryat_api.assistant.planner import RulePlanner
 from niryat_api.assistant.schemas import Fact, Source, ToolResult
@@ -264,11 +265,11 @@ def test_identifiers_are_removed_and_trade_numbers_stay(text: str, kinds: tuple[
 
 async def test_rules_read_amounts_codes_and_topics() -> None:
     plan = await RulePlanner().plan(
-        "Duty on 5 tonnes of HS 0306.17.92 worth €45,000, and is Vietnamese origin ok?", [], ""
+        "Duty on 5 tonnes of HS 0306.17.92 worth €45,000, and is Vietnamese origin ok?", [], Case()
     )
-    assert plan.hs_code == "03061792"
-    assert plan.shipment_value_eur == 45000
-    assert plan.net_weight_kg == 5000
+    assert plan.facts.hs_code == "03061792"
+    assert plan.facts.value_eur == 45000
+    assert plan.facts.net_weight_kg == 5000
     assert {"duty", "origin"} <= set(plan.topics)
 
 

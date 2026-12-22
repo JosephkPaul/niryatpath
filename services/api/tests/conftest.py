@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import json
 import uuid
 from collections.abc import AsyncIterator
 from decimal import Decimal, InvalidOperation
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -24,25 +26,40 @@ RECORDED = Path(__file__).parent / "recorded"
 BROWSER = {CSRF_HEADER: "web"}
 
 
-def _same(recorded: Any, sent: Any) -> bool:
-    """Compares JSON, where the amounts "5" and "5.0000" are equal."""
-    if isinstance(recorded, dict) and isinstance(sent, dict):
-        return recorded.keys() == sent.keys() and all(_same(recorded[key], sent[key]) for key in recorded)
-    if isinstance(recorded, list) and isinstance(sent, list):
-        return len(recorded) == len(sent) and all(map(_same, recorded, sent))
+def _plain(value: Any) -> Any:
+    """JSON in a form to compare, where the amounts "5" and "5.0000" are equal."""
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain(item) for item in value]
+    if isinstance(value, bool) or value is None:
+        return value
     try:
-        return Decimal(recorded) == Decimal(sent)
+        return f"{Decimal(value).normalize():f}"
     except (InvalidOperation, TypeError, ValueError):
-        return bool(recorded == sent)
+        return value
+
+
+def _key(method: str, path: str, body: Any) -> str:
+    return json.dumps([method, path, _plain(body)], sort_keys=True)
+
+
+@cache
+def _recordings() -> dict[str, tuple[int, Any]]:
+    found = {}
+    for path in sorted(RECORDED.glob("*.json")):
+        case = json.loads(path.read_text(encoding="utf-8"))
+        found[_key(case["method"], case["path"], case["body"])] = (case["status"], case["response"])
+    for case in json.loads(gzip.decompress((RECORDED / "evaluations.json.gz").read_bytes())):
+        found[_key("POST", "/v1/origin/evaluations", case["body"])] = (case["status"], case["response"])
+    return found
 
 
 def recorded_engine(request: httpx.Request) -> httpx.Response:
     """Replays real answers of the Java service. ``test_engine_contract.py`` checks that they are still true."""
-    for path in sorted(RECORDED.glob("*.json")):
-        case = json.loads(path.read_text(encoding="utf-8"))
-        same_body = _same(case["body"], json.loads(request.content or b"null"))
-        if (case["method"], case["path"]) == (request.method, request.url.path) and same_body:
-            return httpx.Response(case["status"], json=case["response"])
+    body = json.loads(request.content or b"null")
+    if found := _recordings().get(_key(request.method, request.url.path, body)):
+        return httpx.Response(found[0], json=found[1])
     if request.url.path.startswith("/actuator"):
         return httpx.Response(200, json={"status": "UP"})
     raise AssertionError(f"No recording for {request.method} {request.url.path} {request.content.decode()}")
