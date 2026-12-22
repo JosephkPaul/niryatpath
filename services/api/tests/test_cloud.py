@@ -19,6 +19,7 @@ import pytest
 from fastapi import FastAPI
 from niryat_api import housekeeping, jobs
 from niryat_api.assistant import service
+from niryat_api.assistant.checkpoints import libpq_address
 from niryat_api.assistant.writer import ModelWriter
 from niryat_api.cloud import events, queue, snapstart
 from niryat_api.cloud.parameters import FOLDER, ParameterStore
@@ -62,6 +63,15 @@ def test_secrets_come_from_the_parameter_store(monkeypatch: pytest.MonkeyPatch) 
     assert settings.signing_key() == "s" * 40
     assert settings.daily_budget_usd == 2.5
     assert settings.llm_provider == "offline", "an environment variable wins"
+
+
+def test_a_percent_sign_in_the_password_stays_out_of_the_log() -> None:
+    """SQLAlchemy takes it as it is. The library of PostgreSQL does not, and repeats the password in its error."""
+    library = pytest.importorskip("psycopg.conninfo")
+    url = "postgres://niryat:s3cr3t%PASS@db.example.com/app?sslmode=require"
+    address = library.conninfo_to_dict(libpq_address(Settings(_env_file=None, database_url=url)))
+    assert address.pop("password") == "s3cr3t%PASS"
+    assert address == {"user": "niryat", "host": "db.example.com", "dbname": "app", "sslmode": "require"}
 
 
 def test_the_engine_gets_a_valid_signature() -> None:
