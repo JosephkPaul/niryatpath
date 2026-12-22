@@ -97,8 +97,10 @@ async def test_private_numbers_are_never_stored(asha: httpx.AsyncClient) -> None
         asha, "My PAN is ABCDE1234F and my phone is 98765 43210. When does the agreement start?"
     )
     stored = (await asha.get(f"/api/v1/assistant/conversations/{answer['conversation_id']}")).text
-    assert "ABCDE1234F" not in stored and "43210" not in stored
-    assert "[PAN]" in stored and "[PHONE]" in stored
+    titles = (await asha.get("/api/v1/assistant/conversations")).text
+    for text in (stored, titles):
+        assert "ABCDE1234F" not in text and "43210" not in text
+        assert "[PAN]" in text and "[PHONE]" in text
 
 
 async def test_attacks_are_refused_without_any_tool(asha: httpx.AsyncClient) -> None:

@@ -102,20 +102,20 @@ class Assistant:
     async def prepare_question(
         self, user: User, question: str, conversation_id: uuid.UUID | None, page_product: str
     ) -> Run:
+        # Personal identifiers go no further than this line: not into the database, a trace or a model.
+        checked = check_question(question)
+        clean = checked.text
         async with self._services.database.session() as session:
             await self._check_daily_limit(session, user.id)
             history: list[Turn] = []
             if conversation_id is None:
-                conversation = Conversation(user_id=user.id, title=question[:80])
+                conversation = Conversation(user_id=user.id, title=clean[:80])
                 session.add(conversation)
                 await session.flush()
             else:
                 conversation = await self._own(session, user.id, conversation_id)
                 history = await _history(session, conversation.id)
                 conversation.updated_at = datetime.now(UTC)
-            # Personal identifiers go no further than this line: not into the database, a trace or a model.
-            checked = check_question(question)
-            clean = checked.text
             session.add(ChatMessage(conversation_id=conversation.id, role="user", text=clean))
             session.add(self._usage(user.id, "question", "-"))
             cache_key = "" if history or page_product else await self._cache_key(session, clean)
