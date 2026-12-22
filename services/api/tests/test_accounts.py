@@ -74,6 +74,11 @@ async def test_business_profile_checks_the_iec(asha: httpx.AsyncClient) -> None:
     assert good.json()["business"]["iec"] == "AABCU9603R"
 
 
+async def test_a_browser_stores_no_answer_of_the_api(asha: httpx.AsyncClient) -> None:
+    """Otherwise a shared computer still has the profile in the folder of its browser after signing out."""
+    assert (await asha.get("/api/v1/auth/me")).headers["cache-control"] == "no-store"
+
+
 async def test_deleting_the_account_ends_the_session(asha: httpx.AsyncClient) -> None:
     token = asha.cookies[COOKIE]
     assert (await asha.delete("/api/v1/auth/me")).status_code == 204
