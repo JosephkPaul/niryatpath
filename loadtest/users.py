@@ -16,6 +16,7 @@ import json
 import math
 import random
 import secrets
+import ssl
 import sys
 import time
 from collections import defaultdict
@@ -67,10 +68,14 @@ async def step(
     record.seconds[name].append(time.perf_counter() - started)
 
 
-async def exporter(record: Record, address: str, end: float, think: float, arrival: float) -> None:
+async def exporter(
+    record: Record, address: str, tls: ssl.SSLContext, end: float, think: float, arrival: float
+) -> None:
     await asyncio.sleep(arrival)
     headers = {"x-niryat-client": "loadtest"}
-    async with httpx.AsyncClient(base_url=address, headers=headers, timeout=60, auth=SignedBody()) as browser:
+    async with httpx.AsyncClient(
+        base_url=address, headers=headers, timeout=60, auth=SignedBody(), verify=tls
+    ) as browser:
         person = {
             "email": f"load-{secrets.token_hex(8)}@example.com",
             "password": secrets.token_urlsafe(16),
@@ -129,10 +134,11 @@ async def main() -> None:
     parser.add_argument("--report", type=Path)
     arguments = parser.parse_args()
     record, end = Record(), time.monotonic() + arguments.minutes * 60
-    # People do not all arrive in the same second.
-    arrivals = [random.uniform(0, max(arguments.think, 1)) for _ in range(arguments.users)]
+    # People arrive during the first round of four steps. So from then on, somebody is at every step at any moment.
+    arrivals = [random.uniform(0, 4 * arguments.think) for _ in range(arguments.users)]
     address = arguments.address.rstrip("/")
-    await asyncio.gather(*(exporter(record, address, end, arguments.think, a) for a in arrivals))
+    tls = httpx.create_ssl_context()  # one for everybody, because it takes longer to make than a request
+    await asyncio.gather(*(exporter(record, address, tls, end, arguments.think, a) for a in arrivals))
     text, good = summary(record, arguments.users, arguments.minutes, arguments.think)
     print(text)
     for failure in sorted(set(record.failures))[:10]:
