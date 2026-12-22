@@ -25,6 +25,9 @@ locals {
     AWS_LWA_ASYNC_INIT             = "true" # a slow first start may take longer than the ten seconds that Lambda allows
   }
 
+  # A profile such as global.anthropic.claude-haiku-5-5 decides where the model behind it may calculate.
+  claude = regex("anthropic\\..+", var.llm_model)
+
   permissions = merge({
     Settings = {
       actions   = ["ssm:GetParametersByPath"]
@@ -40,8 +43,12 @@ locals {
     }
     }, var.llm_provider != "bedrock" ? {} : {
     AskClaude = {
-      actions   = ["bedrock-mantle:CreateInference"]
-      resources = ["arn:aws:bedrock-mantle:${var.region}:${local.account}:project/*"]
+      actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+      resources = [
+        "arn:aws:bedrock:${var.region}:${local.account}:inference-profile/${var.llm_model}",
+        "arn:aws:bedrock:*::foundation-model/${local.claude}",
+        "arn:aws:bedrock:::foundation-model/${local.claude}", # AWS leaves the region empty for "global"
+      ]
     }
   })
 }

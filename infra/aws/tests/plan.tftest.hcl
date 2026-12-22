@@ -106,6 +106,33 @@ run "offline_mode_cannot_call_a_model" {
   }
 }
 
+run "the_app_may_ask_its_own_model_and_no_other" {
+  assert {
+    condition = toset(local.permissions.AskClaude.resources) == toset([
+      "arn:aws:bedrock:ap-southeast-1:111122223333:inference-profile/global.anthropic.claude-haiku-5-5",
+      "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5",
+      "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-5-5",
+    ])
+    error_message = "AWS asks for the profile, for the model in our region, and for the model anywhere."
+  }
+}
+
+run "a_model_without_a_profile_is_refused" {
+  command = plan
+  variables {
+    llm_model = "anthropic.claude-haiku-5-5"
+  }
+  expect_failures = [var.llm_model]
+}
+
+run "a_model_that_is_too_old_is_refused" {
+  command = plan
+  variables {
+    llm_model = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+  }
+  expect_failures = [var.llm_model]
+}
+
 run "alarms_stay_free" {
   assert {
     condition     = length(aws_cloudwatch_metric_alarm.this) <= 10

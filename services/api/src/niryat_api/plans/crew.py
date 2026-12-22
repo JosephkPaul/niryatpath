@@ -97,12 +97,10 @@ def create_llm(settings: Settings) -> BaseLLM:
         case "offline":
             raise ValueError("A crew needs a model.")
         case "bedrock":
-            from anthropic import AnthropicBedrockMantle, AsyncAnthropicBedrockMantle
+            from anthropic import AnthropicBedrock, AsyncAnthropicBedrock
 
             place: dict[str, Any] = {"aws_region": settings.aws_region, "timeout": MODEL_TIMEOUT_S}
-            return _claude(
-                name, partial(AnthropicBedrockMantle, **place), partial(AsyncAnthropicBedrockMantle, **place)
-            )
+            return _claude(name, partial(AnthropicBedrock, **place), partial(AsyncAnthropicBedrock, **place))
         case "databricks":
             from niryat_api.llm.databricks import async_claude, claude
 

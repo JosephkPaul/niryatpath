@@ -155,7 +155,7 @@ data "aws_iam_policy_document" "boundary" {
     actions = [
       "logs:CreateLogStream", "logs:PutLogEvents", "ssm:GetParametersByPath", "lambda:InvokeFunction",
       "lambda:InvokeFunctionUrl", "sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage",
-      "sqs:GetQueueAttributes", "bedrock-mantle:CreateInference",
+      "sqs:GetQueueAttributes", "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream",
     ]
     resources = ["*"]
   }

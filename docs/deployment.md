@@ -37,10 +37,10 @@ Open http://localhost:9080. To stop it and delete its data: `docker compose -f i
 
 You need the [AWS CLI](https://aws.amazon.com/cli/), [OpenTofu](https://opentofu.org/docs/intro/install/) 1.10 or newer, and the [GitHub CLI](https://cli.github.com/). Do these steps yourself: they need your passwords, and some of them can cost money.
 
-1. **Database.** Create a PostgreSQL database with the extension `vector`. [Neon](https://neon.com) has a free plan; its region closest to India is Singapore. If your data must stay in India, use Databricks Lakebase in Mumbai
-   and `ap-south-1` for everything else. You need two addresses: the pooled one (Neon: with `-pooler` in the name) for the app, and the direct one for changes of the structure.
-2. **Models.** Open [model access](https://console.aws.amazon.com/bedrock/home#/modelaccess) in the Bedrock console and look at Claude Haiku 5.5. If your account does not get it yet, set the variable `LLM_MODEL` to `anthropic.claude-haiku-4-5`, which is open to every customer
-   (ten times the price per word, but still small), or `LLM_PROVIDER` to `offline`. Then rules and templates answer, without any model.
+1. **Database.** Create a PostgreSQL database with the extension `vector`. [Neon](https://neon.com) has a free plan; its region closest to India is Singapore. If your data must stay in India, use Databricks Lakebase in Mumbai,
+   `ap-south-1` for everything else, and the model `in.anthropic.claude-haiku-5-5`. You need two addresses: the pooled one (Neon: with `-pooler` in the name) for the app, and the direct one for changes of the structure.
+2. **Models.** AWS switches a model on for your account [when somebody uses it for the first time](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html). This needs rights for the AWS Marketplace, which the app does not have.
+   So do it once yourself: open Claude Haiku 5.5 in the playground of the Bedrock console and say hello. If your account does not get this model, set the variable `LLM_PROVIDER` to `offline`. Then rules and templates answer, without any model.
 3. **State, registry and roles.** Sign in with your own user and look at the plan before you agree:
 
    ```powershell
@@ -78,7 +78,7 @@ You need the [AWS CLI](https://aws.amazon.com/cli/), [OpenTofu](https://opentofu
 | Variable | Default | Meaning |
 |---|---|---|
 | `LLM_PROVIDER` | `bedrock` | `offline` needs no model access and costs nothing |
-| `LLM_MODEL` | `anthropic.claude-haiku-5-5` | another Claude model on Bedrock |
+| `LLM_MODEL` | `global.anthropic.claude-haiku-5-5` | another profile of Claude 4.7 or newer on Bedrock. `global` may calculate in any region, `in` only in India (from Mumbai) |
 | `SNAP_START` | `false` | `true` makes the first start fast, for about 7 dollars per month |
 
 ### Every release
@@ -111,7 +111,7 @@ After the first release, AWS sends a mail to the address for alarms. Confirm it,
 | `api-throttled` | `max_concurrency`, or the limit of the account (new accounts have 10): Service Quotas, Lambda, concurrent executions |
 | `engine-errors` | log group `/aws/lambda/niryat-prod-engine` |
 | `lost-work` | the messages in `niryat-prod-dead` tell which job failed. After the repair, "Start DLQ redrive" sends them again |
-| `failed-answers` | Bedrock: access to the model, or its limits |
+| `failed-answers` | log group `/aws/lambda/niryat-prod-api`. The event `writer_failed` tells why Bedrock refused: access to the model, a permission, or a limit. With `answer_replaced`, a text of the model did not pass the checks |
 | `model-cost` | the cost report in the back office, or the table `usage_events`. Until midnight UTC, templates answer |
 
 ## Databricks

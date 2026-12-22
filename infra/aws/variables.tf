@@ -50,8 +50,13 @@ variable "llm_provider" {
 }
 
 variable "llm_model" {
-  type    = string
-  default = "anthropic.claude-haiku-5-5"
+  description = "An inference profile. global.* may calculate in any region. In Mumbai, in.* keeps questions in India for 10 % more."
+  type        = string
+  default     = "global.anthropic.claude-haiku-5-5"
+  validation {
+    condition     = can(regex("^[a-z]+\\.anthropic\\.claude-[a-z]+-([5-9]|4-[7-9])", var.llm_model))
+    error_message = "Name a profile of Claude 4.7 or newer, for example global.anthropic.claude-haiku-5-5. Our library speaks a version of the API that older models on Bedrock do not know."
+  }
 }
 
 variable "daily_budget_usd" {

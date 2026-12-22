@@ -93,23 +93,56 @@ def test_the_engine_gets_a_valid_signature() -> None:
     assert signature == hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
 
 
-def test_claude_on_bedrock_gets_the_options_it_accepts(monkeypatch: pytest.MonkeyPatch) -> None:
-    pytest.importorskip("langchain_aws")
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "invented")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "invented")
-    model: Any = create_chat_model(Settings(_env_file=None, llm_provider="bedrock"), "plan")
-    request = model._get_request_payload("Hello")
-    assert request["model"] == "anthropic.claude-haiku-5-5"
-    assert request["output_config"] == {"effort": "low"}
-    assert not {"temperature", "top_p", "top_k", "betas", "fallbacks"} & request.keys()
+def _namaste(model: str) -> dict[str, Any]:
+    return {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": model,
+        "content": [{"type": "text", "text": "Namaste"}],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 3, "output_tokens": 2},
+    }
 
+
+async def test_assistant_and_crew_ask_claude_where_singapore_has_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AWS has a second address, "bedrock-mantle". Singapore does not offer it, and Mumbai not for this model."""
+    pytest.importorskip("langchain_aws")
+    import httpx2
     from niryat_api.plans.crew import create_llm
 
-    crew: Any = create_llm(Settings(_env_file=None, llm_provider="bedrock"))
-    assert str(crew._get_sync_client().base_url).startswith("https://bedrock-mantle.ap-south-1.")
+    seen: list[httpx2.Request] = []
 
-    older = Settings(_env_file=None, llm_provider="bedrock", llm_model="anthropic.claude-haiku-4-5")
-    model = create_chat_model(older)
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(200, json=_namaste("claude-haiku-5-5"))
+
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "invented")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "invented")
+    network = httpx2.MockTransport(answer)
+    settings = Settings(_env_file=None, llm_provider="bedrock", aws_region="ap-southeast-1")
+    assistant: Any = create_chat_model(settings, "plan")
+    assistant._async_client._client = httpx2.AsyncClient(transport=network)
+    assert (await assistant.ainvoke("Hello")).text == "Namaste"
+    crew: Any = create_llm(settings)
+    crew._get_sync_client()._client = httpx2.Client(transport=network)
+    assert crew.call("Hello") == "Namaste"
+
+    claude = (
+        "https://bedrock-runtime.ap-southeast-1.amazonaws.com/model/global.anthropic.claude-haiku-5-5/invoke"
+    )
+    assert [str(request.url) for request in seen] == [claude, claude]
+    assert all("/ap-southeast-1/bedrock/aws4_request" in request.headers["authorization"] for request in seen)
+    body = json.loads(seen[0].content)
+    assert body["output_config"] == {"effort": "low"}
+    assert not {"temperature", "top_p", "top_k", "anthropic_beta", "fallbacks"} & body.keys()
+
+
+def test_an_older_model_gets_no_option_that_it_does_not_know() -> None:
+    pytest.importorskip("langchain_anthropic")
+    older = Settings(_env_file=None, llm_provider="anthropic", llm_model="claude-haiku-4-5")
+    model: Any = create_chat_model(older)
     assert "output_config" not in model._get_request_payload("Hello"), "Haiku 4.5 has no effort setting"
 
 
@@ -129,17 +162,7 @@ async def test_every_request_to_databricks_brings_a_fresh_token(monkeypatch: pyt
 
     def answer(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        message = {
-            "id": "msg_1",
-            "type": "message",
-            "role": "assistant",
-            "model": "databricks-claude-haiku-5-5",
-            "content": [{"type": "text", "text": "Namaste"}],
-            "stop_reason": "end_turn",
-            "stop_sequence": None,
-            "usage": {"input_tokens": 3, "output_tokens": 2},
-        }
-        return httpx2.Response(200, json=message)
+        return httpx2.Response(200, json=_namaste("databricks-claude-haiku-5-5"))
 
     network = httpx2.MockTransport(answer)
     monkeypatch.setattr(databricks, "Config", Workspace)

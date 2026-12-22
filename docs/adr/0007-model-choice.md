@@ -14,7 +14,7 @@ and prices differ by a factor of 40 between the smallest and the largest Claude 
 | Local, no key | none (rules and templates) | Works at once, costs nothing, never invents |
 | Local with Ollama | `qwen2.5:7b-instruct` | Open weights, runs on a laptop GPU with 8 GB |
 | Anthropic API | `claude-opus-5-5` | Best answers; for judging in evaluations |
-| AWS Bedrock | `anthropic.claude-haiku-5-5` | About 2.5 % of the price of Opus 5.5 per token |
+| AWS Bedrock | `global.anthropic.claude-haiku-5-5` | About 2.5 % of the price of Opus 5.5 per token |
 | Databricks | `databricks-claude-haiku-5-5` | Same reason |
 
 - The small model is safe here because it does not decide anything: numbers and verdicts come from code, and the check

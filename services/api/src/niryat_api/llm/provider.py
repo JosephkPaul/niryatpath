@@ -12,12 +12,13 @@ Job = Literal["write", "plan", "judge"]
 TIMEOUT_S = 60
 
 #: Claude Opus 5.5 is the default where Anthropic is called directly. On Bedrock and Databricks the default is
-#: Haiku 5.5, because the cloud version of this project optimises for cost (see docs/adr/0007-model-choice.md).
+#: Haiku 5.5, because the cloud version of this project optimises for cost (see docs/adr/0007-model-choice.md). The
+#: first word of a name on Bedrock says where AWS may calculate: "global" anywhere, "in" only in India (from Mumbai).
 DEFAULT_MODELS: dict[LlmProvider, str] = {
     "offline": "offline-rules",
     "ollama": "qwen2.5:7b-instruct",
     "anthropic": "claude-opus-5-5",
-    "bedrock": "anthropic.claude-haiku-5-5",
+    "bedrock": "global.anthropic.claude-haiku-5-5",
     "databricks": "databricks-claude-haiku-5-5",
 }
 
@@ -28,8 +29,8 @@ def model_name(settings: Settings, job: Job = "write") -> str:
 
 
 def _claude_options(name: str, job: Job) -> dict[str, Any]:
-    """Claude 5 models think adaptively and reject sampling parameters, so ``effort`` is the only dial. Haiku 4.5, which
-    is open to every customer of Bedrock, does not have it."""
+    """Claude 5 models think adaptively and reject sampling parameters, so ``effort`` is the only dial. Haiku 4.5 does not
+    have it."""
     options: dict[str, Any] = {"timeout": TIMEOUT_S, "max_retries": 2}
     if "haiku-4" not in name:
         options["output_config"] = {"effort": {"plan": "low", "write": "medium", "judge": "high"}[job]}
@@ -70,9 +71,9 @@ def create_chat_model(settings: Settings, job: Job = "write") -> BaseChatModel |
                 model=name, max_tokens=max_tokens, **_claude_options(name, job), **_fallback(name)
             )
         case "bedrock":
-            from langchain_aws import ChatAnthropicMantle
+            from langchain_aws import ChatAnthropicBedrock
 
-            return ChatAnthropicMantle(  # type: ignore[call-arg]
+            return ChatAnthropicBedrock(  # type: ignore[call-arg]
                 model=name,
                 region_name=settings.aws_region,
                 max_tokens=max_tokens,
