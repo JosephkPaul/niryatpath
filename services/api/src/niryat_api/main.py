@@ -19,7 +19,7 @@ from niryat_api.jobs import work_forever
 from niryat_api.mcp_server import McpEndpoint, create_mcp
 from niryat_api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
 from niryat_api.observability import configure_logging
-from niryat_api.routers import accounts, assistant, health, plans, portfolio, trade
+from niryat_api.routers import accounts, assistant, health, library, media, plans, portfolio, trade
 from niryat_api.services import Services
 from niryat_api.settings import Settings, get_settings
 
@@ -80,8 +80,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     app.include_router(health.router)
-    for router in (accounts.router, trade.router, portfolio.router, plans.router, assistant.router):
-        app.include_router(router, prefix="/api/v1")
+    for part in (accounts, trade, portfolio, plans, assistant, media, library):
+        app.include_router(part.router, prefix="/api/v1")
     app.mount("/mcp", mcp_endpoint)
     if config.web_dist and (config.web_dist / "index.html").exists():
         _serve_web(app, config.web_dist)

@@ -18,14 +18,7 @@ from tradecore.staging import describe
 
 from niryat_api.database.models import CatalogueProduct, Opportunity, TariffLine
 from niryat_api.errors import NotFound, Unprocessable
-
-
-class Text(BaseModel):
-    """The same sentence in both languages of the app."""
-
-    en: str
-    hi: str
-
+from niryat_api.language import Text
 
 #: The lists go by CAS number, so an HS code alone cannot tell whether a substance is on them.
 MEDICINE_NOTE = Text(

@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from tradecore import library
 
 LlmProvider = Literal["offline", "ollama", "anthropic", "bedrock", "databricks"]
 IndexBackend = Literal["faiss", "chroma", "pgvector", "databricks"]
@@ -25,6 +26,9 @@ class Settings(BaseSettings):
     log_json: bool = False
     #: Where a local installation keeps its database, indexes and generated secret.
     state_dir: Path = Path("var")
+    #: Models, trade documents and their search index. All stages on one computer share it, so that nothing is stored
+    #: twice. Empty means: the nearest folder named "shared" (see tradecore.library).
+    shared_dir: Path | None = None
     #: Built web app to serve from the API. Empty in the cloud, where a CDN serves it.
     web_dist: Path | None = None
 
@@ -59,16 +63,29 @@ class Settings(BaseSettings):
     llm_planner_model: str = ""
     #: Checks answers in an evaluation. Best a stronger model than the one that writes. Empty means the same model.
     llm_judge_model: str = ""
+    #: Reads photos and scans. Empty means the model that writes answers.
+    vision_model: str = ""
+    #: Writes down speech. Empty means the model that writes answers.
+    speech_model: str = ""
+    #: Which senses the app has. "auto" means: whatever the provider of the language model offers.
+    speech: Literal["auto", "off", "ollama"] = "auto"
+    vision: Literal["auto", "off", "ollama"] = "auto"
+    max_upload_mb: int = 10
     ollama_url: str = "http://127.0.0.1:11434"
     aws_region: str = "ap-south-1"
     daily_question_limit: int = 40
+    #: For visitors who have not created an account yet.
+    guest_question_limit: int = 20
     max_answer_tokens: int = 1200
 
-    embedder: Literal["fastembed", "hashing"] = "fastembed"
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedder: Literal["fastembed", "ollama", "hashing"] = "fastembed"
+    #: Empty means the default of the embedder: a small English model for fastembed, bge-m3 for Ollama.
+    embedding_model: str = ""
     index_backend: IndexBackend = "faiss"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     rerank: bool = True
+    #: Search the official documents too, if they are in the shared folder.
+    search_library: bool = True
     databricks_search_endpoint: str = ""
     databricks_search_index: str = ""
 
@@ -87,6 +104,15 @@ class Settings(BaseSettings):
     @property
     def is_postgres(self) -> bool:
         return self.sqlalchemy_url.startswith("postgresql")
+
+    @property
+    def shared(self) -> Path:
+        """The shared folder, or the state folder of an installation that has none."""
+        return self.shared_dir or library.shared_dir() or self.state_dir
+
+    @property
+    def models_dir(self) -> Path:
+        return self.shared / "models"
 
     @property
     def secure_cookies(self) -> bool:

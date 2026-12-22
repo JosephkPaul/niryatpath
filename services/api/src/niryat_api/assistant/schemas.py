@@ -7,8 +7,10 @@ from typing import Any, Literal, TypedDict
 
 from pydantic import BaseModel, Field, computed_field
 
-Topic = Literal["duty", "origin", "requirements", "market", "statement", "general"]
-Language = Literal["en", "hi"]
+from niryat_api.assistant.case import Case, NextQuestion, Step, Suggestion, Topic
+from niryat_api.language import Language
+
+__all__ = ["Language", "Topic"]
 
 
 class Fact(BaseModel):
@@ -18,6 +20,8 @@ class Fact(BaseModel):
     value: str
     label_hi: str = ""
     value_hi: str = Field(default="", description="Only if the value contains words")
+    label_ta: str = ""
+    value_ta: str = Field(default="", description="Only if the value contains words")
 
 
 _TITLES_HI = {
@@ -29,6 +33,15 @@ _TITLES_HI = {
     "best_opportunities": "सबसे अच्छे अवसर",
     "landed_cost": "खरीदार की कुल लागत",
 }
+_TITLES_TA = {
+    "duty_savings": "EU சுங்க வரி: இன்றும் ஒப்பந்தத்தின் கீழும்",
+    "origin_rule": "தோற்ற விதி",
+    "check_origin": "தோற்றச் சோதனை",
+    "eu_requirements": "இந்தப் பொருளுக்கான EU விதிகள்",
+    "market_position": "EU சந்தை",
+    "best_opportunities": "சிறந்த வாய்ப்புகள்",
+    "landed_cost": "வாங்குபவரின் மொத்தச் செலவு",
+}
 
 
 class ToolResult(BaseModel):
@@ -38,6 +51,7 @@ class ToolResult(BaseModel):
     title: str
     summary: str = Field(default="", description="The result in one sentence")
     summary_hi: str = ""
+    summary_ta: str = ""
     facts: list[Fact]
     link: str = Field(default="", description="Page of the web app with the full result")
     data: dict[str, Any] = Field(default_factory=dict)
@@ -47,13 +61,18 @@ class ToolResult(BaseModel):
     def title_hi(self) -> str:
         return _TITLES_HI.get(self.tool, self.title)
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def title_ta(self) -> str:
+        return _TITLES_TA.get(self.tool, self.title)
+
     def as_text(self) -> str:
         lines = [self.title, self.summary, *(f"- {fact.label}: {fact.value}" for fact in self.facts)]
         return "\n".join(line for line in lines if line)
 
 
 class Source(BaseModel):
-    """A passage of a curated note that an answer can cite as [number]."""
+    """A passage that an answer can cite as [number]: one of our notes, or the official text itself."""
 
     number: int
     passage_id: str
@@ -63,6 +82,11 @@ class Source(BaseModel):
     confidence: str
     url: str
     publisher: str
+    kind: Literal["note", "law"] = "note"
+    place: str = Field(
+        default="", description="Where it stands in the document, such as 'Article 3.22, page 64'"
+    )
+    file_url: str = Field(default="", description="Our copy of the document, opened at the right place")
 
 
 class StatementDetails(BaseModel):
@@ -123,6 +147,10 @@ class AnswerDetails(BaseModel):
         default_factory=list, description="Problems that the output check found and fixed"
     )
     statement_id: str = ""
+    case: Case | None = None
+    steps: list[Step] = Field(default_factory=list, description="What the assistant did, in order")
+    question: NextQuestion | None = Field(default=None, description="What it needs to know next")
+    suggestions: list[Suggestion] = Field(default_factory=list, max_length=3)
 
 
 class Answer(AnswerDetails):

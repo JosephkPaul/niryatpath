@@ -12,6 +12,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from niryat_api.database.base import Base, Created, Id, Name, utc_now
 
 Money = Numeric(18, 4)
+#: No real address can end like this (RFC 2606), so it marks visitors who have not registered yet.
+GUEST_DOMAIN = "guest.invalid"
 
 
 class User(Base):
@@ -27,6 +29,10 @@ class User(Base):
     created_at: Mapped[Created]
 
     business: Mapped[Business | None] = relationship(back_populates="owner", cascade="all, delete-orphan")
+
+    @property
+    def is_guest(self) -> bool:
+        return self.email.endswith(f"@{GUEST_DOMAIN}")
 
 
 class Business(Base):

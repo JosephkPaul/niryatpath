@@ -95,6 +95,55 @@
     }
    }
   },
+  "/api/v1/auth/guest": {
+   "post": {
+    "tags": [
+     "accounts"
+    ],
+    "summary": "Visit",
+    "description": "Lets a visitor talk to the assistant at once. Registering later keeps everything they did.",
+    "operationId": "visit_api_v1_auth_guest_post",
+    "parameters": [
+     {
+      "name": "locale",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "en",
+        "hi",
+        "ta"
+       ],
+       "type": "string",
+       "default": "en",
+       "title": "Locale"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Account"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/login": {
    "post": {
     "tags": [
@@ -1410,10 +1459,231 @@
      }
     }
    }
+  },
+  "/api/v1/assistant/abilities": {
+   "get": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Abilities",
+    "description": "What this installation can hear and read.",
+    "operationId": "abilities_api_v1_assistant_abilities_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Abilities"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/assistant/listen": {
+   "post": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Listen",
+    "description": "Writes down speech: WAV, 16 bit, mono, 16 kHz, at most 60 seconds. The recording is not kept.",
+    "operationId": "listen_api_v1_assistant_listen_post",
+    "parameters": [
+     {
+      "name": "language",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "en",
+        "hi",
+        "ta"
+       ],
+       "type": "string",
+       "description": "Of the app. It is a hint, not a limit",
+       "default": "en",
+       "title": "Language"
+      },
+      "description": "Of the app. It is a hint, not a limit"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Heard"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "audio/wav": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/assistant/read": {
+   "post": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Read",
+    "description": "Finds the facts in a PDF, a scan or a photo. The file is not kept.",
+    "operationId": "read_api_v1_assistant_read_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_read_api_v1_assistant_read_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentReading"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/library": {
+   "get": {
+    "tags": [
+     "library"
+    ],
+    "summary": "Documents",
+    "description": "Every official document behind the answers.",
+    "operationId": "documents_api_v1_library_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/LibraryDocument"
+         },
+         "type": "array",
+         "title": "Response Documents Api V1 Library Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/library/{document_id}": {
+   "get": {
+    "tags": [
+     "library"
+    ],
+    "summary": "Document",
+    "description": "Our copy of one document. Add #page=64 (PDF) or #art_38 (web page) to open it at a cited place.",
+    "operationId": "document_api_v1_library__document_id__get",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
   "schemas": {
+   "Abilities": {
+    "properties": {
+     "voice": {
+      "type": "boolean",
+      "title": "Voice",
+      "description": "Speech can be written down"
+     },
+     "photos": {
+      "type": "boolean",
+      "title": "Photos",
+      "description": "Photos and scans can be read, also handwriting"
+     },
+     "documents": {
+      "type": "boolean",
+      "title": "Documents",
+      "description": "PDF files with real text can be read"
+     },
+     "model": {
+      "type": "boolean",
+      "title": "Model",
+      "description": "A language model writes the answers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "voice",
+     "photos",
+     "documents",
+     "model"
+    ],
+    "title": "Abilities",
+    "description": "What this installation can do, so that the web app never shows a button that does not work."
+   },
    "Account": {
     "properties": {
      "id": {
@@ -1437,6 +1707,11 @@
       "type": "boolean",
       "title": "Is Staff"
      },
+     "is_guest": {
+      "type": "boolean",
+      "title": "Is Guest",
+      "description": "A visitor who has not chosen an email and a password yet"
+     },
      "business": {
       "anyOf": [
        {
@@ -1455,6 +1730,7 @@
      "name",
      "locale",
      "is_staff",
+     "is_guest",
      "business"
     ],
     "title": "Account"
@@ -1543,7 +1819,8 @@
       "type": "string",
       "enum": [
        "en",
-       "hi"
+       "hi",
+       "ta"
       ],
       "title": "Language",
       "default": "en"
@@ -1552,11 +1829,14 @@
       "items": {
        "type": "string",
        "enum": [
+        "overview",
         "duty",
         "origin",
         "requirements",
         "market",
+        "cost",
         "statement",
+        "plan",
         "general"
        ]
       },
@@ -1599,6 +1879,43 @@
       "type": "string",
       "title": "Statement Id",
       "default": ""
+     },
+     "case": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Case"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/Step"
+      },
+      "type": "array",
+      "title": "Steps",
+      "description": "What the assistant did, in order"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextQuestion"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What it needs to know next"
+     },
+     "suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/Suggestion"
+      },
+      "type": "array",
+      "maxItems": 3,
+      "title": "Suggestions"
      }
     },
     "type": "object",
@@ -1607,6 +1924,21 @@
     ],
     "title": "AnswerDetails",
     "description": "Everything that the user interface shows next to the text of an answer."
+   },
+   "Body_read_api_v1_assistant_read_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_read_api_v1_assistant_read_post"
    },
    "BusinessProfile": {
     "properties": {
@@ -1646,6 +1978,419 @@
      "name"
     ],
     "title": "BusinessProfile"
+   },
+   "Case": {
+    "properties": {
+     "product": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Product",
+      "description": "In plain English words",
+      "default": ""
+     },
+     "hs_code": {
+      "type": "string",
+      "pattern": "^(\\d{6,10})?$",
+      "title": "Hs Code",
+      "default": ""
+     },
+     "destination": {
+      "type": "string",
+      "pattern": "^([A-Z]{2})?$",
+      "title": "Destination",
+      "description": "ISO code of the EU country",
+      "default": ""
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur",
+      "description": "Value of the shipment"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/Material"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Materials"
+     },
+     "all_indian": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "All Indian",
+      "description": "False if any material comes from abroad"
+     },
+     "foreign_share_pct": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Foreign Share Pct",
+      "description": "All foreign materials together, as a share of the ex-works price. After a tap it is the highest share that the answer allows, so that a check with it stays on the safe side."
+     },
+     "operations": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operations",
+      "description": "Production steps done in India (codes of data/reference/operations.json). An empty list means: none"
+     },
+     "wholly_obtained": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wholly Obtained",
+      "description": "Grown, caught, farmed or mined in India"
+     },
+     "rule_id": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Rule Id",
+      "description": "If the product has several origin rules",
+      "default": ""
+     },
+     "business_name": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Business Name",
+      "default": ""
+     },
+     "business_address": {
+      "type": "string",
+      "maxLength": 400,
+      "title": "Business Address",
+      "default": ""
+     },
+     "iec": {
+      "type": "string",
+      "pattern": "^([A-Z0-9]{10})?$",
+      "title": "Iec",
+      "default": ""
+     },
+     "importer_name": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Importer Name",
+      "default": ""
+     },
+     "importer_address": {
+      "type": "string",
+      "maxLength": 400,
+      "title": "Importer Address",
+      "default": ""
+     },
+     "invoice_number": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Invoice Number",
+      "default": ""
+     },
+     "invoice_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invoice Date"
+     },
+     "place": {
+      "type": "string",
+      "maxLength": 100,
+      "title": "Place",
+      "default": ""
+     },
+     "unsure": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unsure",
+      "description": "Questions that the user could not answer. They are not asked again."
+     },
+     "product_name": {
+      "$ref": "#/components/schemas/Text",
+      "default": {
+       "en": "",
+       "hi": "",
+       "ta": ""
+      }
+     },
+     "known_from": {
+      "additionalProperties": {
+       "type": "string",
+       "enum": [
+        "said",
+        "tapped",
+        "shown",
+        "found",
+        "assumed"
+       ]
+      },
+      "type": "object",
+      "title": "Known From",
+      "description": "For each filled field: said, tapped, shown in a document, found by us, or assumed"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "",
+       "QUALIFIES",
+       "NEEDS_REVIEW",
+       "DOES_NOT_QUALIFY"
+      ],
+      "title": "Verdict",
+      "description": "Result of the last origin check with these facts",
+      "default": ""
+     },
+     "criterion": {
+      "type": "string",
+      "enum": [
+       "",
+       "WO",
+       "PSR"
+      ],
+      "title": "Criterion",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "title": "Case",
+    "description": "All facts so far, with a note where each one comes from."
+   },
+   "CaseFacts": {
+    "properties": {
+     "product": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Product",
+      "description": "In plain English words",
+      "default": ""
+     },
+     "hs_code": {
+      "type": "string",
+      "pattern": "^(\\d{6,10})?$",
+      "title": "Hs Code",
+      "default": ""
+     },
+     "destination": {
+      "type": "string",
+      "pattern": "^([A-Z]{2})?$",
+      "title": "Destination",
+      "description": "ISO code of the EU country",
+      "default": ""
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur",
+      "description": "Value of the shipment"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/Material"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Materials"
+     },
+     "all_indian": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "All Indian",
+      "description": "False if any material comes from abroad"
+     },
+     "foreign_share_pct": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Foreign Share Pct",
+      "description": "All foreign materials together, as a share of the ex-works price. After a tap it is the highest share that the answer allows, so that a check with it stays on the safe side."
+     },
+     "operations": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operations",
+      "description": "Production steps done in India (codes of data/reference/operations.json). An empty list means: none"
+     },
+     "wholly_obtained": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wholly Obtained",
+      "description": "Grown, caught, farmed or mined in India"
+     },
+     "rule_id": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Rule Id",
+      "description": "If the product has several origin rules",
+      "default": ""
+     },
+     "business_name": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Business Name",
+      "default": ""
+     },
+     "business_address": {
+      "type": "string",
+      "maxLength": 400,
+      "title": "Business Address",
+      "default": ""
+     },
+     "iec": {
+      "type": "string",
+      "pattern": "^([A-Z0-9]{10})?$",
+      "title": "Iec",
+      "default": ""
+     },
+     "importer_name": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Importer Name",
+      "default": ""
+     },
+     "importer_address": {
+      "type": "string",
+      "maxLength": 400,
+      "title": "Importer Address",
+      "default": ""
+     },
+     "invoice_number": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Invoice Number",
+      "default": ""
+     },
+     "invoice_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invoice Date"
+     },
+     "place": {
+      "type": "string",
+      "maxLength": 100,
+      "title": "Place",
+      "default": ""
+     },
+     "unsure": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unsure",
+      "description": "Questions that the user could not answer. They are not asked again."
+     }
+    },
+    "type": "object",
+    "title": "CaseFacts",
+    "description": "What one message, one tap or one document adds. An empty field means: nothing said about it."
    },
    "Check": {
     "properties": {
@@ -1725,6 +2470,37 @@
      "result"
     ],
     "title": "CheckedProduct"
+   },
+   "Choice": {
+    "properties": {
+     "label": {
+      "$ref": "#/components/schemas/Text"
+     },
+     "facts": {
+      "$ref": "#/components/schemas/CaseFacts",
+      "default": {
+       "product": "",
+       "hs_code": "",
+       "destination": "",
+       "materials": [],
+       "rule_id": "",
+       "business_name": "",
+       "business_address": "",
+       "iec": "",
+       "importer_name": "",
+       "importer_address": "",
+       "invoice_number": "",
+       "place": "",
+       "unsure": []
+      }
+     }
+    },
+    "type": "object",
+    "required": [
+     "label"
+    ],
+    "title": "Choice",
+    "description": "An answer that the user can give with one tap."
    },
    "ConversationInfo": {
     "properties": {
@@ -1829,6 +2605,58 @@
      "approved"
     ],
     "title": "Decision"
+   },
+   "DocumentReading": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "invoice",
+       "packing_list",
+       "order",
+       "certificate",
+       "bill_of_materials",
+       "product_photo",
+       "note",
+       "other"
+      ],
+      "title": "Kind"
+     },
+     "title": {
+      "$ref": "#/components/schemas/Text",
+      "description": "One line for the user, for example 'Invoice INV-7 for Müller GmbH'"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "The text in the document, for the user to compare",
+      "default": ""
+     },
+     "is_handwritten": {
+      "type": "boolean",
+      "title": "Is Handwritten",
+      "default": false
+     },
+     "facts": {
+      "$ref": "#/components/schemas/CaseFacts"
+     },
+     "to_confirm": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "To Confirm",
+      "description": "Names of the facts that a person should check, because they were hard to read"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "title",
+     "facts"
+    ],
+    "title": "DocumentReading",
+    "description": "The facts in a document or a photo. Nothing of the file itself is kept."
    },
    "DutySummary": {
     "properties": {
@@ -1973,6 +2801,17 @@
       "title": "Value Hi",
       "description": "Only if the value contains words",
       "default": ""
+     },
+     "label_ta": {
+      "type": "string",
+      "title": "Label Ta",
+      "default": ""
+     },
+     "value_ta": {
+      "type": "string",
+      "title": "Value Ta",
+      "description": "Only if the value contains words",
+      "default": ""
      }
     },
     "type": "object",
@@ -2053,6 +2892,29 @@
     },
     "type": "object",
     "title": "HTTPValidationError"
+   },
+   "Heard": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi",
+       "ta"
+      ],
+      "title": "Language"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "language"
+    ],
+    "title": "Heard"
    },
    "LandedCostRequest": {
     "properties": {
@@ -2231,6 +3093,51 @@
     ],
     "title": "LandedCostResponse"
    },
+   "LibraryDocument": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "publisher": {
+      "type": "string",
+      "title": "Publisher"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "description": "The official page"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "licence": {
+      "type": "string",
+      "title": "Licence"
+     },
+     "is_available": {
+      "type": "boolean",
+      "title": "Is Available",
+      "description": "We have a copy that GET /library/{document_id} returns"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "publisher",
+     "url",
+     "version",
+     "licence",
+     "is_available"
+    ],
+    "title": "LibraryDocument"
+   },
    "LineInfo": {
     "properties": {
      "code": {
@@ -2319,6 +3226,60 @@
      "password"
     ],
     "title": "LoginRequest"
+   },
+   "Material": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Name",
+      "description": "In plain English words, for example 'cotton yarn'"
+     },
+     "hs_code": {
+      "type": "string",
+      "pattern": "^(\\d{4,10})?$",
+      "title": "Hs Code",
+      "default": ""
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "india",
+       "eu",
+       "other",
+       "unknown"
+      ],
+      "title": "Origin",
+      "default": "unknown"
+     },
+     "country": {
+      "type": "string",
+      "pattern": "^([A-Z]{2})?$",
+      "title": "Country",
+      "description": "ISO code, if the user named one",
+      "default": ""
+     },
+     "share_pct": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Pct",
+      "description": "Its share of the ex-works price of the product"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "Material",
+    "description": "Something the product is made from."
    },
    "MaterialInput-Input": {
     "properties": {
@@ -2491,6 +3452,17 @@
        }
       ]
      },
+     "spoken": {
+      "type": "boolean",
+      "title": "Spoken",
+      "default": false
+     },
+     "document": {
+      "type": "string",
+      "title": "Document",
+      "description": "Name of the file that the user showed",
+      "default": ""
+     },
      "rating": {
       "anyOf": [
        {
@@ -2518,6 +3490,40 @@
      "created_at"
     ],
     "title": "MessageInfo"
+   },
+   "NextQuestion": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "$ref": "#/components/schemas/Text"
+     },
+     "why": {
+      "$ref": "#/components/schemas/Text",
+      "default": {
+       "en": "",
+       "hi": "",
+       "ta": ""
+      }
+     },
+     "choices": {
+      "items": {
+       "$ref": "#/components/schemas/Choice"
+      },
+      "type": "array",
+      "maxItems": 4,
+      "title": "Choices"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "text"
+    ],
+    "title": "NextQuestion",
+    "description": "The one fact that would change the answer most. People can also answer in their own words or with a document."
    },
    "NextStep": {
     "properties": {
@@ -3404,8 +4410,66 @@
      "question": {
       "type": "string",
       "maxLength": 2000,
-      "minLength": 2,
-      "title": "Question"
+      "title": "Question",
+      "default": ""
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi",
+       "ta"
+      ],
+      "title": "Language",
+      "description": "Of the app. The script of the question wins over it",
+      "default": "en"
+     },
+     "facts": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CaseFacts"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "From a tap on an answer, or from a document that the user confirmed"
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "overview",
+         "duty",
+         "origin",
+         "requirements",
+         "market",
+         "cost",
+         "statement",
+         "plan",
+         "general"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic",
+      "description": "From a tap on a suggestion"
+     },
+     "spoken": {
+      "type": "boolean",
+      "title": "Spoken",
+      "description": "The question was dictated",
+      "default": false
+     },
+     "document": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Document",
+      "description": "Name of the file that the facts come from",
+      "default": ""
      },
      "conversation_id": {
       "anyOf": [
@@ -3428,10 +4492,8 @@
      }
     },
     "type": "object",
-    "required": [
-     "question"
-    ],
-    "title": "Question"
+    "title": "Question",
+    "description": "What the user said, tapped or showed. Words and facts can come together or alone."
    },
    "QuotaOption": {
     "properties": {
@@ -3526,7 +4588,8 @@
       "type": "string",
       "enum": [
        "en",
-       "hi"
+       "hi",
+       "ta"
       ],
       "title": "Locale",
       "default": "en"
@@ -4033,6 +5096,27 @@
      "publisher": {
       "type": "string",
       "title": "Publisher"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "note",
+       "law"
+      ],
+      "title": "Kind",
+      "default": "note"
+     },
+     "place": {
+      "type": "string",
+      "title": "Place",
+      "description": "Where it stands in the document, such as 'Article 3.22, page 64'",
+      "default": ""
+     },
+     "file_url": {
+      "type": "string",
+      "title": "File Url",
+      "description": "Our copy of the document, opened at the right place",
+      "default": ""
      }
     },
     "type": "object",
@@ -4047,7 +5131,7 @@
      "publisher"
     ],
     "title": "Source",
-    "description": "A passage of a curated note that an answer can cite as [number]."
+    "description": "A passage that an answer can cite as [number]: one of our notes, or the official text itself."
    },
    "StagingInfo": {
     "properties": {
@@ -4297,6 +5381,74 @@
     "title": "StatementRequest",
     "description": "What the exporter has to provide. The rest comes from the business profile."
    },
+   "Step": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "active",
+       "done",
+       "failed"
+      ],
+      "title": "State"
+     },
+     "text": {
+      "$ref": "#/components/schemas/Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "state",
+     "text"
+    ],
+    "title": "Step",
+    "description": "One visible piece of work, for example \"Found your product: cotton T-shirts (HS 6109 10)\"."
+   },
+   "Suggestion": {
+    "properties": {
+     "label": {
+      "$ref": "#/components/schemas/Text"
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "overview",
+         "duty",
+         "origin",
+         "requirements",
+         "market",
+         "cost",
+         "statement",
+         "plan",
+         "general"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic"
+     },
+     "link": {
+      "type": "string",
+      "title": "Link",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "label"
+    ],
+    "title": "Suggestion",
+    "description": "Something the assistant offers to do next: a new message about ``topic``, or a page of the app."
+   },
    "Text": {
     "properties": {
      "en": {
@@ -4305,16 +5457,21 @@
      },
      "hi": {
       "type": "string",
-      "title": "Hi"
+      "title": "Hi",
+      "default": ""
+     },
+     "ta": {
+      "type": "string",
+      "title": "Ta",
+      "default": ""
      }
     },
     "type": "object",
     "required": [
-     "en",
-     "hi"
+     "en"
     ],
     "title": "Text",
-    "description": "The same sentence in both languages of the app."
+    "description": "The same sentence in every language of the app. A missing translation falls back to English."
    },
    "ToolResult": {
     "properties": {
@@ -4335,6 +5492,11 @@
      "summary_hi": {
       "type": "string",
       "title": "Summary Hi",
+      "default": ""
+     },
+     "summary_ta": {
+      "type": "string",
+      "title": "Summary Ta",
       "default": ""
      },
      "facts": {
@@ -4359,6 +5521,11 @@
       "type": "string",
       "title": "Title Hi",
       "readOnly": true
+     },
+     "title_ta": {
+      "type": "string",
+      "title": "Title Ta",
+      "readOnly": true
      }
     },
     "type": "object",
@@ -4366,7 +5533,8 @@
      "tool",
      "title",
      "facts",
-     "title_hi"
+     "title_hi",
+     "title_ta"
     ],
     "title": "ToolResult",
     "description": "What a tool returns: short facts for the model and the reader, complete data for programs."

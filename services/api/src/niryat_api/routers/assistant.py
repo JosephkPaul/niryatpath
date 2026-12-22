@@ -9,12 +9,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
+from niryat_api.assistant.case import CaseFacts, Topic
 from niryat_api.assistant.guard import MAX_QUESTION
 from niryat_api.assistant.schemas import AnswerDetails
 from niryat_api.assistant.service import Assistant, Run
 from niryat_api.deps import SessionDep, UserDep
+from niryat_api.language import Language
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -28,9 +30,28 @@ AssistantDep = Annotated[Assistant, Depends(get_assistant)]
 
 
 class Question(BaseModel):
-    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=MAX_QUESTION)]
+    """What the user said, tapped or showed. Words and facts can come together or alone."""
+
+    question: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_QUESTION)] = ""
+    language: Language = Field(
+        default="en", description="Of the app. The script of the question wins over it"
+    )
+    facts: CaseFacts | None = Field(
+        default=None, description="From a tap on an answer, or from a document that the user confirmed"
+    )
+    topic: Topic | None = Field(default=None, description="From a tap on a suggestion")
+    spoken: bool = Field(default=False, description="The question was dictated")
+    document: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = Field(
+        default="", description="Name of the file that the facts come from"
+    )
     conversation_id: uuid.UUID | None = None
     product_code: str = Field(default="", pattern=r"^(\d{6,10})?$", description="Product page the user is on")
+
+    @model_validator(mode="after")
+    def _says_something(self) -> Question:
+        if len(self.question) < 2 and self.facts is None and self.topic is None:
+            raise ValueError("Say, tap or show something.")
+        return self
 
 
 class Decision(BaseModel):
@@ -58,6 +79,8 @@ class MessageInfo(BaseModel):
     text: str
     #: The database stores {} for messages of the user.
     details: Annotated[AnswerDetails | None, BeforeValidator(lambda details: details or None)]
+    spoken: bool = False
+    document: str = Field(default="", description="Name of the file that the user showed")
     rating: int | None
     created_at: datetime
 
