@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
@@ -29,8 +30,10 @@ from niryat_api.assistant.planner import ModelPlanner, Planner, RulePlanner
 from niryat_api.assistant.schemas import Answer, Language, Turn
 from niryat_api.assistant.toolbox import Toolbox
 from niryat_api.assistant.writer import ModelWriter, TemplateWriter, Writer
+from niryat_api.cloud import metrics
 from niryat_api.database.models import AnswerCache, ChatMessage, Conversation, DataRelease, UsageEvent, User
 from niryat_api.errors import LimitReached, NotFound, Unprocessable
+from niryat_api.llm.budget import is_spent
 from niryat_api.llm.provider import create_chat_model, model_name
 from niryat_api.llm.usage import from_callback
 from niryat_api.observability import ANSWERS, LLM_TOKENS
@@ -61,6 +64,8 @@ class Run:
     conversation_id: uuid.UUID
     input: Input
     cache_key: str = ""
+    #: The budget of today is spent, so no model may be used.
+    is_saving: bool = False
 
 
 class Assistant:
@@ -69,6 +74,7 @@ class Assistant:
         self._checkpointer = checkpointer
         self._graph = build_graph(checkpointer)
         self.planner, self.writer = self.brains(services.settings)
+        self.free_brains: tuple[Planner, Writer] = RulePlanner(), TemplateWriter()
         self.toolbox = Toolbox(services)
 
     @staticmethod
@@ -107,6 +113,7 @@ class Assistant:
             session.add(ChatMessage(conversation_id=conversation.id, role="user", text=clean))
             session.add(self._usage(user.id, "question", "-"))
             cache_key = "" if history or page_product else await self._cache_key(session, clean)
+            is_saving = await is_spent(self._services.settings, session)
         return Run(
             user_id=user.id,
             conversation_id=conversation.id,
@@ -117,15 +124,17 @@ class Assistant:
                 "page_product": page_product,
             },
             cache_key=cache_key,
+            is_saving=is_saving,
         )
 
     async def prepare_decision(self, user: User, conversation_id: uuid.UUID, *, approved: bool) -> Run:
         async with self._services.database.session() as session:
             await self._own(session, user.id, conversation_id)
+            is_saving = await is_spent(self._services.settings, session)
         state = await self._graph.aget_state(self._config(conversation_id))
         if not state.interrupts:
             raise Unprocessable("There is nothing to approve in this conversation.")
-        return Run(user.id, conversation_id, Command(resume={"approved": approved}))
+        return Run(user.id, conversation_id, Command(resume={"approved": approved}), is_saving=is_saving)
 
     # --- the stream --------------------------------------------------------------------------------------------
 
@@ -136,13 +145,15 @@ class Assistant:
         usage = UsageMetadataCallbackHandler()
         config = self._config(run.conversation_id)
         config["callbacks"] = [usage]
+        planner, writer = self.free_brains if run.is_saving else (self.planner, self.writer)
         context = Context(
             services=self._services,
             toolbox=self.toolbox,
-            planner=self.planner,
-            writer=self.writer,
+            planner=planner,
+            writer=writer,
             user_id=str(run.user_id),
         )
+        started = time.perf_counter()
         try:
             # "exit" writes one checkpoint per question instead of one per step, which matters for a paid database.
             async for mode, chunk in self._graph.astream(
@@ -160,9 +171,20 @@ class Assistant:
             answer = Answer.model_validate(state.values["answer"])
         except Exception:  # the stream has already started, so the error has to travel inside it
             log.exception("assistant_failed", conversation=str(run.conversation_id))
+            self._report(FailedAnswers=1)
             yield Event(event="error", data={"detail": "Something went wrong. Please ask again."})
             return
-        yield Event(event="answer", data=await self._store(run, answer, from_callback(usage.usage_metadata)))
+        used = from_callback(usage.usage_metadata)
+        yield Event(event="answer", data=await self._store(run, answer, used))
+        self._report(
+            Answers=1,
+            AnswerSeconds=round(time.perf_counter() - started, 3),
+            ModelCostUsd=float(sum(call.cost_usd for call in used)),
+        )
+
+    def _report(self, **values: float) -> None:
+        if self._services.settings.environment == "cloud":
+            metrics.emit("cloud", **values)
 
     # --- storage -----------------------------------------------------------------------------------------------
 
@@ -217,7 +239,8 @@ class Assistant:
                 LLM_TOKENS.labels(used.model, "output").inc(used.output_tokens)
             # Tools only read public data, so the first answer of a conversation is the same for everybody.
             is_shareable = answer.outcome in ("answered", "clarify") and "statement" not in answer.topics
-            if run.cache_key and is_shareable and not await session.get(AnswerCache, run.cache_key):
+            may_share = run.cache_key and is_shareable and not run.is_saving
+            if may_share and not await session.get(AnswerCache, run.cache_key):
                 session.add(AnswerCache(key=run.cache_key, answer=answer.model_dump(mode="json")))
         ANSWERS.labels("+".join(answer.topics) or "none", answer.outcome).inc()
         return {

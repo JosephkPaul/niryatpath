@@ -11,6 +11,16 @@ COPY services/rules-engine/src src
 RUN --mount=type=cache,target=/root/.m2 sh ./mvnw -B -ntp -q -DskipTests package \
     && java -Djarmode=tools -jar target/rules-engine.jar extract --destination /app
 
+# The version for AWS Lambda, inside Amazon's image with the emulator. The release uploads the zip file itself.
+FROM build AS lambda-build
+RUN --mount=type=cache,target=/root/.m2 sh ./mvnw -B -ntp -q -DskipTests -Plambda package
+WORKDIR /function
+RUN jar --extract --file /repo/services/rules-engine/target/rules-engine-lambda.zip
+
+FROM public.ecr.aws/lambda/java:21 AS lambda
+COPY --from=lambda-build /function /var/task
+CMD ["dev.niryatpath.rules.lambda.LambdaHandler::handleRequest"]
+
 FROM eclipse-temurin:17-jre
 RUN useradd --system --uid 10001 app
 WORKDIR /app

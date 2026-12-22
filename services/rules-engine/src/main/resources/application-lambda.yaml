@@ -1,0 +1,12 @@
+# Active only inside AWS Lambda (see LambdaHandler): no documentation pages, and CloudWatch adds the time to every line.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    com.amazonaws.serverless.proxy: warn
+  pattern:
+    console: "%-5level %logger{20} %msg%n"

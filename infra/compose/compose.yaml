@@ -15,6 +15,7 @@ x-api: &api
     NIRYAT_RULES_ENGINE_URL: http://engine:8081
     NIRYAT_JWT_SECRET: ${JWT_SECRET:?run scripts/stack.ps1}
     NIRYAT_ALLOWED_HOSTS: localhost:8080,127.0.0.1:8080
+    NIRYAT_CLIENT_IP_HEADER: x-forwarded-for  # Caddy sets it, and drops what a visitor sends
     NIRYAT_MIGRATE_ON_START: "false"
     NIRYAT_RUN_WORKER: "false"
     NIRYAT_WATCH_DAILY: "true"

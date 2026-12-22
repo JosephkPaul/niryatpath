@@ -20,7 +20,15 @@ async def open_checkpointer(settings: Settings) -> AsyncIterator[BaseCheckpointS
 
         address = settings.sqlalchemy_url.replace("postgresql+psycopg://", "postgresql://", 1)
         options = {"autocommit": True, "prepare_threshold": None, "row_factory": dict_row}
-        async with AsyncConnectionPool(address, min_size=0, max_size=4, kwargs=options, open=False) as pool:
+        pool: AsyncConnectionPool[Any] = AsyncConnectionPool(
+            address,
+            min_size=0,
+            max_size=4,
+            kwargs=options,
+            check=AsyncConnectionPool.check_connection,  # the server may have closed it while we were asleep
+            open=False,
+        )
+        async with pool:
             saver = AsyncPostgresSaver(pool)  # type: ignore[arg-type]
             if settings.migrate_on_start:
                 await saver.setup()

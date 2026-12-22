@@ -15,14 +15,14 @@ import typer
 
 from niryat_api.observability import configure_logging
 from niryat_api.services import Services
-from niryat_api.settings import get_settings
+from niryat_api.settings import Settings, get_settings
 
 app = typer.Typer(no_args_is_help=True, help="NiryatPath: AI trade copilot for Indian exporters.")
 
 
 @asynccontextmanager
-async def _services() -> AsyncIterator[Services]:
-    services = await Services.start(get_settings())
+async def _services(settings: Settings | None = None) -> AsyncIterator[Services]:
+    services = await Services.start(settings or get_settings())
     try:
         yield services
     finally:
@@ -52,13 +52,25 @@ def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
 
 
 @app.command()
+def tasks(host: str = "127.0.0.1", port: int = 8000) -> None:
+    """Answer the events of AWS Lambda: jobs from the queue and the daily run."""
+    import uvicorn
+
+    uvicorn.run("niryat_api.cloud.events:create_app", factory=True, host=host, port=port, log_config=None)
+
+
+@app.command()
 def prepare() -> None:
     """Create the database, load the data and build the search index. ``serve`` does the same on its first start."""
 
     from niryat_api.assistant.checkpoints import open_checkpointer
 
+    settings = get_settings()
+    if settings.migration_database_url:
+        settings = settings.model_copy(update={"database_url": settings.migration_database_url})
+
     async def run() -> None:
-        async with _services() as services, open_checkpointer(services.settings):
+        async with _services(settings), open_checkpointer(settings):
             typer.echo("Database, data and search index are ready.")
 
     _wait(run())
@@ -79,16 +91,13 @@ def download_models() -> None:
 @app.command()
 def worker() -> None:
     """Run background jobs until you stop it."""
-    from niryat_api.jobs import work_forever
-    from niryat_api.watch import watch_forever
+    from niryat_api.background import run_background
 
     configure_logging(as_json=get_settings().log_json)
 
     async def run() -> None:
-        async with _services() as services, asyncio.TaskGroup() as tasks:
-            tasks.create_task(work_forever(services))
-            if services.settings.watch_daily:
-                tasks.create_task(watch_forever(services.database))
+        async with _services() as services:
+            await run_background(services)
 
     _wait(run())
 

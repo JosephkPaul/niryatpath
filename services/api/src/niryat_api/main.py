@@ -14,8 +14,9 @@ from fastapi.responses import FileResponse
 
 from niryat_api.assistant.checkpoints import open_checkpointer
 from niryat_api.assistant.service import Assistant
+from niryat_api.background import run_background
+from niryat_api.cloud import snapstart
 from niryat_api.errors import NotFound, install_error_handlers
-from niryat_api.jobs import work_forever
 from niryat_api.mcp_server import McpEndpoint, create_mcp
 from niryat_api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
 from niryat_api.observability import configure_logging
@@ -55,7 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await asyncio.to_thread(enable_tracing, config)
         mcp = create_mcp(services)
         mcp_endpoint.app = mcp.streamable_http_app()
-        worker = asyncio.create_task(work_forever(services)) if config.run_worker else None
+        worker = asyncio.create_task(run_background(services)) if config.run_worker else None
         async with open_checkpointer(config) as checkpointer, mcp.session_manager.run():
             app.state.assistant = Assistant(services, checkpointer)
             log.info(
@@ -84,6 +85,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     for router in (accounts.router, trade.router, portfolio.router, plans.router, assistant.router):
         app.include_router(router, prefix="/api/v1")
+    if config.environment == "cloud":
+        app.include_router(
+            snapstart.router
+        )  # the public address only passes /api on, so nobody else reaches it
     app.mount("/mcp", mcp_endpoint)
     if config.web_dist and (config.web_dist / "index.html").exists():
         _serve_web(app, config.web_dist)

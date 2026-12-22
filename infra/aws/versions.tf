@@ -1,0 +1,26 @@
+terraform {
+  required_version = ">= 1.10"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.75"
+    }
+  }
+  # The bucket comes from the bootstrap: tofu init -backend-config=backend.hcl
+  backend "s3" {
+    key          = "niryatpath/cloud.tfstate"
+    use_lockfile = true
+    encrypt      = true
+  }
+}
+
+provider "aws" {
+  region = var.region
+  default_tags {
+    tags = {
+      project     = "niryatpath"
+      environment = var.environment
+      managed-by  = "opentofu"
+    }
+  }
+}
