@@ -18,13 +18,25 @@ class Price:
     output: Decimal
 
 
-#: List prices of the Claude API in December 2026. Matched by the end of the name, so that a Bedrock ID such as
-#: ``global.anthropic.claude-haiku-5-5`` finds its price too. Bedrock prices differ a little by region.
+#: List prices of the Claude API in December 2026. "Global" models on Bedrock cost the same, regional ones 10 % more.
 PRICES = {
+    "claude-opus-5-6": Price(Decimal(4), Decimal(20)),
     "claude-opus-5-5": Price(Decimal(4), Decimal(20)),
-    "claude-sonnet-5-5": Price(Decimal(2), Decimal(10)),
+    "claude-opus-5": Price(Decimal(5), Decimal(25)),
+    "claude-sonnet-5": Price(Decimal(2), Decimal(10)),  # also 5.5 and 5.6
     "claude-haiku-5-5": Price(Decimal("0.10"), Decimal("0.50")),
+    "claude-haiku-4-5": Price(Decimal(1), Decimal(5)),
 }
+#: The daily budget must stop every Claude model. So one that is missing above counts as the most expensive of all.
+UNKNOWN_CLAUDE = Price(Decimal(10), Decimal(50))
+
+
+def price_of(model: str) -> Price | None:
+    """None for local models. Clouds put words before the name and dates behind it, so the longest known part counts."""
+    if "claude" not in model:
+        return None
+    known = [name for name in PRICES if name in model]
+    return PRICES[max(known, key=len)] if known else UNKNOWN_CLAUDE
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,8 +47,7 @@ class Usage:
 
     @property
     def cost_usd(self) -> Decimal:
-        """Zero for local models."""
-        price = next((p for name, p in PRICES.items() if self.model.endswith(name)), None)
+        price = price_of(self.model)
         if price is None:
             return Decimal(0)
         return (self.input_tokens * price.input + self.output_tokens * price.output) / MILLION

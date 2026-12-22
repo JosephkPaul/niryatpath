@@ -23,7 +23,7 @@ from niryat_api.assistant.schemas import Plan, Reading
 from niryat_api.assistant.toolbox import Toolbox
 from niryat_api.assistant.writer import ModelWriter
 from niryat_api.database.models import Job
-from niryat_api.llm.usage import Usage
+from niryat_api.llm.usage import PRICES, UNKNOWN_CLAUDE, Usage
 from niryat_api.plans.schemas import ExportPlan, PlanRequest, PlanStep
 from niryat_api.services import Services
 from pydantic import Field
@@ -284,4 +284,13 @@ async def test_the_crew_returns_a_checked_plan(services: Services) -> None:
 def test_cost_is_calculated_from_tokens() -> None:
     assert Usage("global.anthropic.claude-haiku-5-5", 1_000_000, 200_000).cost_usd == Decimal("0.20")
     assert Usage("claude-opus-5-5", 10_000, 1_000).cost_usd == Decimal("0.06")
+    assert Usage("global.anthropic.claude-haiku-4-5-20251001-v1:0", 1_000_000, 0).cost_usd == 1
+    assert Usage("databricks-claude-sonnet-5-5", 1_000_000, 0).cost_usd == 2
     assert Usage("qwen2.5:7b", 10_000, 1_000).cost_usd == 0
+
+
+def test_a_new_claude_model_does_not_look_free() -> None:
+    """Otherwise the daily budget would never stop it."""
+    assert Usage("global.anthropic.claude-haiku-9", 1_000_000, 0).cost_usd == UNKNOWN_CLAUDE.input
+    assert all(price.input <= UNKNOWN_CLAUDE.input for price in PRICES.values())
+    assert all(price.output <= UNKNOWN_CLAUDE.output for price in PRICES.values())

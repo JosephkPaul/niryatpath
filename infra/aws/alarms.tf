@@ -30,7 +30,7 @@ locals {
       dimensions = { QueueName = aws_sqs_queue.dead.name }
     }
     failed-answers = {
-      text       = "The assistant breaks off its answers.", namespace = "NiryatPath", metric = "FailedAnswers", above = 3, minutes = 15
+      text       = "The assistant breaks off, or templates answer because the model fails.", namespace = "NiryatPath", metric = "FailedAnswers", above = 3, minutes = 15
       dimensions = { Environment = "cloud" }
     }
     model-cost = {

@@ -7,6 +7,7 @@ import hmac
 import json
 import re
 import uuid
+from collections.abc import Callable
 from datetime import timedelta
 from functools import partial
 from types import SimpleNamespace
@@ -26,6 +27,7 @@ from niryat_api.llm.provider import create_chat_model
 from niryat_api.search.databricks import DatabricksSource
 from niryat_api.services import Services
 from niryat_api.settings import Settings
+from pydantic import SecretStr
 from sqlalchemy import delete, func, select, update
 from test_assistant import ask
 
@@ -315,8 +317,50 @@ async def test_a_spent_budget_switches_the_models_off(
         await session.delete(await session.get_one(UsageEvent, spent.id))
 
 
+@pytest.fixture
+def last_report(
+    asha: httpx.AsyncClient,  # signs in first, because a cookie of the cloud needs https
+    services: Services,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> Callable[[], dict[str, float]]:
+    """Pretends to be in the cloud, and reads the last numbers that CloudWatch would get."""
+    monkeypatch.setattr(services.settings, "jwt_secret", SecretStr(services.settings.signing_key()))
+    monkeypatch.setattr(services.settings, "environment", "cloud")
+
+    def read() -> dict[str, float]:
+        line = [line for line in capsys.readouterr().out.splitlines() if '"_aws"' in line][-1]
+        return {name: value for name, value in json.loads(line).items() if isinstance(value, int | float)}
+
+    return read
+
+
+async def test_the_owner_hears_that_the_model_is_out_of_reach(
+    asha: httpx.AsyncClient,
+    app: FastAPI,
+    monkeypatch: pytest.MonkeyPatch,
+    last_report: Callable[[], dict[str, float]],
+) -> None:
+    """Users still get a correct answer from a template. So without an alarm nobody would ever notice."""
+
+    class OutOfReach:
+        async def write(self, _: Any) -> Any:
+            raise ConnectionError("no such address")
+            yield
+
+    question = "How much duty on cotton t-shirts, alarm test {}?"
+    assert (await ask(asha, question.format(1)))["outcome"] == "answered"
+    assert last_report()["FailedAnswers"] == 0
+    monkeypatch.setattr(app.state.assistant, "writer", OutOfReach())
+    assert (await ask(asha, question.format(2)))["outcome"] == "fallback"
+    assert last_report()["FailedAnswers"] == 1
+
+
 async def test_a_crew_is_paid_even_when_it_fails(
-    asha: httpx.AsyncClient, services: Services, monkeypatch: pytest.MonkeyPatch
+    asha: httpx.AsyncClient,
+    services: Services,
+    monkeypatch: pytest.MonkeyPatch,
+    last_report: Callable[[], dict[str, float]],
 ) -> None:
     from niryat_api.plans import crew
 
@@ -336,6 +380,7 @@ async def test_a_crew_is_paid_even_when_it_fails(
     async with services.database.session() as session:
         cost = await session.scalar(select(UsageEvent.cost_usd).where(UsageEvent.user_id == user))
     assert float(cost or 0) == pytest.approx(0.10)
+    assert last_report() == {"ModelCostUsd": pytest.approx(0.10)}, "the alarm for costs counts plans too"
 
 
 # --- SnapStart, metrics and AI Search -----------------------------------------------------------------------------------

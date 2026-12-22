@@ -33,7 +33,10 @@ with this model yet. After the first week, the cost report in the back office sh
 - **The database outgrows the free plan.** Then [Neon](https://neon.com/pricing) takes 0.106 $ for one hour of a full unit and
   0.35 $ per GB and month. The 55 hours above would cost about 6 $.
 - **`SNAP_START=true`** keeps a picture of the memory of the API, for about 7 $ per month.
-- **`LLM_MODEL=anthropic.claude-haiku-4-5`** costs ten times as much per token.
+- **`LLM_MODEL=in.anthropic.claude-haiku-5-5`** keeps questions in India, and costs
+  [10 % more](https://platform.claude.com/docs/en/build-with-claude/claude-on-amazon-bedrock-legacy) per token.
+- **A larger model.** Claude Sonnet 5.5 costs 20 times as much per token. The budget below still holds, because the program
+  knows the prices. A Claude model that is missing in its list counts as the most expensive one.
 
 ## The brakes
 

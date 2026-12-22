@@ -9,6 +9,7 @@ from typing import Any
 import structlog
 
 from niryat_api.assistant.toolbox import Toolbox
+from niryat_api.cloud import metrics
 from niryat_api.database.models import UsageEvent
 from niryat_api.errors import NotFound
 from niryat_api.llm.budget import is_spent
@@ -41,6 +42,8 @@ async def _record(services: Services, user_id: uuid.UUID, used: Usage) -> None:
                 cost_usd=float(used.cost_usd),
             )
         )
+    if services.settings.environment == "cloud":
+        metrics.emit("cloud", ModelCostUsd=float(used.cost_usd))
 
 
 async def create_plan(services: Services, user_id: uuid.UUID, payload: dict[str, Any]) -> dict[str, Any]:

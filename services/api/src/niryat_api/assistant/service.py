@@ -178,6 +178,8 @@ class Assistant:
         yield Event(event="answer", data=await self._store(run, answer, used))
         self._report(
             Answers=1,
+            # "fallback": the model was out of reach, or its text did not pass the checks. So a template answered.
+            FailedAnswers=int(answer.outcome == "fallback"),
             AnswerSeconds=round(time.perf_counter() - started, 3),
             ModelCostUsd=float(sum(call.cost_usd for call in used)),
         )
