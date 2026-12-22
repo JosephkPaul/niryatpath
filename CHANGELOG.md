@@ -51,6 +51,14 @@ follow [Semantic Versioning](https://semver.org/).
 - A fresh checkout can deploy the Databricks bundle: the folder that the CLI looks for is now in git.
 - Questions that arrive at the same moment no longer block each other. Each one kept a database connection while it waited
   for a second one, and ten of them held all there were.
+- A shared answer never belongs to a question about another amount or currency. An answer that breaks off in the middle is
+  not shown as a complete one, and a slow model no longer costs the visitor the answer.
+- A plan that stops its function every time is given up after three attempts, and the owner gets a mail about failed plans.
+- Phone numbers that start with 0 are removed too, titles of conversations contain no identifiers, and deleting an account also
+  deletes the states of the assistant. The log contains no values of a database statement.
+- The release for AWS knows its region, can go back to an older version after a change of the database, keeps the images that
+  are in use, and goes back when somebody stops it. `SNAP_START` costs the same after every release.
+- A busy rules engine is asked again, and its alarm sees errors.
 - Today's GSP duties: 427 tariff lines keep an older, lower rate (Article 7(3) of Regulation 978/2012), and rates up to 1 %
   are not charged. For 381 more lines the older rate is uncertain, so the app asks the user to check TARIC.
 - Averages that end in 5 are now rounded the same way by every engine. Some duties of products changed by 0.01 points.

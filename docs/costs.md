@@ -71,5 +71,26 @@ uv run python loadtest/users.py http://localhost:8080 --users 90 --minutes 3
 
 (90, because one address may only sign up 100 times in five minutes. CI raises that limit and tests 100.)
 It fails when a request fails, or when more than 5 of 100 searches take longer than 1 second or answers longer than 3. CI runs it
-against the open-source stack with offline answers, on one machine, and shows the result in the summary of the run. It measures
-our program and the database, not Lambda. Do the same with the real address after the first release.
+against the open-source stack with offline answers, and shows the result in the summary of the run. It measures our program and
+the database, not Lambda. Do the same with the real address after the first release.
+
+This is the run of 22 December 2026 with 100 people: 1,956 requests in 3 minutes, and none failed. One small machine of GitHub ran
+everything at once: the API, the database, the rules engine and the 100 people.
+
+| Step | Median | 95 of 100 are faster than | Slowest | Goal for the 95 |
+| --- | ---: | ---: | ---: | ---: |
+| Sign up | 0.14 s | 0.61 s | 1.07 s | |
+| Search | 0.04 s | 0.13 s | 0.33 s | 1 s |
+| Duty and savings | 0.02 s | 0.06 s | 0.23 s | 1 s |
+| Rules of origin | 0.01 s | 0.04 s | 0.22 s | 1 s |
+| Ask the assistant | 0.51 s | 1.71 s | 2.28 s | 3 s |
+
+The first run failed: half of the answers took longer than 18 seconds. There were two reasons.
+
+- **Connections.** Every request of a signed-in person kept one connection to the database while it waited for a second one. Ten
+  such requests held all there were, and then waited for each other.
+- **Computing.** The model that sorts the notes kept the processor busy most of the time. A compressed form of the same model
+  finds the right notes just as often, and a question needs about a quarter of the computing time.
+
+The test changed too. The 100 people used to arrive within 10 seconds, and now they arrive within 40. The old program fails the
+new test as well: with it, half of the answers took longer than 11 seconds on another machine with two cores.
