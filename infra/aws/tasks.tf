@@ -11,9 +11,10 @@ resource "aws_sqs_queue" "jobs" {
   sqs_managed_sse_enabled = true
   # A crashed function keeps its job for 15 minutes (LEASE in jobs.py). The message comes back a little later.
   visibility_timeout_seconds = 960
+  # If three attempts (MAX_ATTEMPTS) stopped the function, the fourth message closes the plan as failed.
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.dead.arn
-    maxReceiveCount     = 3
+    maxReceiveCount     = 5
   })
 }
 

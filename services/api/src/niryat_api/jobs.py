@@ -79,7 +79,14 @@ async def _claim(session: AsyncSession, job_id: uuid.UUID | None) -> Job | None:
     if job_id is not None:
         query = query.where(Job.id == job_id)
     job = await session.scalar(query.order_by(Job.created_at).limit(1).with_for_update(skip_locked=True))
-    if job is not None:
+    if job is not None and job.attempts >= MAX_ATTEMPTS:
+        # The last attempt could not even write down an error. So the program itself was stopped: no time or no memory.
+        job.status, job.error, job.finished_at = (
+            "failed",
+            "The program was stopped during the work.",
+            utc_now(),
+        )
+    elif job is not None:
         job.status, job.attempts, job.run_after = "running", job.attempts + 1, utc_now() + LEASE
     return job
 
@@ -90,6 +97,9 @@ async def run_next(services: Services, job_id: uuid.UUID | None = None) -> Outco
         job = await _claim(session, job_id)
         if job is None:
             return None
+        if job.status == "failed":
+            log.error("job_given_up", job=str(job.id), attempts=job.attempts)
+            return Outcome(job.id, "failed")
         claimed, user, kind, payload, attempts = job.id, job.user_id, job.kind, job.payload, job.attempts
     result, error = None, None
     try:

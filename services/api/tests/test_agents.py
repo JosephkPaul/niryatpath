@@ -243,6 +243,35 @@ async def test_a_failing_job_is_retried_and_then_gives_up(
     assert not await jobs.run_next(services, job.id)
 
 
+async def test_a_job_that_stops_the_program_every_time_is_given_up(
+    asha: httpx.AsyncClient, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A program that dies cannot write down an error. Without a limit, such a job would run and cost money every day."""
+    started: list[int] = []
+
+    async def stop(*_: Any) -> dict[str, Any]:
+        started.append(1)
+        raise asyncio.CancelledError
+
+    monkeypatch.setitem(jobs.HANDLERS, "stops_the_program", stop)
+    user = (await asha.get("/api/v1/auth/me")).json()["id"]
+    async with services.database.session() as session:
+        job = jobs.enqueue(session, uuid.UUID(user), "stops_the_program", {})
+    for _ in range(3):
+        with pytest.raises(asyncio.CancelledError):
+            await jobs.run_next(services, job.id)
+        async with services.database.session() as session:
+            row = await session.get_one(Job, job.id)
+            assert row.status == "running"
+            row.run_after = row.created_at  # the lease is over
+    assert await jobs.run_next(services, job.id) == jobs.Outcome(job.id, "failed")
+    assert len(started) == 3
+    async with services.database.session() as session:
+        row = await session.get_one(Job, job.id)
+        assert (row.status, row.attempts) == ("failed", 3) and row.finished_at
+    assert not await jobs.run_next(services, job.id)
+
+
 async def test_the_crew_returns_a_checked_plan(services: Services) -> None:
     from crewai import BaseLLM
     from niryat_api.plans.builder import collect_evidence

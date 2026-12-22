@@ -111,7 +111,7 @@ After the first release, AWS sends a mail to the address for alarms. Confirm it,
 | `api-throttled` | `max_concurrency`, or the limit of the account (new accounts have 10): Service Quotas, Lambda, concurrent executions |
 | `engine-errors` | log group `/aws/lambda/niryat-prod-engine` |
 | `lost-work` | the messages in `niryat-prod-dead`. One with a `job_id` is a plan that the function could not work on, for example because the database was away. After the repair, "Start DLQ redrive" to the queue `niryat-prod-jobs` sends it again. The others come from the daily run. Delete them: the next night does the same work |
-| `failed-plans` | log group `/aws/lambda/niryat-prod-tasks`. The event `job_failed` tells why. The user sees that the plan failed and can order it again |
+| `failed-plans` | log group `/aws/lambda/niryat-prod-tasks`. The event `job_failed` tells why. `job_given_up` means that the function itself was stopped, so look for "Task timed out" or for the memory before it. The user sees that the plan failed and can order it again |
 | `failed-answers` | log group `/aws/lambda/niryat-prod-api`. The event `writer_failed` tells why Bedrock refused: access to the model, a permission, or a limit. With `answer_replaced`, a text of the model did not pass the checks |
 | `model-cost` | the cost report in the back office, or the table `usage_events`. Until midnight UTC, templates answer |
 

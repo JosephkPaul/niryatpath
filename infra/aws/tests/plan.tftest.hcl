@@ -84,6 +84,10 @@ run "a_crashed_plan_comes_back_after_its_lease" {
     condition     = aws_sqs_queue.jobs.visibility_timeout_seconds > 900
     error_message = "The message must stay hidden longer than LEASE in jobs.py (15 minutes), or the retry finds a locked job."
   }
+  assert {
+    condition     = jsondecode(aws_sqs_queue.jobs.redrive_policy).maxReceiveCount > 3
+    error_message = "After MAX_ATTEMPTS in jobs.py (3), one more message has to come. It closes the plan."
+  }
 }
 
 run "the_cheap_start_is_the_default_and_the_fast_one_is_complete" {
