@@ -1188,7 +1188,7 @@
      "assistant"
     ],
     "summary": "Ask",
-    "description": "Events: status, token, restart, notice, approval, error, and at the end answer with the checked text.",
+    "description": "Events: step, case, result, token, restart, notice, approval, error, and at the end the complete answer.",
     "operationId": "ask_api_v1_assistant_ask_post",
     "requestBody": {
      "content": {
@@ -1879,6 +1879,17 @@
       "type": "string",
       "title": "Statement Id",
       "default": ""
+     },
+     "draft": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StatementContent"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With the outcome 'approval': the statement that waits for a yes or a no"
      },
      "case": {
       "anyOf": [
@@ -3450,11 +3461,13 @@
        {
         "type": "null"
        }
-      ]
+      ],
+      "description": "Only for answers"
      },
      "spoken": {
       "type": "boolean",
       "title": "Spoken",
+      "description": "The user dictated the message",
       "default": false
      },
      "document": {

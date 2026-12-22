@@ -19,7 +19,7 @@ _MODIFIERS = frozenset(
         "cotton leather steel stainless wool silk jute plastic rubber wooden wood brass copper iron metal glass paper men women"
         " baby ladies printed knitted woven frozen fresh dried raw ground whole black green white red basic synthetic"
         " textile polyester viscose polyethylene cast light heavy round neck neckline sports kitchen household hand"
-        " pack cut polished stone cable fibre dress".split(),
+        " pack cut cutting polished stone cable fibre dress".split(),
     )
 )
 #: Words of our keywords that are about something else in most messages.

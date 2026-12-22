@@ -17,13 +17,14 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatResult
 from niryat_api import jobs
 from niryat_api.assistant.agent import ask_agent, toolbox_tools
-from niryat_api.assistant.case import Case, CaseFacts
+from niryat_api.assistant.case import Case, CaseFacts, Material, NextQuestion
 from niryat_api.assistant.graph import Context, build_graph
 from niryat_api.assistant.planner import ModelPlanner, RulePlanner
 from niryat_api.assistant.schemas import Plan, Reading
 from niryat_api.assistant.toolbox import Toolbox
-from niryat_api.assistant.writer import ModelWriter
+from niryat_api.assistant.writer import ModelWriter, TemplateWriter
 from niryat_api.database.models import Job
+from niryat_api.language import Text
 from niryat_api.llm.usage import Usage
 from niryat_api.plans.schemas import ExportPlan, PlanRequest, PlanStep
 from niryat_api.services import Services
@@ -105,7 +106,7 @@ async def test_an_invented_number_is_repaired_once(services: Services) -> None:
         services, model, topics=["duty"], facts=CaseFacts(product="cotton t-shirt"), searches=["duty"]
     )
     assert answer["outcome"] == "answered"
-    assert answer["text"] == "The duty falls from 9.6 % to zero for you."
+    assert answer["text"].startswith("The duty falls from 9.6 % to zero for you.")
     assert "not in the facts" in answer["checks"][0]
     assert "Your previous answer was rejected" in str(model.asked[-1][-1].content)
 
@@ -133,6 +134,71 @@ async def test_a_broken_model_still_gives_an_answer(services: Services) -> None:
     )
     assert answer["outcome"] == "fallback"
     assert "Turmeric" in answer["text"]
+
+
+async def test_the_model_gets_the_facts_and_the_open_question_stays_out_of_the_text(
+    services: Services,
+) -> None:
+    model = scripted("Your buyer would save EUR 960, so it is worth a call. Which steps do you do in India?")
+    answer = await _run(
+        services, model, topics=["overview"], facts=CaseFacts(product="cotton t-shirt"), searches=["duty"]
+    )
+    assert answer["outcome"] == "answered" and answer["checks"] == []
+    prompt = str(model.asked[-1][-1].content)
+    assert answer["question"]["text"]["en"] not in prompt  # what the model does not know, it cannot repeat
+    assert answer["text"].startswith("Your buyer would save EUR 960, so it is worth a call.\n\nI assumed")
+    assert "EUR 10,000" in prompt
+    assert [step["id"] for step in answer["steps"]][-1] == "write"
+
+
+async def test_a_reply_about_the_work_is_not_a_new_product(services: Services) -> None:
+    context = Context(
+        services=services,
+        toolbox=Toolbox(services),
+        planner=FixedPlanner(topics=["overview"], facts=CaseFacts(product="wooden kitchenware"), searches=[]),
+        writer=TemplateWriter(),
+    )
+    asked = NextQuestion(id="steps", text=Text(en="Which steps do you do in India?"))
+    before = Case(product="cotton t-shirt", hs_code="610910").model_dump(mode="json")
+    message = {"question": "weaving and stitching", "case": before, "asked": asked.model_dump(mode="json")}
+    state = await build_graph().ainvoke(message, context=context)
+    assert state["answer"]["product_code"] == "610910"
+
+
+async def test_the_model_never_judges_origin_before_the_check(services: Services) -> None:
+    claim = "The bag is not of Indian origin because of the zip."
+    facts = CaseFacts(
+        product="leather handbags", materials=[Material(name="zip", origin="other", country="CN")]
+    )
+    answer = await _run(services, scripted(claim, claim), topics=["overview"], facts=facts, searches=["zip"])
+    assert answer["outcome"] == "fallback" and claim not in answer["text"]
+    model = scripted()
+    answer = await _run(services, model, topics=["origin"], facts=facts, searches=["zip"])
+    assert model.asked == [] and answer["question"]["id"] == "steps"  # rule and question need no model
+
+
+async def test_an_answer_in_the_wrong_language_is_replaced(services: Services) -> None:
+    context = Context(
+        services=services,
+        toolbox=Toolbox(services),
+        planner=FixedPlanner(topics=["duty"], facts=CaseFacts(product="turmeric"), searches=["duty"]),
+        writer=ModelWriter(scripted("There is no duty on it today.", "It is free of duty today.")),
+    )
+    state = await build_graph().ainvoke({"question": "மஞ்சள் வரி எவ்வளவு?"}, context=context)
+    assert state["answer"]["outcome"] == "fallback" and "வரி" in state["answer"]["text"]
+
+
+async def test_templates_write_the_languages_that_the_model_does_not(services: Services) -> None:
+    model = scripted()
+    context = Context(
+        services=services,
+        toolbox=Toolbox(services),
+        planner=FixedPlanner(topics=["duty"], facts=CaseFacts(product="turmeric"), searches=["duty"]),
+        writer=ModelWriter(model, languages=frozenset({"en"})),
+    )
+    state = await build_graph().ainvoke({"question": "मेरी हल्दी पर शुल्क कितना है?"}, context=context)
+    assert state["answer"]["outcome"] == "answered" and "शुल्क" in state["answer"]["text"]
+    assert model.asked == []
 
 
 async def test_model_and_rules_plan_together() -> None:

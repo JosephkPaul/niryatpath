@@ -45,6 +45,16 @@ SHIPMENT = {
     "dutyToday": {"percent": 12.0, "perHundredKg": 0.0},
     "dutyUnderAgreement": {"percent": 0.0, "perHundredKg": 0.0},
 }
+#: "Cotton T-shirts to Hamburg, 50000 euro", with the weight that the assistant assumes.
+CHAT_SHIPMENT = {
+    **SHIPMENT,
+    "freight": 0.0,
+    "insurance": 0.0,
+    "handling": 0.0,
+    "netWeightKg": 3113.0,
+    "units": 1.0,
+    "dutyToday": {"percent": 9.6, "perHundredKg": 0.0},
+}
 CASES = {
     "rules_610910": ("GET", "/v1/origin/rules/610910", None),
     "rules_030617": ("GET", "/v1/origin/rules/030617", None),
@@ -58,6 +68,7 @@ CASES = {
         {"hsCode": "610910", **SHIRT, "materials": [FABRIC], "operations": ["MAKING_UP"]},
     ),
     "landed_cost_shirt": ("POST", "/v1/landed-costs", SHIPMENT),
+    "landed_cost_chat": ("POST", "/v1/landed-costs", CHAT_SHIPMENT),
 }
 
 

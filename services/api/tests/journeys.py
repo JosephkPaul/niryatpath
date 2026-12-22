@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from niryat_api.assistant.case import Case, CaseFacts, Material, merge
 from niryat_api.assistant.interview import OriginFinding, examine_origin
 from niryat_api.assistant.toolbox import Toolbox
+from niryat_api.language import Text
 from niryat_api.services import Services
 
 PRODUCTS = {
@@ -25,6 +26,14 @@ PRODUCTS = {
     "shirts": "620520",
     "steel pipes": "730630",
     "carpets": "570110",
+}
+
+#: The catalogue's names of natural products. They are their own material, so the engine gets this name.
+NAMES = {
+    "shrimp": "Frozen shrimp and prawns",
+    "turmeric": "Turmeric",
+    "basmati rice": "Milled rice (basmati and others)",
+    "prepared shrimp": "Prepared shrimp",
 }
 
 #: What people say on their own before anything is asked.
@@ -137,7 +146,8 @@ async def walk_everything(services: Services) -> None:
 
 
 def start(product: str, facts: CaseFacts) -> Case:
-    return merge(Case(product=product, hs_code=PRODUCTS[product]), facts, "said")
+    name = Text(en=NAMES.get(product, product))
+    return merge(Case(product=product, hs_code=PRODUCTS[product], product_name=name), facts, "said")
 
 
 def answers(finding: OriginFinding) -> list[tuple[str, Case]]:

@@ -479,7 +479,7 @@ export interface paths {
         put?: never;
         /**
          * Ask
-         * @description Events: status, token, restart, notice, approval, error, and at the end answer with the checked text.
+         * @description Events: step, case, result, token, restart, notice, approval, error, and at the end the complete answer.
          */
         post: operations["ask_api_v1_assistant_ask_post"];
         delete?: never;
@@ -783,6 +783,8 @@ export interface components {
              * @default
              */
             statement_id?: string;
+            /** @description With the outcome 'approval': the statement that waits for a yes or a no */
+            draft?: components["schemas"]["StatementContent"] | null;
             case?: components["schemas"]["Case"] | null;
             /**
              * Steps
@@ -1547,9 +1549,11 @@ export interface components {
             role: "user" | "assistant";
             /** Text */
             text: string;
+            /** @description Only for answers */
             details: components["schemas"]["AnswerDetails"] | null;
             /**
              * Spoken
+             * @description The user dictated the message
              * @default false
              */
             spoken?: boolean;

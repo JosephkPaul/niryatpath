@@ -38,6 +38,11 @@ class Token:
         return self.text[0].isalpha() or not self.text.isascii()
 
 
+def plain_digits(text: str) -> str:
+    """Hindi and Tamil digits as 0 to 9. Every character keeps its position."""
+    return text.translate(_DIGITS)
+
+
 def normalise(text: str) -> str:
     """Lower case, digits as 0 to 9, and one spelling for letters that are often mixed up."""
     plain = unicodedata.normalize("NFC", text.lower()).translate(_DIGITS).translate(_SAME)

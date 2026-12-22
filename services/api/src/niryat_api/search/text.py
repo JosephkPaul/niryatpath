@@ -191,6 +191,7 @@ TAMIL_TERMS = {
     "import": "இறக்குமதி",
     "eu": "ஐரோப்பா",
     "when start": "எப்போது",
+    "force start": "நடைமுறை தொடக்கம்",
     "agreement": "ஒப்பந்தம்",
     "fabric textile": "துணி",
     "garment": "ஆடை",

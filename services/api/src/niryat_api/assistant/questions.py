@@ -450,3 +450,34 @@ def ask_rule(case: Case, rule_ids: Sequence[str]) -> NextQuestion:
         if rule["id"] in rule_ids
     ]
     return _ask("rule", text.fill(product=product_words(case)), choices)
+
+
+def ask_exact_code() -> NextQuestion:
+    """Some product groups have several duties, and only the full code tells which one counts."""
+    text = Text(
+        en="What is the 8-digit code of your product? It is on your shipping bill.",
+        hi="आपके उत्पाद का 8 अंकों का कोड क्या है? यह आपके शिपिंग बिल पर होता है।",
+        ta="உங்கள் பொருளின் 8 இலக்கக் குறியீடு என்ன? அது உங்கள் ஷிப்பிங் பில்லில் இருக்கும்.",
+    )
+    why = Text(
+        en="This group has several duties.",
+        hi="इस समूह में कई अलग शुल्क हैं।",
+        ta="இந்தப் பிரிவில் பல வரி விகிதங்கள் உள்ளன.",
+    )
+    unsure = Choice(label=UNSURE, facts=CaseFacts(unsure=["hs_code"]))
+    return NextQuestion(id="hs_code", text=text, why=why, choices=[unsure])
+
+
+def ask_weight(case: Case) -> NextQuestion:
+    """Only for products without a usual price per kilogram, because otherwise the weight can be estimated."""
+    text = Text(
+        en="{product}: how many kilograms does the shipment weigh?",
+        hi="{product}: शिपमेंट का वज़न कितने किलो है?",
+        ta="{product}: சரக்கின் எடை எத்தனை கிலோ?",
+    )
+    why = Text(
+        en="Some EU duties are charged by weight.",
+        hi="EU के कुछ शुल्क वज़न पर लगते हैं।",
+        ta="சில EU வரிகள் எடையைப் பொறுத்தவை.",
+    )
+    return NextQuestion(id="net_weight_kg", text=text.fill(product=product_words(case)), why=why)

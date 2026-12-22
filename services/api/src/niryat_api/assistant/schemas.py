@@ -7,6 +7,7 @@ from typing import Any, Literal, TypedDict
 from pydantic import BaseModel, Field, computed_field
 
 from niryat_api.assistant.case import Case, CaseFacts, NextQuestion, Step, Suggestion, Topic
+from niryat_api.domain.statements import StatementContent
 from niryat_api.language import Language
 
 __all__ = ["Language", "Topic"]
@@ -132,6 +133,9 @@ class AnswerDetails(BaseModel):
         default_factory=list, description="Problems that the output check found and fixed"
     )
     statement_id: str = ""
+    draft: StatementContent | None = Field(
+        default=None, description="With the outcome 'approval': the statement that waits for a yes or a no"
+    )
     case: Case | None = None
     steps: list[Step] = Field(default_factory=list, description="What the assistant did, in order")
     question: NextQuestion | None = Field(default=None, description="What it needs to know next")

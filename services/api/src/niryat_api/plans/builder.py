@@ -8,7 +8,8 @@ from datetime import date
 from tradecore.compliance import Severity, requirements_for
 
 from niryat_api.assistant.schemas import ToolResult
-from niryat_api.assistant.toolbox import Toolbox, euro
+from niryat_api.assistant.summaries import euro
+from niryat_api.assistant.toolbox import Toolbox
 from niryat_api.errors import AppError
 from niryat_api.plans.schemas import ExportPlan, PlanRequest, PlanStep
 

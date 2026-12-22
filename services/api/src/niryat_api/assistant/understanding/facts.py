@@ -75,6 +75,12 @@ _PLACE = re.compile(r"\b(?:signed (?:in|at)|place(?: is)?:?)\s+([A-Z][a-z]+(?: [
 _IEC = re.compile(r"\bIEC\b\W*(?:is|no\.?|number|code)?\W*([A-Z0-9]{10})\b")
 
 
+def iec_in(text: str) -> str:
+    """The number of an exporter. It only counts after the word "IEC", because it looks like a PAN."""
+    match = _IEC.search(text)
+    return match[1] if match else ""
+
+
 class Reader:
     """Every property is one kind of fact, so that each can be read and tested on its own."""
 
@@ -195,7 +201,6 @@ class Reader:
     # --- the result -------------------------------------------------------------------------------------------------
 
     def facts(self) -> CaseFacts:
-        iec = _IEC.search(self.message.original)
         return CaseFacts(
             product=self.product,
             hs_code=amounts.hs_code(self.message),
@@ -208,7 +213,7 @@ class Reader:
             operations=self.operations,
             wholly_obtained=self.wholly_obtained,
             business_name=self._name(_NAME_OF_FIRM),
-            iec=iec[1] if iec else "",
+            iec=iec_in(self.message.original),
             importer_name=self._name(_NAME_OF_BUYER),
             invoice_number=amounts.invoice_number(self.message),
             invoice_date=amounts.invoice_date(self.message, self._today),

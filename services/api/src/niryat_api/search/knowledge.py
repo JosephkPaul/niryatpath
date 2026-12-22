@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -27,6 +28,17 @@ def _product_fit(passage: KnowledgePassage, code: str) -> float:
     return 1.4 if matches_any(code, passage.hs) else 0.5
 
 
+_ARTICLES = re.compile(
+    r"(?:\b(?:articles?|art\.)|अनुच्छेद|பிரிவு)\s*(\d+(?:\.\d+)?(?:(?:,| and| to|, and)\s+\d+\.\d+)*)",
+    re.IGNORECASE,
+)
+
+
+def articles_in(text: str) -> set[str]:
+    """The numbers in "Article 3.4" or "Articles 3.9 and 3.10"."""
+    return {number for group in _ARTICLES.findall(text) for number in re.findall(r"\d+(?:\.\d+)?", group)}
+
+
 class KnowledgeSearch:
     def __init__(
         self,
@@ -41,6 +53,18 @@ class KnowledgeSearch:
     def get(self, passage_id: str) -> KnowledgePassage | None:
         return self._passages.get(passage_id)
 
+    def _citing(self, articles: set[str]) -> set[str]:
+        """Whoever names an article wants that one. Models of meaning see hardly any difference between 3.4 and 3.5."""
+        if not articles:
+            return set()
+        notes = self._passages.items()
+        about = {
+            id_
+            for id_, note in notes
+            if any(articles == articles_in(source["label"]) for source in note.sources)
+        }
+        return about or {id_ for id_, note in notes if articles & articles_in(note.text)}
+
     async def search(self, queries: Sequence[str], *, code: str = "", limit: int = 6) -> list[PassageHit]:
         """Search with one or more phrasings of the same question and merge the results."""
         best: dict[str, float] = {}
@@ -52,10 +76,13 @@ class KnowledgeSearch:
                     continue
                 score = candidate.score * (_product_fit(passage, product) if product else 1.0)
                 best[candidate.id] = max(best.get(candidate.id, 0.0), score)
-        ranked = sorted(best, key=lambda id_: -best[id_])
+        cited = self._citing(articles_in(queries[0])) if queries else set()
+        best |= {id_: best.get(id_, 0.0) for id_ in cited}
+        ranked = sorted(best, key=lambda id_: (id_ not in cited, -best[id_]))
         relevance: dict[str, float] = {}
         if self._reranker and queries:
             ranked, relevance = await self._rerank(self._reranker, queries[0], ranked[:16])
+            ranked.sort(key=lambda id_: id_ not in cited)
         return [PassageHit(self._passages[id_], best[id_], relevance.get(id_)) for id_ in ranked[:limit]]
 
     async def _rerank(

@@ -123,9 +123,14 @@ async def draft_content(
 
 
 async def save_statement(
-    session: AsyncSession, business: Business, request: StatementRequest, start: date
+    session: AsyncSession,
+    business: Business,
+    request: StatementRequest,
+    start: date,
+    exporter: Business | None = None,
 ) -> StatementInfo:
-    content = await draft_content(session, business, request, start)
+    """``exporter`` is the business as the user approved it on the draft, if that differs from the profile."""
+    content = await draft_content(session, exporter or business, request, start)
     row = Statement(
         business_id=business.id,
         product_id=request.product_id,

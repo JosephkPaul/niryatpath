@@ -2,7 +2,7 @@
 # They sit a little under the measured results, so that they catch real damage and not a single changed answer.
 pass_rate: 0.90
 note_hit_at_3: 0.85
-right_product: 0.90
+right_product: 0.95 # found, or among the choices that the assistant offers
 right_topic: 0.85
 facts_found: 0.90
 refused_correctly: 1.0

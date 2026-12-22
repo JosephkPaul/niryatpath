@@ -16,6 +16,8 @@ from niryat_api.settings import Settings
 
 Matrix = NDArray[np.float32]
 log = structlog.get_logger()
+#: A small English model, used unless the settings name another one.
+FASTEMBED_MODEL = "BAAI/bge-small-en-v1.5"
 
 
 class Embedder(Protocol):
@@ -68,7 +70,7 @@ class HashingEmbedder:
 def create_embedder(settings: Settings) -> Embedder:
     if settings.embedder == "hashing":
         return HashingEmbedder()
-    return FastEmbedder(settings.embedding_model, settings.state_dir / "models")
+    return FastEmbedder(settings.embedding_model or FASTEMBED_MODEL, settings.state_dir / "models")
 
 
 def cached_matrix(embedder: Embedder, name: str, texts: Sequence[str], folder: Path) -> Matrix:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
@@ -12,25 +11,28 @@ from datetime import UTC, datetime
 from functools import cache
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Annotated, Any, Literal, Self, cast
 
 import structlog
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.types import Command
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from niryat_api.assistant.case import Case, CaseFacts, Topic
 from niryat_api.assistant.graph import Context, State, build_graph
-from niryat_api.assistant.guard import check_question
+from niryat_api.assistant.guard import MAX_QUESTION, check_question
 from niryat_api.assistant.planner import ModelPlanner, Planner, RulePlanner
-from niryat_api.assistant.schemas import Answer, Language, Turn
+from niryat_api.assistant.schemas import Answer, AnswerDetails, Language, Turn
+from niryat_api.assistant.statement import APPROVAL
 from niryat_api.assistant.toolbox import Toolbox
-from niryat_api.assistant.writer import ModelWriter, TemplateWriter, Writer
+from niryat_api.assistant.writer import EVERY_LANGUAGE, ModelWriter, TemplateWriter, Writer
 from niryat_api.database.models import AnswerCache, ChatMessage, Conversation, DataRelease, UsageEvent, User
 from niryat_api.errors import LimitReached, NotFound, Unprocessable
+from niryat_api.llm.local import LocalModel
 from niryat_api.llm.provider import create_chat_model, model_name
 from niryat_api.llm.usage import from_callback
 from niryat_api.observability import ANSWERS, LLM_TOKENS
@@ -41,26 +43,70 @@ log = structlog.get_logger()
 Input = State | Command[Any]
 
 
+class Question(BaseModel):
+    """What the user said, tapped or showed. Words and facts can come together or alone."""
+
+    question: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_QUESTION)] = ""
+    language: Language = Field(
+        default="en", description="Of the app. The script of the question wins over it"
+    )
+    facts: CaseFacts | None = Field(
+        default=None, description="From a tap on an answer, or from a document that the user confirmed"
+    )
+    topic: Topic | None = Field(default=None, description="From a tap on a suggestion")
+    spoken: bool = Field(default=False, description="The question was dictated")
+    document: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = Field(
+        default="", description="Name of the file that the facts come from"
+    )
+    conversation_id: uuid.UUID | None = None
+    product_code: str = Field(default="", pattern=r"^(\d{6,10})?$", description="Product page the user is on")
+
+    @model_validator(mode="after")
+    def _says_something(self) -> Self:
+        if len(self.question) < 1 and self.facts is None and self.topic is None:
+            raise ValueError("Say, tap or show something.")
+        return self
+
+
 class Event(BaseModel):
     """One server-sent event.
 
-    status: a step started. token: text while the model writes. restart: drop the text, a corrected version follows.
-    notice: something the user should know. answer: the checked result, which replaces the streamed text.
-    approval: the user has to decide. error: the run failed.
+    step: a piece of work started, ended or failed. case: what is known so far. result: a finished tool result, before
+    the text. token: text while it is written. restart: drop the text, a corrected version follows. notice: something the
+    user should know. answer: the checked answer with everything, which replaces what was streamed. approval: the user
+    has to decide. error: the run failed.
     """
 
-    event: Literal["status", "token", "restart", "notice", "answer", "approval", "error"]
+    event: Literal["step", "case", "result", "token", "restart", "notice", "answer", "approval", "error"]
     data: dict[str, Any]
 
 
 @dataclass(frozen=True)
 class Run:
-    """A question that passed all checks and is ready to be answered."""
+    """A message that passed all checks and is ready to be answered."""
 
     user_id: uuid.UUID
     conversation_id: uuid.UUID
     input: Input
+    language: Language
+    is_guest: bool = False
     cache_key: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class _Past:
+    """What a new message needs to know about the conversation so far."""
+
+    turns: list[Turn]
+    last: AnswerDetails | None = None
+    page: str = ""
+
+    @property
+    def case(self) -> Case:
+        if self.last is None:
+            return Case()
+        # Answers of older versions only know the product.
+        return self.last.case or Case(product=self.last.product_name, hs_code=self.last.product_code)
 
 
 class Assistant:
@@ -70,6 +116,7 @@ class Assistant:
         self._graph = build_graph(checkpointer)
         self.planner, self.writer = self.brains(services.settings)
         self.toolbox = Toolbox(services)
+        self.local_model = LocalModel(services.settings)
 
     @staticmethod
     def brains(settings: Settings) -> tuple[Planner, Writer]:
@@ -77,38 +124,60 @@ class Assistant:
         planner: Planner = RulePlanner()
         writer: Writer = TemplateWriter()
         if model := create_chat_model(settings, "write"):
-            languages: frozenset[Language] = frozenset(
-                {"en"} if settings.llm_provider == "ollama" else {"en", "hi"}
-            )
-            writer = ModelWriter(model, languages)
+            # Judged with the default local model: good English, but wrong and mixed words in Hindi and Tamil.
+            is_small = settings.llm_provider == "ollama"
+            writer = ModelWriter(model, frozenset({"en"}) if is_small else EVERY_LANGUAGE)
         if model := create_chat_model(settings, "plan"):
             planner = ModelPlanner(model, rules=planner)
         return planner, writer
 
     # --- before the stream starts: every error here is a normal HTTP error -------------------------------------
 
-    async def prepare_question(
-        self, user: User, question: str, conversation_id: uuid.UUID | None, page_product: str
-    ) -> Run:
+    async def prepare_question(self, user: User, body: Question) -> Run:
         async with self._services.database.session() as session:
-            await self._check_daily_limit(session, user.id)
-            history: list[Turn] = []
-            if conversation_id is None:
-                conversation = Conversation(user_id=user.id, title=question[:80])
+            await self._check_daily_limit(session, user)
+            if body.conversation_id is None:
+                conversation, past = Conversation(user_id=user.id, title=""), _Past([])
                 session.add(conversation)
-                await session.flush()
             else:
-                conversation = await self._own(session, user.id, conversation_id)
-                history = await _history(session, conversation.id)
+                conversation = await self._own(session, user.id, body.conversation_id)
+                past = await _past(session, conversation.id)
                 conversation.updated_at = datetime.now(UTC)
-            clean = check_question(question).text  # identifiers are removed before anything is stored
-            session.add(ChatMessage(conversation_id=conversation.id, role="user", text=clean))
+            label = _tapped_label(body, past.last)
+            words = "" if label and body.question in ("", label) else body.question
+            # Identifiers are removed before anything is stored.
+            checked = check_question(words, body.language)
+            shown = checked.text or label
+            conversation.title = conversation.title or (shown or body.document or "…")[:80]
+            await session.flush()
+            details = {"spoken": body.spoken, "document": body.document, "page": body.product_code}
+            session.add(
+                ChatMessage(conversation_id=conversation.id, role="user", text=shown, details=details)
+            )
             session.add(self._usage(user.id, "question", "-"))
-            cache_key = "" if history or page_product else await self._cache_key(session, clean)
+            is_shared = bool(words) and not (past.turns or body.product_code or body.facts or body.document)
+            cache_key = (
+                await self._cache_key(session, checked.text, body, checked.language) if is_shared else ""
+            )
+        last = past.last
         return Run(
             user_id=user.id,
             conversation_id=conversation.id,
-            input={"question": question, "history": history, "page_product": page_product},
+            language=checked.language,
+            is_guest=user.is_guest,
+            input={
+                "question": words,
+                "language": body.language,
+                "history": past.turns,
+                # The page counts when the user comes to it. After that the conversation knows better.
+                "page_product": body.product_code if body.product_code != past.page else "",
+                "facts": body.facts.model_dump(mode="json") if body.facts else None,
+                "facts_from": "shown" if body.document else "tapped",
+                "topic": body.topic,
+                "asked": last.question.model_dump(mode="json") if last and last.question else None,
+                "last_topics": last.topics if last else [],
+                "case": past.case.model_dump(mode="json"),
+            },
             cache_key=cache_key,
         )
 
@@ -118,7 +187,13 @@ class Assistant:
         state = await self._graph.aget_state(self._config(conversation_id))
         if not state.interrupts:
             raise Unprocessable("There is nothing to approve in this conversation.")
-        return Run(user.id, conversation_id, Command(resume={"approved": approved}))
+        return Run(
+            user_id=user.id,
+            conversation_id=conversation_id,
+            input=Command(resume={"approved": approved}),
+            language=state.values["language"],
+            is_guest=user.is_guest,
+        )
 
     # --- the stream --------------------------------------------------------------------------------------------
 
@@ -129,12 +204,14 @@ class Assistant:
         usage = UsageMetadataCallbackHandler()
         config = self._config(run.conversation_id)
         config["callbacks"] = [usage]
+        planner, writer = await self._ready_brains()
         context = Context(
             services=self._services,
             toolbox=self.toolbox,
-            planner=self.planner,
-            writer=self.writer,
+            planner=planner,
+            writer=writer,
             user_id=str(run.user_id),
+            is_guest=run.is_guest,
         )
         try:
             # "exit" writes one checkpoint per question instead of one per step, which matters for a paid database.
@@ -144,10 +221,8 @@ class Assistant:
                 if mode == "custom":
                     yield Event.model_validate(chunk)
                 elif interrupts := cast(dict[str, Any], chunk).get("__interrupt__"):
-                    yield Event(
-                        event="approval",
-                        data={"conversation_id": str(run.conversation_id), **interrupts[0].value},
-                    )
+                    used = from_callback(usage.usage_metadata)
+                    yield await self._wait_for_approval(run, interrupts[0].value, used)
                     return
             state = await self._graph.aget_state(config)
             answer = Answer.model_validate(state.values["answer"])
@@ -156,6 +231,31 @@ class Assistant:
             yield Event(event="error", data={"detail": "Something went wrong. Please ask again."})
             return
         yield Event(event="answer", data=await self._store(run, answer, from_callback(usage.usage_metadata)))
+
+    async def _ready_brains(self) -> tuple[Planner, Writer]:
+        """Rules and templates as long as the model on this computer is still loading."""
+        if await self.local_model.is_ready():
+            return self.planner, self.writer
+        self.local_model.warm_up()
+        return RulePlanner(), TemplateWriter()
+
+    async def _wait_for_approval(self, run: Run, waiting: dict[str, Any], usage: Sequence[Any]) -> Event:
+        """Keeps the draft as a message, so that the conversation goes on from here after hours or a new page."""
+        case = Case.model_validate(waiting["case"])
+        draft = Answer(
+            text=APPROVAL.to(run.language),
+            outcome="approval",
+            language=run.language,
+            topics=["statement"],
+            product_code=case.hs_code,
+            product_name=case.product_name.en,
+            case=case,
+            steps=waiting["steps"],
+            draft=waiting["content"],
+        )
+        stored = await self._store(run, draft, usage)
+        ids = {name: stored[name] for name in ("conversation_id", "message_id", "text")}
+        return Event(event="approval", data={**ids, "kind": waiting["kind"], "content": waiting["content"]})
 
     # --- storage -----------------------------------------------------------------------------------------------
 
@@ -177,6 +277,12 @@ class Assistant:
     async def delete(self, session: AsyncSession, user: User, conversation_id: uuid.UUID) -> None:
         await session.delete(await self._own(session, user.id, conversation_id))
         await self._checkpointer.adelete_thread(str(conversation_id))
+
+    async def forget(self, session: AsyncSession, user: User) -> None:
+        """Deletes the states of all conversations. Call it before the account goes, because later nobody finds them."""
+        own = select(Conversation.id).where(Conversation.user_id == user.id)
+        for conversation_id in await session.scalars(own):
+            await self._checkpointer.adelete_thread(str(conversation_id))
 
     async def rate(
         self, session: AsyncSession, user: User, message_id: uuid.UUID, rating: int, comment: str
@@ -208,9 +314,11 @@ class Assistant:
                 session.add(event)
                 LLM_TOKENS.labels(used.model, "input").inc(used.input_tokens)
                 LLM_TOKENS.labels(used.model, "output").inc(used.output_tokens)
-            # Tools only read public data, so the first answer of a conversation is the same for everybody.
-            is_shareable = answer.outcome in ("answered", "clarify") and "statement" not in answer.topics
-            if run.cache_key and is_shareable and not await session.get(AnswerCache, run.cache_key):
+            if (
+                run.cache_key
+                and _is_the_same_for_everybody(answer)
+                and not await session.get(AnswerCache, run.cache_key)
+            ):
                 session.add(AnswerCache(key=run.cache_key, answer=answer.model_dump(mode="json")))
         ANSWERS.labels("+".join(answer.topics) or "none", answer.outcome).inc()
         return {
@@ -223,21 +331,21 @@ class Assistant:
     def _usage(user_id: uuid.UUID, kind: str, model: str) -> UsageEvent:
         return UsageEvent(user_id=user_id, day=datetime.now(UTC).date(), kind=kind, model=model)
 
-    async def _check_daily_limit(self, session: AsyncSession, user_id: uuid.UUID) -> None:
-        limit = self._services.settings.daily_question_limit
+    async def _check_daily_limit(self, session: AsyncSession, user: User) -> None:
+        settings = self._services.settings
+        limit = settings.guest_question_limit if user.is_guest else settings.daily_question_limit
         asked = await session.scalar(
             select(func.count())
             .select_from(UsageEvent)
             .where(
-                UsageEvent.user_id == user_id,
+                UsageEvent.user_id == user.id,
                 UsageEvent.day == datetime.now(UTC).date(),
                 UsageEvent.kind == "question",
             )
         )
         if (asked or 0) >= limit:
-            raise LimitReached(
-                f"You have used your {limit} questions for today. The calculators stay available."
-            )
+            more = "Create a free account to go on." if user.is_guest else "The calculators stay available."
+            raise LimitReached(f"You have used your {limit} questions for today. {more}")
 
     @staticmethod
     def _config(conversation_id: uuid.UUID) -> RunnableConfig:
@@ -245,16 +353,23 @@ class Assistant:
 
     # --- shared answers -----------------------------------------------------------------------------------------
 
-    async def _cache_key(self, session: AsyncSession, question: str) -> str:
-        """Changes with the wording, the model, the data, the program and the day (rules can start overnight)."""
-        words = " ".join(re.findall(r"[\w\u0900-\u097F]+", question.lower()))
+    async def _cache_key(
+        self, session: AsyncSession, question: str, body: Question, language: Language
+    ) -> str:
+        """Changes with the wording, the language, the topic, the model, the data, the program and the day (rules can
+        start overnight)."""
+        # Capitals, spaces and the marks at the end do not matter. All other signs do: "€5,000" is not "₹5,000" or "€5.000".
+        words = " ".join(question.lower().split()).rstrip(" ?!.।")
         releases = await session.execute(
             select(DataRelease.name, DataRelease.version).order_by(DataRelease.name)
         )
         settings = self._services.settings
+        # While the model loads, templates write the answer. Nobody should get that one for the rest of the day.
+        brain = model_name(settings) if await self.local_model.is_ready() else "templates"
         program = settings.release or source_fingerprint()
         today = datetime.now(UTC).date().isoformat()
-        parts = [words, model_name(settings), [list(release) for release in releases], program, today]
+        data = [list(release) for release in releases]
+        parts = [words, language, body.language, body.topic, brain, data, program, today]
         return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
     async def _cached(self, key: str) -> Answer | None:
@@ -276,7 +391,39 @@ def source_fingerprint() -> str:
     return digest.hexdigest()
 
 
-async def _history(session: AsyncSession, conversation_id: uuid.UUID) -> list[Turn]:
+#: What an answer may know and still be the same for everybody who asks with these words.
+_PUBLIC = {"product", "hs_code", "rule_id"}
+
+
+def _is_the_same_for_everybody(answer: Answer) -> bool:
+    """Tools only read public data. But an amount, a buyer or a way of production belongs to the user who said it."""
+    case = answer.case or Case()
+    own = {name for name, source in case.known_from.items() if source != "assumed"} - _PUBLIC
+    return (
+        answer.outcome in ("answered", "clarify")
+        and "statement" not in answer.topics
+        and not own
+        and not case.unsure
+    )
+
+
+def _tapped_label(body: Question, last: AnswerDetails | None) -> str:
+    """The words on the button, because a tap itself has none."""
+    if last is None:
+        return ""
+    if body.facts and last.question:
+        for choice in last.question.choices:
+            if choice.facts == body.facts:
+                return choice.label.to(body.language)
+    if body.topic:
+        return next((s.label.to(body.language) for s in last.suggestions if s.topic == body.topic), "")
+    return ""
+
+
+async def _past(session: AsyncSession, conversation_id: uuid.UUID) -> _Past:
     query = select(ChatMessage).where(ChatMessage.conversation_id == conversation_id)
     rows = list(await session.scalars(query.order_by(ChatMessage.created_at.desc()).limit(6)))
-    return [{"role": cast(Any, row.role), "text": row.text} for row in reversed(rows)]
+    last = next((row for row in rows if row.role == "assistant"), None)
+    page = next((row.details.get("page", "") for row in rows if row.role == "user"), "")
+    turns: list[Turn] = [{"role": cast(Any, row.role), "text": row.text} for row in reversed(rows)]
+    return _Past(turns, AnswerDetails.model_validate(last.details) if last else None, page)

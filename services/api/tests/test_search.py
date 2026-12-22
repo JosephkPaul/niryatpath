@@ -2,6 +2,7 @@ import httpx
 import numpy as np
 import pytest
 from niryat_api.search.embedding import HashingEmbedder, cached_matrix
+from niryat_api.search.knowledge import articles_in
 from niryat_api.search.lexical import Bm25
 from niryat_api.search.sources import LocalSource, fuse
 from niryat_api.search.text import tokenize
@@ -72,3 +73,11 @@ async def test_notes_about_the_users_product_come_first(services: Services) -> N
 async def test_search_is_quick(client: httpx.AsyncClient) -> None:
     response = await client.get("/api/v1/products/search", params={"q": "stainless steel water bottle"})
     assert response.elapsed.total_seconds() < 1
+
+
+async def test_whoever_names_an_article_gets_the_notes_about_it(services: Services) -> None:
+    assert articles_in("see Articles 3.9 and 3.10, or article 7") == {"3.9", "3.10", "7"}
+    hits = await services.knowledge.search(["What does Article 3.5 say?"], limit=1)
+    assert hits[0].passage.id.startswith("insufficient-operations")
+    hits = await services.knowledge.search(["What does Article 3.11 say?"], limit=1)
+    assert "Article 3.11" in hits[0].passage.text

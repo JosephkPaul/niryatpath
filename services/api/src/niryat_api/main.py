@@ -56,10 +56,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         worker = asyncio.create_task(work_forever(services)) if config.run_worker else None
         async with open_checkpointer(config) as checkpointer, mcp.session_manager.run():
             app.state.assistant = Assistant(services, checkpointer)
+            app.state.assistant.local_model.warm_up()
             log.info(
                 "ready", environment=config.environment, llm=config.llm_provider, index=config.index_backend
             )
             yield
+            await app.state.assistant.local_model.close()
         if worker:
             worker.cancel()
         await services.close()
