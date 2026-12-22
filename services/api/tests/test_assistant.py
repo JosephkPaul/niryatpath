@@ -170,6 +170,18 @@ async def test_general_answers_are_cached_until_the_program_changes(
     assert len(planned) == 2
 
 
+@pytest.mark.parametrize(
+    ("amount", "other", "expected"),
+    [("€40,000", "₹40,000", "EUR 10,000"), ("40.000 euro", "40,000 euro", "EUR 40,000")],
+)
+async def test_a_shared_answer_never_has_the_amount_of_another_question(
+    asha: httpx.AsyncClient, sign_up: SignUp, amount: str, other: str, expected: str
+) -> None:
+    question = "How much duty on cotton t-shirts worth {}?"
+    await ask(asha, question.format(amount))
+    assert expected in (await ask(await sign_up("Ravi"), question.format(other)))["text"]
+
+
 async def test_people_who_ask_the_same_at_the_same_moment_all_get_an_answer(
     asha: httpx.AsyncClient, sign_up: SignUp, app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:

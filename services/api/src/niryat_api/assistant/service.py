@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
@@ -299,7 +298,8 @@ class Assistant:
 
     async def _cache_key(self, session: AsyncSession, question: str) -> str:
         """Changes with the wording, the model, the data, the program and the day (rules can start overnight)."""
-        words = " ".join(re.findall(r"[\w\u0900-\u097F]+", question.lower()))
+        # Capitals, spaces and the marks at the end do not matter. All other signs do: "€5,000" is not "₹5,000" or "€5.000".
+        words = " ".join(question.lower().split()).rstrip(" ?!.।")
         releases = await session.execute(
             select(DataRelease.name, DataRelease.version).order_by(DataRelease.name)
         )
