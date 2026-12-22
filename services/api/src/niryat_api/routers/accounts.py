@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from niryat_api.compute import compute
 from niryat_api.database.models import Business, User
 from niryat_api.deps import ServicesDep, SessionDep, UserDep
 from niryat_api.errors import Conflict, Forbidden, LimitReached, Unauthorized
@@ -101,9 +102,10 @@ async def register(
     if not services.settings.allow_signup:
         raise Forbidden("Sign-up is closed at the moment.")
     await _brake(request, services, body.email)
+    password_hash = await compute(hash_password, body.password)
     user = User(
         email=body.email.lower(),
-        password_hash=hash_password(body.password),
+        password_hash=password_hash,
         name=body.name,
         locale=body.locale,
     )
@@ -124,11 +126,9 @@ async def login(
 ) -> Account:
     await _brake(request, services, body.email)
     user = await session.scalar(select(User).where(User.email == body.email.lower()))
-    if (
-        not verify_password(body.password, user.password_hash if user else None)
-        or user is None
-        or not user.is_active
-    ):
+    stored = user.password_hash if user else None
+    is_right = await compute(verify_password, body.password, stored)
+    if not is_right or user is None or not user.is_active:
         raise Unauthorized("The email or the password is wrong.")
     _sign_in(response, user, services.settings)
     return await _account(session, user)

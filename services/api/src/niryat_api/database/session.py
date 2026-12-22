@@ -44,9 +44,13 @@ class Database:
 
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:
-        """A unit of work: commits at the end, rolls back on an error."""
-        async with self._sessions() as session, session.begin():
+        """A unit of work: commits at the end, rolls back on an error.
+
+        A connection is only taken for a transaction. So ``commit()`` in between gives it back until the next query.
+        """
+        async with self._sessions() as session:
             yield session
+            await session.commit()
 
     async def ping(self) -> None:
         async with self.engine.connect() as connection:

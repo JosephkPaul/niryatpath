@@ -47,6 +47,8 @@ follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - A fresh checkout can deploy the Databricks bundle: the folder that the CLI looks for is now in git.
+- Questions that arrive at the same moment no longer block each other. Each one kept a database connection while it waited
+  for a second one, and ten of them held all there were.
 - Today's GSP duties: 427 tariff lines keep an older, lower rate (Article 7(3) of Regulation 978/2012), and rates up to 1 %
   are not charged. For 381 more lines the older rate is uncertain, so the app asks the user to check TARIC.
 - Averages that end in 5 are now rounded the same way by every engine. Some duties of products changed by 0.01 points.
