@@ -32,6 +32,7 @@ _TITLES_HI = {
     "market_position": "EU का बाज़ार",
     "best_opportunities": "सबसे अच्छे अवसर",
     "landed_cost": "खरीदार की कुल लागत",
+    "service_offer": "समझौते के तहत सेवाएँ",
 }
 _TITLES_TA = {
     "duty_savings": "EU சுங்க வரி: இன்றும் ஒப்பந்தத்தின் கீழும்",
@@ -41,6 +42,7 @@ _TITLES_TA = {
     "market_position": "EU சந்தை",
     "best_opportunities": "சிறந்த வாய்ப்புகள்",
     "landed_cost": "வாங்குபவரின் மொத்தச் செலவு",
+    "service_offer": "ஒப்பந்தத்தின் கீழ் சேவைகள்",
 }
 
 

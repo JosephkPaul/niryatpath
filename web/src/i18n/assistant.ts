@@ -7,7 +7,7 @@ type Verdict = Schema["OriginCheckResponse"]["verdict"];
 /** The facts of a document that people can read and correct. */
 export type FactName = Exclude<
   keyof Schema["CaseFacts"],
-  "unsure" | "operations" | "rule_id" | "all_indian" | "wholly_obtained"
+  "unsure" | "service" | "operations" | "rule_id" | "all_indian" | "wholly_obtained"
 >;
 
 const en = {
@@ -52,7 +52,7 @@ const en = {
   openPage: "Open the full page",
   card: {
     lessDuty: (amount: string) => `${amount} less duty`,
-    onGoods: (amount: string) => `on goods worth ${amount}, from the first day of the agreement`,
+    onGoods: (amount: string) => `on goods worth ${amount}, from the first day, if they count as Indian`,
     laterFrom: (year: string) => `per shipment like this, from ${year}`,
     noSaving: "The duty stays the same",
     today: "Today",
@@ -74,15 +74,17 @@ const en = {
     imports: (amount: string) => `${amount} a year`,
     importsHint: "EU imports from outside the EU",
     indiaShare: (share: string) => `${share} comes from India`,
-    savingPerYear: (amount: string) => `${amount} less duty a year`,
+    savingPerYear: (amount: string) => `${amount} less duty in the first year`,
   },
 
   case: "What I know",
   assumed: (value: string) => `${value} (assumed)`,
   changeFact: (value: string) => `Change: ${value}`,
+  services: { it: "IT services", other: "Services" },
   /** The start of a sentence. People only add the right word. */
   correct: {
     product: "My product is ",
+    service: "My service is ",
     destination: "My buyer is in ",
     value_eur: "The shipment is worth EUR ",
     net_weight_kg: "The net weight in kg is ",
@@ -179,7 +181,7 @@ const hi: AssistantTexts = {
   openPage: "पूरा पेज खोलें",
   card: {
     lessDuty: (amount) => `${amount} कम शुल्क`,
-    onGoods: (amount) => `${amount} के सामान पर, समझौते के पहले दिन से`,
+    onGoods: (amount) => `${amount} के सामान पर, पहले दिन से, अगर वह भारतीय माना जाए`,
     laterFrom: (year) => `ऐसी हर शिपमेंट पर, ${year} से`,
     noSaving: "शुल्क नहीं बदलता",
     today: "आज",
@@ -201,14 +203,16 @@ const hi: AssistantTexts = {
     imports: (amount) => `हर साल ${amount}`,
     importsHint: "EU के बाहर से EU का आयात",
     indiaShare: (share) => `भारत का हिस्सा: ${share}`,
-    savingPerYear: (amount) => `हर साल ${amount} कम शुल्क`,
+    savingPerYear: (amount) => `पहले वर्ष में ${amount} कम शुल्क`,
   },
 
   case: "मुझे यह पता है",
   assumed: (value) => `${value} (अनुमान)`,
   changeFact: (value) => `बदलें: ${value}`,
+  services: { it: "IT सेवाएँ", other: "सेवाएँ" },
   correct: {
     product: "मेरा उत्पाद: ",
+    service: "मेरी सेवा है ",
     destination: "मेरे खरीदार का देश: ",
     value_eur: "शिपमेंट का मूल्य (EUR): ",
     net_weight_kg: "शुद्ध वज़न (kg): ",
@@ -303,7 +307,7 @@ const ta: AssistantTexts = {
   openPage: "முழுப் பக்கத்தைத் திற",
   card: {
     lessDuty: (amount) => `${amount} வரி மிச்சம்`,
-    onGoods: (amount) => `சரக்கின் மதிப்பு ${amount}, ஒப்பந்தத்தின் முதல் நாளிலிருந்து`,
+    onGoods: (amount) => `சரக்கின் மதிப்பு ${amount}, முதல் நாளிலிருந்து, இந்தியப் பொருளாகத் தகுதி பெற்றால்`,
     laterFrom: (year) => `இதுபோன்ற ஒவ்வொரு சரக்குக்கும், ${year} முதல்`,
     noSaving: "வரி மாறாது",
     today: "இன்று",
@@ -325,14 +329,16 @@ const ta: AssistantTexts = {
     imports: (amount) => `ஆண்டுக்கு ${amount}`,
     importsHint: "EU-க்கு வெளியிலிருந்து EU இறக்குமதி",
     indiaShare: (share) => `இந்தியாவின் பங்கு: ${share}`,
-    savingPerYear: (amount) => `ஆண்டுக்கு ${amount} வரி மிச்சம்`,
+    savingPerYear: (amount) => `முதல் ஆண்டில் ${amount} வரி மிச்சம்`,
   },
 
   case: "எனக்குத் தெரிந்தவை",
   assumed: (value) => `${value} (ஊகம்)`,
   changeFact: (value) => `மாற்று: ${value}`,
+  services: { it: "IT சேவைகள்", other: "சேவைகள்" },
   correct: {
     product: "என் பொருள்: ",
+    service: "என் சேவை ",
     destination: "வாங்குபவரின் நாடு: ",
     value_eur: "சரக்கின் மதிப்பு (EUR): ",
     net_weight_kg: "நிகர எடை (kg): ",
@@ -390,7 +396,7 @@ export const EXAMPLES: Record<Language, readonly string[]> = {
   en: [
     "Cotton T-shirts to Hamburg, 50,000 euro",
     "Can I sell leather shoes in France without duty?",
-    "Which EU rules apply to frozen shrimp?",
+    "I want to sell IT services",
   ],
   hi: ["चमड़े के जूते फ्रांस भेजने हैं, 20,000 यूरो के"],
   ta: ["உறைந்த இறாலை ஸ்பெயினுக்கு அனுப்ப வேண்டும், 30,000 யூரோ"],

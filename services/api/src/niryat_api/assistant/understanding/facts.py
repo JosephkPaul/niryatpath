@@ -6,12 +6,13 @@ import re
 from datetime import date
 from functools import cached_property
 
-from niryat_api.assistant.case import Case, CaseFacts
+from niryat_api.assistant.case import Case, CaseFacts, ServiceKind
 from niryat_api.assistant.understanding import amounts
 from niryat_api.assistant.understanding.lexicon import Found, Lexicon
 from niryat_api.assistant.understanding.message import SELF, Message
 from niryat_api.assistant.understanding.places import CITIES, INDIA
 from niryat_api.assistant.understanding.product import product_name
+from niryat_api.assistant.understanding.service import service_in
 from niryat_api.assistant.understanding.sourcing import Sourcing
 from niryat_api.assistant.understanding.tokens import normalise, split
 from niryat_api.assistant.understanding.work import MAKES_THE_FABRIC, MATERIALS
@@ -179,7 +180,13 @@ class Reader:
         return taken | {i for i, token in enumerate(message.tokens) if token.text in firm}
 
     @cached_property
+    def service(self) -> ServiceKind:
+        return service_in(self.message, sells_goods=bool(product_name(self.message, self._taken)))
+
+    @cached_property
     def product(self) -> str:
+        if self.service:
+            return ""  # "design services for textile firms"
         if name := product_name(self.message, self._taken):
             return name
         # "Cashew nuts from Ghana": without another product, the bought goods are what the user sells.
@@ -201,6 +208,14 @@ class Reader:
     # --- the result -------------------------------------------------------------------------------------------------
 
     def facts(self) -> CaseFacts:
+        if self.service:  # materials, steps and weights belong to goods
+            return CaseFacts(
+                service=self.service,
+                destination=self.sourcing.destination,
+                value_eur=amounts.value_eur(self.message),
+                business_name=self._name(_NAME_OF_FIRM),
+                importer_name=self._name(_NAME_OF_BUYER),
+            )
         return CaseFacts(
             product=self.product,
             hs_code=amounts.hs_code(self.message),

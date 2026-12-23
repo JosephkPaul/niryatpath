@@ -57,4 +57,4 @@ def requirements_for(hs_code: str) -> list[Requirement]:
     """Rules for one product, the ones that can stop a shipment first and specific rules before general ones."""
     code = digits(hs_code)
     found = [r for r in load_requirements() if matches_any(code, r.hs)]
-    return sorted(found, key=lambda r: (_ORDER[r.severity], "*" in r.hs, r.title))
+    return sorted(found, key=lambda r: (_ORDER[r.severity], "*" in r.hs, len(r.hs), r.title))

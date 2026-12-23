@@ -758,7 +758,7 @@ export interface components {
              */
             language?: "en" | "hi" | "ta";
             /** Topics */
-            topics?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "general")[];
+            topics?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "services" | "general")[];
             /**
              * Product Code
              * @default
@@ -845,6 +845,13 @@ export interface components {
              * @default
              */
             hs_code?: string;
+            /**
+             * Service
+             * @description What the user sells, if it is a service and no product
+             * @default
+             * @enum {string}
+             */
+            service?: "" | "it" | "other";
             /**
              * Destination
              * @description ISO code of the EU country
@@ -974,6 +981,13 @@ export interface components {
              */
             hs_code?: string;
             /**
+             * Service
+             * @description What the user sells, if it is a service and no product
+             * @default
+             * @enum {string}
+             */
+            service?: "" | "it" | "other";
+            /**
              * Destination
              * @description ISO code of the EU country
              * @default
@@ -1095,6 +1109,7 @@ export interface components {
              * @default {
              *       "product": "",
              *       "hs_code": "",
+             *       "service": "",
              *       "destination": "",
              *       "materials": [],
              *       "rule_id": "",
@@ -1222,7 +1237,7 @@ export interface components {
             summary: string;
             /**
              * Market
-             * @description Size of the market, India's position and the strongest rival, in 2 to 4 sentences
+             * @description Size of the market, India's position and the strongest of the five countries we compare, in 2 to 4 sentences
              */
             market: string;
             /**
@@ -1905,7 +1920,7 @@ export interface components {
              * Topic
              * @description From a tap on a suggestion
              */
-            topic?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "general") | null;
+            topic?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "services" | "general") | null;
             /**
              * Spoken
              * @description The question was dictated
@@ -2324,7 +2339,7 @@ export interface components {
         Suggestion: {
             label: components["schemas"]["Text"];
             /** Topic */
-            topic?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "general") | null;
+            topic?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "services" | "general") | null;
             /**
              * Link
              * @default

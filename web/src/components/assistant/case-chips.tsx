@@ -4,18 +4,21 @@ import { type ASSISTANT_TEXTS, useAssistantTexts } from "~/i18n/assistant";
 import { euro } from "~/lib/format";
 
 type Case = Schema["Case"];
+type Texts = (typeof ASSISTANT_TEXTS)["en"];
 type Shown = keyof (typeof ASSISTANT_TEXTS)["en"]["correct"];
-const SHOWN: Shown[] = ["product", "destination", "value_eur", "net_weight_kg", "materials"];
+const SHOWN: Shown[] = ["product", "service", "destination", "value_eur", "net_weight_kg", "materials"];
 
 /** "Germany" in the language of the page. An unknown code stays as it is. */
 export function countryName(code: string, language: Language): string {
   return new Intl.DisplayNames([language], { type: "region", fallback: "code" }).of(code) ?? code;
 }
 
-function chipText(facts: Case, name: Shown, language: Language): string {
+function chipText(facts: Case, name: Shown, language: Language, texts: Texts): string {
   switch (name) {
     case "product":
       return (facts.product_name && say(facts.product_name, language)) || facts.product || "";
+    case "service":
+      return facts.service ? texts.services[facts.service] : "";
     case "destination":
       return facts.destination ? countryName(facts.destination, language) : "";
     case "value_eur":
@@ -34,7 +37,7 @@ function chipText(facts: Case, name: Shown, language: Language): string {
 export function CaseChips({ facts, onCorrect }: { facts: Case; onCorrect: (start: string) => void }) {
   const { language } = useLanguage();
   const texts = useAssistantTexts();
-  const chips = SHOWN.map((name) => ({ name, value: chipText(facts, name, language) })).filter(
+  const chips = SHOWN.map((name) => ({ name, value: chipText(facts, name, language, texts) })).filter(
     ({ value }) => value,
   );
   if (chips.length === 0) return null;

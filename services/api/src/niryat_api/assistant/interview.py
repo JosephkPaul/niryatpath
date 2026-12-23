@@ -612,8 +612,34 @@ def ask_statement_details(case: Case) -> NextQuestion | None:
     return None
 
 
-def suggestions(case: Case, done: Sequence[Topic]) -> list[Suggestion]:
-    """At most three useful next steps that were not done yet."""
+#: What people ask next, and the note that answers it.
+_ABOUT_SERVICES = {
+    "staff-in-the-eu#1": Text(
+        en="Can I send my staff to a client in the EU?",
+        hi="क्या मैं अपने कर्मचारी EU में ग्राहक के यहाँ भेज सकता हूँ?",
+        ta="என் ஊழியர்களை EU வாடிக்கையாளரிடம் அனுப்பலாமா?",
+    ),
+    "services-tax-and-data#1": Text(
+        en="Do I charge EU VAT on my invoice?",
+        hi="क्या मुझे इनवॉइस पर EU का VAT लगाना है?",
+        ta="என் இன்வாய்ஸில் EU VAT சேர்க்க வேண்டுமா?",
+    ),
+    "services-tax-and-data#2": Text(
+        en="What about the personal data of my clients?",
+        hi="मेरे ग्राहकों के निजी डेटा के लिए क्या नियम हैं?",
+        ta="வாடிக்கையாளர்களின் தனிப்பட்ட தரவுக்கு என்ன விதிகள்?",
+    ),
+}
+
+
+def suggestions(case: Case, done: Sequence[Topic], known: frozenset[str] = frozenset()) -> list[Suggestion]:
+    """At most three useful next steps that were not done yet. ``known`` has the questions and notes so far."""
+    if case.service:
+        return [
+            Suggestion(label=label, topic="services")
+            for note, label in _ABOUT_SERVICES.items()
+            if known.isdisjoint({note, label.en, label.hi, label.ta})
+        ]
     if not case.hs_code:
         return []
     offers: list[Suggestion] = []

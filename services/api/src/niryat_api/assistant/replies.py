@@ -19,6 +19,7 @@ from niryat_api.assistant.understanding.message import Message
 from niryat_api.assistant.understanding.places import CITIES, INDIA
 from niryat_api.assistant.understanding.sourcing import origin_of
 from niryat_api.assistant.understanding.tokens import normalise
+from niryat_api.assistant.understanding.topics import wants_to_import
 from niryat_api.search.text import tokenize
 
 _SHORT = 8
@@ -67,7 +68,7 @@ class Reply:
 
 
 def asks_something(message: Message) -> bool:
-    return message.is_question or bool(_ASKS.find(message.tokens))
+    return message.is_question or bool(_ASKS.find(message.tokens)) or wants_to_import(message)
 
 
 def read_reply(text: str, asked: NextQuestion, today: date) -> Reply | None:

@@ -60,6 +60,7 @@ class State(TypedDict, total=False):
     steps: Annotated[list[dict[str, Any]], join_steps]
     sources: list[dict[str, Any]]
     note_is_enough: bool  # a note answers the question for every product
+    notes_are_weak: bool  # no note fits the question well
     remark: str  # key of a sentence in ``wording.ANSWERS``
     draft: str
     problems: list[str]
@@ -83,6 +84,7 @@ def empty() -> dict[str, Any]:
         "steps": Overwrite([]),
         "sources": [],
         "note_is_enough": False,
+        "notes_are_weak": False,
         "remark": "",
         "draft": "",
         "problems": [],
@@ -115,6 +117,7 @@ _ORDER = (
     "eu_requirements",
     "market_position",
     "best_opportunities",
+    "service_offer",
 )
 #: Only one question is asked. Without the product nothing else can be answered.
 _FIRST_QUESTIONS = ("product",)

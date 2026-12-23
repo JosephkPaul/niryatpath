@@ -16,7 +16,7 @@ REFUSALS: dict[str, Text] = {
         ta="EU-க்கு ஏற்றுமதி பற்றிய கேள்விகளுக்கு மட்டுமே என்னால் உதவ முடியும். உங்கள் கேள்வியை எளிய சொற்களில் மீண்டும் கேளுங்கள்.",
     ),
     "off_topic": Text(
-        en="I can help with exporting to the EU: duty, origin rules, EU requirements, markets and documents.",
+        en="I can only help with trade with the EU: duty, origin rules, EU requirements, markets, documents and services.",
         hi="मैं EU को निर्यात में मदद करता हूँ: शुल्क, मूल के नियम, EU के नियम, बाज़ार और दस्तावेज़।",
         ta="EU-க்கு ஏற்றுமதி செய்ய நான் உதவுகிறேன்: வரி, தோற்ற விதிகள், EU விதிகள், சந்தை, ஆவணங்கள்.",
     ),
@@ -27,6 +27,11 @@ ANSWERS: dict[str, Text] = {
         en="For that I need to know your product.",
         hi="इसके लिए मुझे आपका उत्पाद जानना होगा।",
         ta="அதற்கு உங்கள் பொருள் எது என்று எனக்குத் தெரிய வேண்டும்.",
+    ),
+    "ask_which": Text(
+        en="I found more than one kind of this. Your choice decides the duty and the rules.",
+        hi="इसके एक से ज़्यादा प्रकार मिले। शुल्क और नियम आपके चुनाव पर निर्भर हैं।",
+        ta="இதில் ஒன்றுக்கு மேற்பட்ட வகைகள் உள்ளன. வரியும் விதிகளும் நீங்கள் தேர்வு செய்வதைப் பொறுத்தது.",
     ),
     "unknown_code": Text(
         en="This HS code is not in the EU tariff. Please check it, or tell me your product in words.",
@@ -42,6 +47,11 @@ ANSWERS: dict[str, Text] = {
         en="I did not understand that. Tap an answer, or say it in other words.",
         hi="मैं यह समझ नहीं पाया। किसी उत्तर पर टैप करें या दूसरे शब्दों में बताएँ।",
         ta="எனக்குப் புரியவில்லை. ஒரு பதிலைத் தட்டுங்கள், அல்லது வேறு சொற்களில் சொல்லுங்கள்.",
+    ),
+    "nothing_known": Text(
+        en="I did not understand that. Please say it in other words.",
+        hi="मैं यह समझ नहीं पाया। कृपया दूसरे शब्दों में बताएँ।",
+        ta="எனக்குப் புரியவில்லை. வேறு சொற்களில் சொல்லுங்கள்.",
     ),
     "welcome": Text(
         en="Tell me what you sell, and I find the EU duty, the origin rule and the EU rules for it.",
@@ -116,6 +126,9 @@ PARTS: dict[str, Text] = {
     "market": Text(en="EU market", hi="EU का बाज़ार", ta="EU சந்தை"),
     "opportunities": Text(en="Best opportunities", hi="सबसे अच्छे अवसर", ta="சிறந்த வாய்ப்புகள்"),
     "cost": Text(en="Total cost for the buyer", hi="खरीदार की कुल लागत", ta="வாங்குபவரின் மொத்தச் செலவு"),
+    "services": Text(
+        en="What the agreement says about services", hi="सेवाओं के बारे में समझौता", ta="சேவைகள் பற்றி ஒப்பந்தம்"
+    ),
     "search": Text(en="Searching my notes", hi="नोट्स में खोज रहा हूँ", ta="குறிப்புகளில் தேடுகிறேன்"),
     "write": Text(en="Writing the answer", hi="उत्तर लिख रहा हूँ", ta="பதிலை எழுதுகிறேன்"),
     "statement": Text(

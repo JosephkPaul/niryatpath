@@ -177,7 +177,9 @@ describe("assistant page", () => {
     await user.type(await screen.findByRole("textbox"), "cotton t-shirts, 50000 euro{Enter}");
 
     expect(await screen.findByText("€4,800 less duty")).toBeDefined();
-    expect(screen.getByText("on goods worth €50,000, from the first day of the agreement")).toBeDefined();
+    expect(
+      screen.getByText("on goods worth €50,000, from the first day, if they count as Indian"),
+    ).toBeDefined();
     expect(router.state.location.search).toBe("?chat=c1");
     expect(screen.getByRole("button", { name: "Change: Germany (assumed)" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Save my work" })).toBeDefined();
@@ -208,9 +210,7 @@ describe("assistant page", () => {
     const sent = fakeApi({ ...QUIET, [`${GUEST_URL}ta`]: GUEST, [ASK]: () => events(["answer", ANSWER]) });
     const user = userEvent.setup();
     open("/", routes);
-    expect(
-      await screen.findByRole("button", { name: "Which EU rules apply to frozen shrimp?" }),
-    ).toBeDefined();
+    expect(await screen.findByRole("button", { name: "I want to sell IT services" })).toBeDefined();
     await user.type(screen.getByRole("textbox"), "உறைந்த இறால் ஸ்பெயினுக்கு{Enter}");
     expect(await screen.findByText("€4,800 வரி மிச்சம்")).toBeDefined();
     expect(screen.getByRole("heading", { name: "வெளிநாட்டு மூலப்பொருட்கள் உள்ளனவா?" })).toBeDefined();

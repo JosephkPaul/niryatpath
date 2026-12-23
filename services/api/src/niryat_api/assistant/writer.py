@@ -60,6 +60,8 @@ class ModelRefusedError(RuntimeError):
     """The provider's safety system declined to answer."""
 
 
+#: Share of the words of an answer that its note must have.
+_SAME_CONTENT = 0.5
 _SENTENCE = re.compile(r"(?<=[.!?।])\s+")
 EVERY_LANGUAGE: frozenset[Language] = frozenset({"en", "hi", "ta"})
 
@@ -70,6 +72,16 @@ def without_closing_question(text: str) -> str:
     while len(sentences) > 1 and sentences[-1].endswith("?"):
         text = text.strip().removesuffix(sentences.pop()).rstrip()
     return text
+
+
+def with_basis(text: str, sources: Sequence[Source]) -> str:
+    """Small models forget the citation. Code adds it, but only if one note has most words of the answer."""
+    words = set(tokenize(text))
+    if not words or not sources or "[" in text:
+        return text
+    shares = [len(words & set(tokenize(f"{s.heading} {s.text}"))) / len(words) for s in sources]
+    best = max(range(len(shares)), key=shares.__getitem__)
+    return f"{text} [{sources[best].number}]" if shares[best] >= _SAME_CONTENT else text
 
 
 class ModelWriter:
@@ -112,6 +124,7 @@ _SPOKEN = (
     "market_position",
     "best_opportunities",
     "origin_rule",
+    "service_offer",
 )
 
 
@@ -157,22 +170,27 @@ class TemplateWriter:
         """At most three sentences: the first two results, and what a verdict on origin means."""
         by_tool = {result.tool: result for result in material.results}
         if TemplateWriter._note(material):
-            by_tool.pop("origin_rule", None)  # the note explains the rule better than one general sentence
+            # The note answers the question better than one general sentence.
+            by_tool.pop("origin_rule", None)
+            by_tool.pop("service_offer", None)
         spoken = [by_tool[tool] for tool in _SPOKEN if tool in by_tool][:2]
         sentences = []
         for result in spoken:
             sentences.append(_summary(result))
             if result.tool == "check_origin":
                 sentences.append(VERDICTS[result.data["verdict"]])
-        return " ".join(sentence.to(material.language) for sentence in sentences)
+        proof = {note for result in spoken for note in result.data.get("based_on", [])}
+        cited = "".join(f"[{source.number}]" for source in material.sources if source.passage_id in proof)
+        return " ".join(filter(None, [*(sentence.to(material.language) for sentence in sentences), cited]))
 
     @staticmethod
     def _note(material: Material) -> str:
         """The note that fits best. Our notes are in English, so other languages quote it and say so."""
-        only_the_rule = all(result.tool == "origin_rule" for result in material.results)
+        only_the_rule = all(result.tool in ("origin_rule", "service_offer") for result in material.results)
         if not material.sources or (material.results and material.language != "en"):
             return ""
-        if not only_the_rule and not material.note_is_clear:
+        is_service = any(result.tool == "service_offer" for result in material.results)
+        if (is_service or not only_the_rule) and not material.note_is_clear:
             return ""  # the results are the answer
         note = material.sources[0]
         text = _best_sentences(note.text, material.question, 2 if material.results else 4)

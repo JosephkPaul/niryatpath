@@ -1837,6 +1837,7 @@
         "cost",
         "statement",
         "plan",
+        "services",
         "general"
        ]
       },
@@ -2003,6 +2004,17 @@
       "type": "string",
       "pattern": "^(\\d{6,10})?$",
       "title": "Hs Code",
+      "default": ""
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "",
+       "it",
+       "other"
+      ],
+      "title": "Service",
+      "description": "What the user sells, if it is a service and no product",
       "default": ""
      },
      "destination": {
@@ -2232,6 +2244,17 @@
       "type": "string",
       "pattern": "^(\\d{6,10})?$",
       "title": "Hs Code",
+      "default": ""
+     },
+     "service": {
+      "type": "string",
+      "enum": [
+       "",
+       "it",
+       "other"
+      ],
+      "title": "Service",
+      "description": "What the user sells, if it is a service and no product",
       "default": ""
      },
      "destination": {
@@ -2492,6 +2515,7 @@
       "default": {
        "product": "",
        "hs_code": "",
+       "service": "",
        "destination": "",
        "materials": [],
        "rule_id": "",
@@ -2742,7 +2766,7 @@
      "market": {
       "type": "string",
       "title": "Market",
-      "description": "Size of the market, India's position and the strongest rival, in 2 to 4 sentences"
+      "description": "Size of the market, India's position and the strongest of the five countries we compare, in 2 to 4 sentences"
      },
      "price": {
       "type": "string",
@@ -4461,6 +4485,7 @@
          "cost",
          "statement",
          "plan",
+         "services",
          "general"
         ]
        },
@@ -5440,6 +5465,7 @@
          "cost",
          "statement",
          "plan",
+         "services",
          "general"
         ]
        },

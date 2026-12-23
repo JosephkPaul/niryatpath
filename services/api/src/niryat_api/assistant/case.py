@@ -17,8 +17,9 @@ from niryat_api.language import Text
 from niryat_api.search.text import tokenize
 
 Topic = Literal[
-    "overview", "duty", "origin", "requirements", "market", "cost", "statement", "plan", "general"
+    "overview", "duty", "origin", "requirements", "market", "cost", "statement", "plan", "services", "general"
 ]
+ServiceKind = Literal["", "it", "other"]
 Verdict = Literal["", "QUALIFIES", "NEEDS_REVIEW", "DOES_NOT_QUALIFY"]
 Source = Literal["said", "tapped", "shown", "found", "assumed"]
 
@@ -43,6 +44,9 @@ class CaseFacts(BaseModel):
 
     product: str = Field(default="", max_length=200, description="In plain English words")
     hs_code: str = Field(default="", pattern=r"^(\d{6,10})?$")
+    service: ServiceKind = Field(
+        default="", description="What the user sells, if it is a service and no product"
+    )
     destination: str = Field(default="", pattern=r"^([A-Z]{2})?$", description="ISO code of the EU country")
     value_eur: float | None = Field(default=None, gt=0, le=1e9, description="Value of the shipment")
     net_weight_kg: float | None = Field(default=None, gt=0)
@@ -239,9 +243,11 @@ def merge(case: Case, facts: CaseFacts, source: Source) -> Case:
         sure = {name for name in _known(case) if case.known_from.get(name) != "assumed"}
         new = {name: value for name, value in new.items() if name not in sure}
     base, unsure = case, set(case.unsure)
-    if _is_other_product(case, new):
+    if new.get("service") or _is_other_product(case, new):
         base, unsure = case.model_copy(update=_without_product()), set()
     update = dict(new)
+    if base.service and not new.get("service") and (new.get("product") or new.get("hs_code")):
+        update["service"] = ""  # now it is about goods
     if base.hs_code.startswith(new.get("hs_code", "-")):
         update["hs_code"] = base.hs_code  # the eight digits of before say more than six
     if "materials" in new:
@@ -291,6 +297,10 @@ def case_words(case: Case) -> str:
     product = case.product_name.en or case.product
     lines = {
         "product": ("Product", " ".join(filter(None, [product, case.hs_code and f"(HS {case.hs_code})"]))),
+        "service": (
+            "Sells",
+            {"it": "IT services, no goods", "other": "a service, no goods", "": ""}[case.service],
+        ),
         "destination": (
             "Country of the buyer",
             country_name(case.destination).en if case.destination else "",

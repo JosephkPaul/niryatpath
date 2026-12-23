@@ -65,9 +65,14 @@ class KnowledgeSearch:
         }
         return about or {id_ for id_, note in notes if articles & articles_in(note.text)}
 
-    async def search(self, queries: Sequence[str], *, code: str = "", limit: int = 6) -> list[PassageHit]:
-        """Search with one or more phrasings of the same question and merge the results."""
-        best: dict[str, float] = {}
+    async def search(
+        self, queries: Sequence[str], *, code: str = "", topic: str = "", limit: int = 6
+    ) -> list[PassageHit]:
+        """Search with one or more phrasings of the same question and merge the results.
+
+        With a ``topic``, every note about it is compared with the question, and no other note.
+        """
+        best: dict[str, float] = {id_: 0.0 for id_, note in self._passages.items() if topic in note.topics}
         product = digits(code)
         for query in queries:
             for candidate in await self._source.candidates(query, 24):
@@ -76,12 +81,14 @@ class KnowledgeSearch:
                     continue
                 score = candidate.score * (_product_fit(passage, product) if product else 1.0)
                 best[candidate.id] = max(best.get(candidate.id, 0.0), score)
+        if topic:
+            best = {id_: score for id_, score in best.items() if topic in self._passages[id_].topics}
         cited = self._citing(articles_in(queries[0])) if queries else set()
         best |= {id_: best.get(id_, 0.0) for id_ in cited}
         ranked = sorted(best, key=lambda id_: (id_ not in cited, -best[id_]))
         relevance: dict[str, float] = {}
         if self._reranker and queries:
-            ranked, relevance = await self._rerank(self._reranker, queries[0], ranked[:16])
+            ranked, relevance = await self._rerank(self._reranker, queries[0], ranked[: 24 if topic else 16])
             ranked.sort(key=lambda id_: id_ not in cited)
         return [PassageHit(self._passages[id_], best[id_], relevance.get(id_)) for id_ in ranked[:limit]]
 

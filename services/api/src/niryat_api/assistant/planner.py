@@ -18,10 +18,14 @@ from niryat_api.assistant.understanding.facts import Reader
 from niryat_api.assistant.understanding.message import Message
 from niryat_api.assistant.understanding.places import EU_CODES, INDIA
 from niryat_api.assistant.understanding.sourcing import english_material, origin_of
-from niryat_api.assistant.understanding.topics import topics_of
+from niryat_api.assistant.understanding.topics import speaks_of_trade, topics_of, wants_to_import
 from niryat_api.search.text import english_keywords, tokenize
 
 log = structlog.get_logger()
+
+
+#: Without these words, the note about the other direction does not fit much better than those about exports.
+_IMPORTS = "What happens to India's duty on these EU goods?"
 
 
 class Planner(Protocol):
@@ -33,6 +37,8 @@ class RulePlanner:
 
     async def plan(self, question: str, history: Sequence[Turn], case: Case) -> Plan:
         reader = Reader(question, case, date.today())
+        if not case.hs_code and wants_to_import(reader.message):
+            return Plan(topics=["general"], facts=CaseFacts(), searches=[f"{question}: {_IMPORTS}"])
         facts = reader.facts()
         return Plan(
             topics=topics_of(reader.message, facts), facts=facts, searches=[english_keywords(question)]
@@ -53,6 +59,9 @@ class ModelPlanner:
 
     async def plan(self, question: str, history: Sequence[Turn], case: Case) -> Plan:
         plan = await self._rules.plan(question, history, case)
+        message = Message(question)
+        if not case.hs_code and wants_to_import(message):
+            return plan
         messages = [SystemMessage(PLANNER), HumanMessage(planner_message(question, history, case))]
         try:
             reading = cast(Reading | None, await self._model.ainvoke(messages))
@@ -61,32 +70,45 @@ class ModelPlanner:
             return plan
         if reading is None:
             return plan
-        if reading.off_topic and not _speaks_of_trade(plan):
+        if reading.off_topic and not (speaks_of_trade(message) or _has_facts(plan)):
             return Plan(topics=["general"], facts=CaseFacts(), searches=plan.searches, off_topic=True)
         # The plain question finds notes best. Only a Hindi or Tamil question needs the English words of the model first.
         found, own = [query.strip() for query in reading.searches if query.strip()], plan.searches
         searches = [*own, *found] if question.isascii() else [*found, *own]
+        facts = _facts(message, plan.facts, reading)
+        if plan.facts.service or ("services" in reading.topics and not plan.facts.product):
+            service = {"service": plan.facts.service or "other", "product": ""}
+            facts = facts.model_copy(update=service)
+        elif case.service and set(tokenize(facts.product)).isdisjoint(tokenize(question)):
+            facts = facts.model_copy(update={"product": ""})  # the model took "IT services" from the case
         return Plan(
-            topics=_topics(reading.topics, plan.topics),
-            facts=_facts(Message(question), plan.facts, reading),
+            topics=["services"] if facts.service else _topics(reading.topics, plan.topics, facts, case),
+            facts=facts,
             searches=list(dict.fromkeys(searches))[:3],
             off_topic=False,
         )
 
 
-def _speaks_of_trade(plan: Plan) -> bool:
+def _has_facts(plan: Plan) -> bool:
     """The rules find "cricket" in the list of products, so a product alone does not make a question about trade."""
     facts = plan.facts.model_dump(exclude_defaults=True, exclude={"product"})
     return bool(facts) or not set(plan.topics) <= {"general", "overview"}
 
 
-def _topics(from_model: Sequence[Topic], from_rules: Sequence[Topic]) -> list[Topic]:
+def _topics(
+    from_model: Sequence[Topic], from_rules: Sequence[Topic], facts: CaseFacts, case: Case
+) -> list[Topic]:
     """A document is only prepared when the rules see a clear request for it, because the model may be tricked."""
     if "statement" in from_rules:
         return ["statement"]
     general: list[Topic] = ["general"]
+    ignored: set[Topic] = {"general", "statement", "services"}
+    if not (facts.product or facts.hs_code or case.hs_code):
+        # "How do I find buyers?" and "How do I start?" are no questions for the list of products or an export plan.
+        unnamed: set[Topic] = {"market", "plan"}
+        ignored |= unnamed.difference(from_rules)
     wanted = dict.fromkeys([*from_model, *from_rules])
-    topics: list[Topic] = [topic for topic in wanted if topic not in ("general", "statement")]
+    topics: list[Topic] = [topic for topic in wanted if topic not in ignored]
     return topics or general
 
 

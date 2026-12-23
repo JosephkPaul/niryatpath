@@ -21,7 +21,7 @@ NOT_A_PRODUCT = frozenset(
     "duty tariff rate export import eu europe india indian agreement deal market product good"
     " origin rule certificate label chinese china foreign material raw yarn fabric paper form"
     " book service trade company business other article part free start date record keep need"
-    " want sell price cost value document statement number work new small large".split()
+    " want sell price cost value document statement number work new small large make made hand handmade item thing".split()
 ) | set(tokenize("कपड़ा चीन माल उत्पाद"))
 
 

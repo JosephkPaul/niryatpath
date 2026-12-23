@@ -11,6 +11,7 @@ from niryat_api.assistant.case import Case, NextQuestion, Topic
 from niryat_api.assistant.interview import examine_origin, with_assumptions
 from niryat_api.assistant.questions import ask_exact_code, ask_weight
 from niryat_api.assistant.schemas import ToolResult
+from niryat_api.assistant.service_offer import service_offer
 from niryat_api.assistant.state import Context
 from niryat_api.assistant.summaries import step_line
 from niryat_api.assistant.wording import CODE_NEEDED, NEEDS_AN_ANSWER, PARTS
@@ -130,6 +131,17 @@ async def _cost(context: Context, task: Task) -> Done:
     return Done(step_line(result), [result], found=found, assumed=new)
 
 
+async def _services(context: Context, task: Task) -> Done:
+    case, settings = task.case, context.services.settings
+    offer = service_offer(
+        case.service,
+        case.destination,
+        settings.entry_into_force,
+        is_in_force=settings.agreement_in_force,
+    )
+    return Done(PARTS["services"], [offer])
+
+
 ACTIONS: dict[str, Action] = {
     "duty": _duty,
     "origin": _origin,
@@ -137,12 +149,15 @@ ACTIONS: dict[str, Action] = {
     "market": _market,
     "opportunities": _opportunities,
     "cost": _cost,
+    "services": _services,
 }
 _OF_AN_OVERVIEW = ("duty", "origin", "requirements", "market")
 
 
 def actions_for(topics: Sequence[Topic], case: Case) -> list[str]:
     """The actions that answer these topics. Almost everything needs a product."""
+    if "services" in topics:
+        return ["services"]
     if not case.hs_code:
         return ["opportunities"] if "market" in topics else []
     wanted = [*(_OF_AN_OVERVIEW if "overview" in topics else ()), *topics]

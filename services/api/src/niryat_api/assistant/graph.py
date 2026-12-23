@@ -11,6 +11,7 @@ A workflow and not a free-running agent, because the steps are known. That makes
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import date
@@ -50,7 +51,9 @@ from niryat_api.assistant.statement import statement
 from niryat_api.assistant.summaries import pretty_code
 from niryat_api.assistant.understanding.facts import Reader
 from niryat_api.assistant.understanding.message import Message
+from niryat_api.assistant.understanding.topics import wants_to_import
 from niryat_api.assistant.wording import (
+    ANSWERS,
     CHECKED,
     FOUND_NOTE,
     FOUND_NOTHING,
@@ -63,7 +66,13 @@ from niryat_api.assistant.wording import (
     assumptions,
     noted,
 )
-from niryat_api.assistant.writer import Material, ModelRefusedError, TemplateWriter, without_closing_question
+from niryat_api.assistant.writer import (
+    Material,
+    ModelRefusedError,
+    TemplateWriter,
+    with_basis,
+    without_closing_question,
+)
 from niryat_api.errors import AppError
 from niryat_api.language import Text
 from niryat_api.observability import NODE_SECONDS
@@ -190,7 +199,8 @@ async def _products_for(products: ProductSearch, words: str) -> list[ProductHit]
     """One product if the words are clear, otherwise the few that fit."""
     if hits := products.mentioned(words):
         return hits
-    hits = await products.search(words, 4)  # rare products and spelling mistakes
+    telling = [word for word in words.split() if set(tokenize(word)) - NOT_A_PRODUCT]
+    hits = await products.search(" ".join(telling) or words, 4)  # rare products and spelling mistakes
     wanted = set(tokenize(words)) - NOT_A_PRODUCT
     is_clear = bool(hits) and bool(wanted) and wanted <= set(tokenize(hits[0].product.search_text))
     return hits[:1] if is_clear else hits
@@ -217,6 +227,12 @@ async def _with_product(products: ProductSearch, case: Case) -> tuple[Case, list
     return case.model_copy(update={"product_name": name}), [], ""
 
 
+def _topics_for(case: Case, topics: list[Topic]) -> list[Topic]:
+    """Whoever sells a service gets no answer about duty, origin or a statement, because there is none."""
+    sells_service = bool(case.service) and not (case.product or case.hs_code)
+    return ["services"] if sells_service and topics != ["general"] else topics
+
+
 async def update_case(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     """Adds what the message said, tapped or showed, and finds the product: by code, by words, or from the page."""
     before = case_of(state)
@@ -226,9 +242,12 @@ async def update_case(state: State, runtime: Runtime[Context]) -> dict[str, Any]
         case = merge(case, CaseFacts.model_validate(given), state.get("facts_from", "tapped"))
     case = merge(case, said, "said")
     page = state.get("page_product", "")
-    if page and case.product == before.product and case.hs_code == before.hs_code:
+    if page and not said.service and case.product == before.product and case.hs_code == before.hs_code:
         case = merge(case, CaseFacts(hs_code=page), "found")
+    topics = _topics_for(case, state["topics"])
     case, hits, problem = await _with_product(runtime.context.services.products, case)
+    if len(hits) > 1 and problem == "ask_product":
+        problem = "ask_which"
 
     steps = []
     new = [name for name in CaseFacts.model_fields if getattr(case, name) != getattr(before, name)]
@@ -242,11 +261,13 @@ async def update_case(state: State, runtime: Runtime[Context]) -> dict[str, Any]
         steps.append(step("product", SEVERAL_PRODUCTS.fill(count=str(len(hits)))))
     case_data = case.model_dump(mode="json")
     say("case", case=case_data)
-    update: dict[str, Any] = {"case": Overwrite(case_data), "steps": steps}
-    needs_product = bool(set(state["topics"]) - {"general", "market"}) or (
-        "market" in state["topics"] and bool(case.product)
+    update: dict[str, Any] = {"case": Overwrite(case_data), "steps": steps, "topics": topics}
+    needs_product = bool(set(topics) - {"general", "market", "services"}) or (
+        "market" in topics and bool(case.product)
     )
-    is_first_contact = state["topics"] == ["general"] and not case.product and not _is_question(state)
+    is_first_contact = (
+        topics == ["general"] and not (case.product or case.service) and not _is_question(state)
+    )
     if problem and needs_product and not state["remark"]:
         update |= {"remark": problem, "questions": plain([ask_product(hits)])}
     elif problem and is_first_contact and state["remark"] in ("", "what_next"):
@@ -268,7 +289,16 @@ def _is_question(state: State) -> bool:
 
 def _wants_notes(state: State) -> bool:
     """Notes answer questions. For a description of an export, the calculators say everything."""
-    return _is_question(state) or ("general" in state["topics"] and not state["is_answered"])
+    is_open = bool({"general", "services"} & set(state["topics"]))
+    return _is_question(state) or (is_open and not state["is_answered"])
+
+
+def _subject(state: State) -> str:
+    """Services and imports have notes of their own. The many notes about exports would only distract."""
+    if "services" in state["topics"]:
+        return "services"
+    is_import = not case_of(state).hs_code and wants_to_import(Message(state["question"]))
+    return "import" if is_import else ""
 
 
 def route_work(state: State) -> list[Send] | str:
@@ -294,7 +324,12 @@ def route_work(state: State) -> list[Send] | str:
             "queries": state["searches"] or [state["question"]],
             "code": case.hs_code,
             "language": state["language"],
-            "refuse_below": refuse_below if topics == ["general"] and not case.hs_code else None,
+            "refuse_below": refuse_below
+            if topics == ["general"] and not (case.hs_code or case.service)
+            else None,
+            "topic": _subject(state),
+            "is_question": _is_question(state),
+            "is_short": Message(state["question"]).length <= 3,
             "needs_product": asked is not None,
             "codes": [choice.facts.hs_code for choice in asked.choices] if asked else [],
         }
@@ -348,27 +383,36 @@ def _source(number: int, hit: PassageHit) -> Source:
 
 async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[str, Any]:
     step("search", PARTS["search"], "active")
-    hits = await runtime.context.services.knowledge.search(call["queries"], code=call["code"], limit=5)
+    hits = await runtime.context.services.knowledge.search(
+        call["queries"], code=call["code"], topic=call["topic"], limit=24 if call["topic"] else 5
+    )
     best = max((hit.relevance for hit in hits if hit.relevance is not None), default=None)
     if best is not None and call["refuse_below"] is not None and best < call["refuse_below"]:
+        is_unclear = call["is_short"] and not call["is_question"]
         refusal = answer(
-            REFUSALS["off_topic"].to(call["language"]),
-            "refused",
+            (ANSWERS["nothing_known"] if is_unclear else REFUSALS["off_topic"]).to(call["language"]),
+            "clarify" if is_unclear else "refused",
             {"language": call["language"], "topics": ["general"]},
             question=ask_product(),
         )
         return {**refusal, "steps": [step("search", FOUND_NOTHING)]}
+    if call["topic"] and not call["is_question"]:
+        best = None  # "I sell IT services" asks for the whole picture, not for one note
     is_clear = (
         best is not None and best >= CLEAR_ANSWER and _is_about(call["queries"][0], hits[0], call["codes"])
     )
     if best is not None and (call["needs_product"] or (is_clear and len(call["queries"]) == 1)):
         hits = [hit for hit in hits if (hit.relevance or 0) >= 0]  # weaker notes would only distract
+    if call["topic"] and is_clear:
+        hits = hits[:6]
     if call["needs_product"]:
         hits = [hit for hit in hits if _is_about(call["queries"][0], hit, call["codes"])]
     line = FOUND_NOTE.fill(title=hits[0].passage.title) if hits else FOUND_NOTHING
     return {
         # "How long must I keep records?" is about origin but needs no product
         "note_is_enough": is_clear,
+        # Few translated words score low even when the note is right, so this only counts for English.
+        "notes_are_weak": call["language"] == "en" and best is not None and best < 0,
         "sources": plain(_source(number, hit) for number, hit in enumerate(hits, start=1)),
         "steps": [step("search", line)],
     }
@@ -380,7 +424,7 @@ async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[
 def _material(state: State) -> Material:
     question = question_of(state)
     results, remark = results_of(state), state["remark"]
-    if remark in {"ask_product", "unknown_code"} and question is None:
+    if remark in {"ask_product", "ask_which", "unknown_code"} and question is None:
         remark = ""  # a note answers it without the product
     if not remark and "plan" in state["topics"]:
         remark = "plan"
@@ -405,7 +449,11 @@ def _material(state: State) -> Material:
 async def write(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     material, writer = _material(state), runtime.context.writer
     # Nothing to explain, or the rule on its own: a model would try to judge the product before the engine can.
-    is_fixed = not material.has_content or any(result.tool == "origin_rule" for result in material.results)
+    # What the agreement offers a service is a legal text, so its summary is fixed until somebody asks for more.
+    fixed = {"origin_rule"}
+    if not _is_question(state) or (material.case.service == "other" and not material.note_is_clear):
+        fixed.add("service_offer")
+    is_fixed = not material.has_content or any(result.tool in fixed for result in material.results)
     if is_fixed or material.language not in writer.languages:
         writer = TemplateWriter()
     is_model = not isinstance(writer, TemplateWriter)
@@ -420,6 +468,8 @@ async def write(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
             say("token", text=piece)
         if is_model:
             draft = without_closing_question(draft)
+            if material.note_is_clear or not material.results or material.case.service:
+                draft = with_basis(draft, material.sources)
             # Not left to the model, because the user must always hear about a guess.
             if assumed := assumptions(material.case, material.assumed):
                 draft += f"\n\n{assumed.to(material.language)}"
@@ -435,6 +485,13 @@ async def write(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
         problems = ["The language model is not available."]
         return {"draft": "", "attempts": MAX_ATTEMPTS, "problems": problems, "steps": steps}
     return {"draft": draft.strip(), "attempts": attempt, "problems": [], "steps": steps}
+
+
+def _numbered(text: str, cited: list[Source]) -> tuple[str, list[Source]]:
+    """The user sees only the cited notes, so their numbers start at 1."""
+    new = {source.number: number for number, source in enumerate(cited, start=1)}
+    text = re.sub(r"\[(\d+)\]", lambda found: f"[{new.get(int(found[1]), int(found[1]))}]", text)
+    return text, [source.model_copy(update={"number": new[source.number]}) for source in cited]
 
 
 async def verify(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
@@ -464,6 +521,10 @@ async def verify(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     elif material.failed and not material.results:
         outcome = "fallback"
     cited = [source for source in material.sources if f"[{source.number}]" in text]
+    text, cited = _numbered(text, cited)
+    # Without a citation, a note is only worth a look if it fits the question.
+    is_far_off = state["notes_are_weak"] and "services" not in state["topics"]
+    others = [] if material.results and is_far_off else material.sources[:2]
     return {
         "problems": [],
         "steps": [step("write", CHECKED)] if is_by_model else [],
@@ -472,7 +533,7 @@ async def verify(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
             outcome,
             state,
             results=material.results,
-            sources=cited or material.sources[:2],
+            sources=cited or others,
             checks=checks,
             question=question,
         ),
@@ -504,7 +565,10 @@ async def finish(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
             done = without(done, "plan")
         is_new_statement = bool(made.statement_id) and runtime.context.is_guest
         offers = [_ACCOUNT] if is_new_statement else []
-        offers = [*offers, *suggestions(case, done)][:3]
+        known = {state["question"], *(turn["text"] for turn in state.get("history", []))}
+        if _is_question(state):
+            known |= {source.passage_id for source in made.sources}
+        offers = [*offers, *suggestions(case, done, frozenset(known))][:3]
     names = names_of(case)
     complete = {"case": case, "steps": state.get("steps", []), "suggestions": offers, **names}
     return {"answer": Answer.model_validate(made.model_dump() | complete).model_dump(mode="json")}

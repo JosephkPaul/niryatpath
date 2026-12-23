@@ -33,6 +33,7 @@ const CARDS: Record<string, { needs: string[]; Body: (props: { result: Result })
   landed_cost: { needs: ["today", "under_agreement"], Body: CostBody },
   market_position: { needs: ["eu_import_eur"], Body: MarketBody },
   best_opportunities: { needs: ["items"], Body: OpportunitiesBody },
+  service_offer: { needs: ["kind"], Body: ServiceBody },
 };
 
 function ResultCard({ result }: { result: Result }) {
@@ -48,7 +49,7 @@ function ResultCard({ result }: { result: Result }) {
       <Body result={result} />
       <div className="card-more">
         {/* A plain card without a sentence would be empty, so it shows its facts openly. */}
-        {(result.facts.length > 0 || result.link) && (
+        {(result.facts.length > 0 || result.link) && Body !== ServiceBody && (
           <details open={isPlain && !summaryOf(result, language)}>
             <summary>{texts.details}</summary>
             {result.tool === "check_origin" && !isPlain && <Improvements result={result} />}
@@ -83,6 +84,11 @@ function Summary({ result }: { result: Result }) {
   const { language } = useLanguage();
   const summary = summaryOf(result, language);
   return summary && <p>{summary}</p>;
+}
+
+/** The text of the answer is the summary, so the card only has the conditions. */
+function ServiceBody({ result }: { result: Result }) {
+  return <Facts facts={result.facts} />;
 }
 
 function PlainBody({ result }: { result: Result }) {
