@@ -26,6 +26,7 @@ class OpportunityInfo(BaseModel):
     india_eur: float
     india_share: float
     india_growth: float | None
+    india_eur_per_kg: float | None = Field(description="Average price of the imports from India")
     top_rival: str | None
     rival_share: float | None
     normal_pct: float | None
@@ -33,6 +34,9 @@ class OpportunityInfo(BaseModel):
     agreement_pct: float | None
     agreement_year5_pct: float | None
     yearly_saving_eur: float
+    has_other_charges: bool = Field(
+        description="A part of the duty depends on weight or recipe. It is missing in the rates."
+    )
     has_quota: bool
     parts: dict[str, float] = Field(
         description="Score parts from 0 to 1: duty, size, presence, growth, headroom"
@@ -65,6 +69,7 @@ def to_info(row: Opportunity, product: CatalogueProduct) -> OpportunityInfo:
         india_eur=row.india_eur,
         india_share=row.india_share,
         india_growth=row.india_growth,
+        india_eur_per_kg=row.india_eur_per_kg,
         top_rival=row.top_rival,
         rival_share=row.rival_share,
         normal_pct=row.mfn_pct,
@@ -72,6 +77,7 @@ def to_info(row: Opportunity, product: CatalogueProduct) -> OpportunityInfo:
         agreement_pct=row.fta_year1_pct,
         agreement_year5_pct=row.fta_year5_pct,
         yearly_saving_eur=row.yearly_saving_eur,
+        has_other_charges=not row.is_simple,
         has_quota=row.quota_lines > 0,
         parts={
             "duty": row.duty_score,

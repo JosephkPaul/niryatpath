@@ -1,3 +1,5 @@
+from typing import Any
+
 import httpx
 import pytest
 from niryat_api.assistant.toolbox import Toolbox
@@ -67,6 +69,8 @@ async def test_unknown_products_give_a_helpful_answer(client: httpx.AsyncClient)
         response = await client.get(path)
         assert response.status_code == 404
         assert "999999" in response.json()["detail"]
+    guided = await client.post("/api/v1/origin/guide", json={"case": {"hs_code": "999999"}})
+    assert guided.status_code == 404
     assert (await client.get("/api/v1/products/abc")).status_code == 422
 
 
@@ -131,6 +135,40 @@ async def test_origin_check_explains_the_verdict(client: httpx.AsyncClient) -> N
     assert result["rules"][0]["alternatives"][0]["checks"]
 
 
+async def test_the_guided_origin_check_asks_one_question_at_a_time(client: httpx.AsyncClient) -> None:
+    async def guide(**body: Any) -> dict[str, Any]:
+        response = await client.post("/api/v1/origin/guide", json=body)
+        assert response.status_code == 200, response.text
+        found: dict[str, Any] = response.json()
+        return found
+
+    start = await guide(case={"hs_code": "610910"})
+    assert start["result"] is None
+    assert start["question"]["id"] == "steps"
+    assert start["question"]["text"]["en"].startswith("Cotton T-shirts")
+
+    knitting = start["question"]["choices"][0]["facts"]
+    done = await guide(case=start["case"], facts=knitting)
+    assert done["question"] is None
+    assert done["result"]["data"]["verdict"] == done["case"]["verdict"] == "QUALIFIES"
+    assert done["case"]["known_from"]["operations"] == "tapped"
+    # The page saves this request, so it has to lead to the same verdict.
+    checked = await client.post("/api/v1/origin/check", json=done["production"])
+    assert checked.json()["verdict"] == "QUALIFIES"
+
+
+async def test_the_guided_origin_check_accepts_that_nobody_knows(client: httpx.AsyncClient) -> None:
+    case: dict[str, Any] = {"hs_code": "610910"}
+    facts: dict[str, Any] = {}
+    for _ in range(8):
+        found = (await client.post("/api/v1/origin/guide", json={"case": case, "facts": facts})).json()
+        if found["question"] is None:
+            break
+        case, facts = found["case"], found["question"]["choices"][-1]["facts"]
+    assert found["case"]["verdict"] == "NEEDS_REVIEW"
+    assert any(fact["label"] == "Find out" for fact in found["result"]["facts"])
+
+
 async def test_requirements_separate_current_and_future_rules(client: httpx.AsyncClient) -> None:
     leather = (await client.get("/api/v1/requirements/420221")).json()
     assert leather[0]["severity"] == "blocker"
@@ -158,3 +196,11 @@ async def test_health_and_security_headers(client: httpx.AsyncClient) -> None:
     assert "niryat_http_request_seconds" in (await client.get("/metrics")).text
     echoed = await client.get("/healthz", headers={"x-request-id": "trace-1"})
     assert echoed.headers["x-request-id"] == "trace-1"
+
+
+async def test_a_duty_by_weight_is_not_shown_as_zero(client: httpx.AsyncClient) -> None:
+    rice = (await client.get("/api/v1/products/100630")).json()["market"]
+    shirts = (await client.get("/api/v1/products/610910")).json()["market"]
+    assert rice["today_pct"] == 0
+    assert (rice["has_other_charges"], shirts["has_other_charges"]) == (True, False)
+    assert shirts["india_eur_per_kg"] > 1

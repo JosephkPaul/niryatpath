@@ -177,7 +177,7 @@ describe("assistant page", () => {
     await user.type(await screen.findByRole("textbox"), "cotton t-shirts, 50000 euro{Enter}");
 
     expect(await screen.findByText("€4,800 less duty")).toBeDefined();
-    expect(screen.getByText("on goods worth €50,000, from the first day of the agreement")).toBeDefined();
+    expect(screen.getByText("on goods worth €50,000, from the first day, if they count as Indian")).toBeDefined();
     expect(router.state.location.search).toBe("?chat=c1");
     expect(screen.getByRole("button", { name: "Change: Germany (assumed)" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Save my work" })).toBeDefined();

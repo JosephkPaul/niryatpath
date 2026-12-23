@@ -256,12 +256,21 @@ _CONDITION = re.compile(
     r"\b(if|whether|once|must|need|needs|when|before|until|only|to)\b|अगर|यदि|तो|कि क्या|जब|என்றால்|ஆனால்|வேண்டும்|போது|முன்",
     re.IGNORECASE,
 )
+#: Our trade statistics have India and five other countries. The biggest seller of all may be one that we do not see.
+_BIGGEST_RIVAL = re.compile(
+    r"\b(strongest|biggest|largest|main|top|leading|greatest)\b[^.!?]{0,30}"
+    r"\b(rivals?|competitors?|competition|suppliers?|sellers?|exporters?)\b"
+    r"|सबसे\s+(बड़\S*|मज़बूत|मजबूत|ताकतवर)\s+(प्रतिस्पर्धी|प्रतिद्वंद्वी|प्रतियोगी)|(வலுவான|மிகப்பெரிய|முக்கிய)\s+போட்டியாள",
+    re.IGNORECASE,
+)
+_AMONG_THE_FIVE = re.compile(r"\b(five|compared?|among)\b|पाँच|तुलना|ஐந்து|ஒப்பிடு", re.IGNORECASE)
 _TAG = re.compile(r"</?[a-z_]+>")
 
 
-def _claims_a_verdict(text: str) -> bool:
+def _says(claim: re.Pattern[str], text: str, *, unless: re.Pattern[str]) -> bool:
+    """Is there a sentence with the claim that does not limit it?"""
     return any(
-        _VERDICT.search(sentence) and not _CONDITION.search(sentence)
+        claim.search(sentence) and not unless.search(sentence)
         for sentence in re.split(r"(?<=[.!?।])\s+", text)
     )
 
@@ -300,8 +309,12 @@ def check_answer(
         problems.append(f"These citations do not exist: {', '.join(f'[{n}]' for n in unknown)}.")
     if sources and not results and not cited:
         problems.append("The answer cites no note.")
-    if is_origin_open and _claims_a_verdict(text):
+    if is_origin_open and _says(_VERDICT, text, unless=_CONDITION):
         problems.append("The origin check is not finished. Do not say whether the product counts as Indian.")
+    if _says(_BIGGEST_RIVAL, text, unless=_AMONG_THE_FIVE):
+        problems.append(
+            "The statistics compare only five countries. Do not call one of them the biggest rival of all."
+        )
     if _TAG.search(text):
         problems.append("Write plain text without tags such as <facts>.")
     if language in _SCRIPTS and not _is_in_script(text, language):

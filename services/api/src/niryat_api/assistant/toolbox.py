@@ -19,9 +19,11 @@ from niryat_api.assistant.summaries import (
     duty_summary,
     euro,
     group_summary,
+    has_rival,
     large_amount,
     market_summary,
     month,
+    not_included,
     opportunities_summary,
     pretty_code,
     requirements_summary,
@@ -200,7 +202,7 @@ class Toolbox:
         )
 
     async def market_position(self, code: Code) -> ToolResult:
-        """EU imports of a product, India's share, the strongest rival country and the yearly duty saving."""
+        """EU imports of a product, India's share, the biggest seller of five other countries, and the duty saving."""
         async with self._services.database.session() as session:
             product, _ = await tariffs.product_group(session, code)
             row = await tariffs.opportunity(session, code)
@@ -221,15 +223,19 @@ class Toolbox:
                 value_hi=f"{large_amount(info.india_eur).hi}, कुल का {info.india_share:.1%}",
             ),
         ]
-        if info.top_rival and info.rival_share is not None:
+        if info.top_rival and has_rival(info):
             rivals = load_partners()
             compared = ", ".join(name for code, (name, _) in rivals.items() if code != "IN")
+            compared_hi = ", ".join(name for code, (_, name) in rivals.items() if code != "IN")
+            # Plans look for the start of this label, see ``plans/checks.py``.
             facts.append(
                 Fact(
-                    label=f"Strongest rival among {compared}",
-                    label_hi="सबसे बड़ा प्रतिस्पर्धी",
-                    value=f"{rivals[info.top_rival][0]} with {info.rival_share:.1%}",
-                    value_hi=f"{rivals[info.top_rival][0]}: {info.rival_share:.1%}",
+                    label="Strongest rival among the five countries we compare",
+                    label_hi="जिन पाँच देशों से तुलना की, उनमें सबसे आगे",
+                    value=f"{rivals[info.top_rival][0]} with {info.rival_share:.1%}"
+                    f" (compared: {compared}. Other countries can sell more)",
+                    value_hi=f"{rivals[info.top_rival][1]}: {info.rival_share:.1%}"
+                    f" (तुलना: {compared_hi}। दूसरे देश इससे ज़्यादा बेच सकते हैं)",
                 )
             )
         if info.india_growth is not None:
@@ -243,14 +249,14 @@ class Toolbox:
             )
         facts += [
             Fact(
-                label="Duty that buyers would save per year",
-                label_hi="प्रति वर्ष शुल्क बचत",
+                label="Duty that buyers would save in the first year, on what India sells there today",
+                label_hi="भारत की आज की बिक्री पर पहले वर्ष की शुल्क बचत",
                 value=large_amount(info.yearly_saving_eur).en,
                 value_hi=large_amount(info.yearly_saving_eur).hi,
             ),
             Fact(
-                label="Opportunity rank",
-                label_hi="अवसर क्रम",
+                label="Place in our ranking of chances",
+                label_hi="अवसरों की हमारी सूची में स्थान",
                 value=f"{info.rank} of all products",
                 value_hi=f"सभी उत्पादों में {info.rank}",
             ),
@@ -288,7 +294,8 @@ class Toolbox:
                     value=(
                         f"duty {percent(item.today_pct)} today, {percent(item.agreement_pct)} in year 1,"
                         f" {percent(item.agreement_year5_pct)} in year 5;"
-                        f" EU imports {large_amount(item.eu_import_eur).en}; buyers would save {large_amount(item.yearly_saving_eur).en} per year"
+                        f" EU imports {large_amount(item.eu_import_eur).en}; buyers would save {large_amount(item.yearly_saving_eur).en}"
+                        " in the first year, on what India sells there today"
                     ),
                     value_hi=(
                         f"शुल्क आज {percent(item.today_pct)}, वर्ष 1 में {percent(item.agreement_pct)},"
@@ -306,10 +313,11 @@ class Toolbox:
         """What an EU buyer pays at the door for a shipment, today and under the agreement."""
         async with self._services.database.session() as session:
             result = await landed_cost.compare(session, self._services.engine, shipment, self._start)
+        missing = not_included(shipment)
         return ToolResult(
             tool="landed_cost",
             title=f"Landed cost in {result.country.name}",
-            **_summary(cost_summary(result)),
+            **_summary(cost_summary(result, shipment)),
             facts=[
                 Fact(
                     label="Today",
@@ -329,6 +337,7 @@ class Toolbox:
                     label_hi="कीमत बढ़ाने की गुंजाइश",
                     value=percent(result.price_room_percent),
                 ),
+                Fact(label="Not included", label_hi="शामिल नहीं", value=missing.en, value_hi=missing.hi),
             ],
             link="/landed-cost",
             data=result.model_dump(mode="json"),

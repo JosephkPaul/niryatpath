@@ -143,24 +143,30 @@ def requirements_summary(titles: Sequence[str]) -> Text:
             ta="சுங்கத்தைத் தவிர, இந்தப் பொருளுக்குத் தனி EU விதிகள் எங்கள் பட்டியலில் இல்லை.",
         )
     return Text(
-        en="{count} EU rules matter for this product. Start with: {first}.",
-        hi="इस उत्पाद के लिए EU के {count} नियम ज़रूरी हैं। पहले यह देखें: {first}।",
-        ta="இந்தப் பொருளுக்கு {count} EU விதிகள் முக்கியம். முதலில் பாருங்கள்: {first}.",
+        en="We list {count} EU rules for this product. Start with: {first}.",
+        hi="हमारी सूची में इस उत्पाद के लिए EU के {count} नियम हैं। पहले यह देखें: {first}।",
+        ta="இந்தப் பொருளுக்கு {count} EU விதிகள் எங்கள் பட்டியலில் உள்ளன. முதலில் பாருங்கள்: {first}.",
     ).fill(count=str(len(titles)), first=titles[0])
 
 
+def has_rival(info: markets.OpportunityInfo) -> bool:
+    """Below this share the reader would see 0.0 %."""
+    return bool(info.top_rival) and (info.rival_share or 0) >= 0.0005
+
+
 def market_summary(info: markets.OpportunityInfo) -> Text:
+    """Our statistics have India and five other countries. So nobody may be called the biggest seller of all."""
     text = Text(
         en="The EU buys {total} of this a year from outside the EU, and {share} of it comes from India.",
         hi="EU हर साल बाहर से {total} का यह माल खरीदता है। भारत का हिस्सा {share} है।",
         ta="EU ஆண்டுதோறும் வெளியிலிருந்து {total} மதிப்புக்கு இதை வாங்குகிறது. இந்தியாவின் பங்கு {share}.",
     ).fill(total=large_amount(info.eu_import_eur), share=f"{info.india_share:.1%}")
-    if not info.top_rival or info.rival_share is None:
+    if not info.top_rival or not has_rival(info):
         return text
     rival = Text(
-        en="{text} Your strongest rival is {rival} with {share}.",
-        hi="{text} सबसे बड़ा प्रतिस्पर्धी: {rival}, {share}।",
-        ta="{text} வலுவான போட்டியாளர்: {rival}, {share}.",
+        en="{text} Of the five countries we compare with India, {rival} sells most: {share}.",
+        hi="{text} जिन पाँच देशों से हम भारत की तुलना करते हैं, उनमें सबसे ज़्यादा {rival} बेचता है: {share}।",
+        ta="{text} இந்தியாவுடன் நாங்கள் ஒப்பிடும் ஐந்து நாடுகளில் அதிகம் விற்பது {rival}: {share}.",
     )
     return rival.fill(text=text, rival=country_name(info.top_rival), share=f"{info.rival_share:.1%}")
 
@@ -171,26 +177,51 @@ def opportunities_summary(items: Sequence[markets.OpportunityInfo]) -> Text:
         hi="; ".join(item.name_hi or item.name for item in items[:3]),
     )
     return Text(
-        en="The best chances under the agreement: {names}.",
-        hi="समझौते के तहत सबसे अच्छे अवसर: {names}।",
-        ta="ஒப்பந்தத்தின் கீழ் சிறந்த வாய்ப்புகள்: {names}.",
+        en="These products are at the top of our ranking: {names}. It looks at the duty cut, the EU market and what India"
+        " sells there today.",
+        hi="हमारी सूची में सबसे ऊपर: {names}। इसमें शुल्क की कमी, EU का बाज़ार और वहाँ भारत की आज की बिक्री देखी जाती है।",
+        ta="எங்கள் தரவரிசையில் முதலில் உள்ளவை: {names}. வரிக் குறைப்பு, EU சந்தை, அங்கே இந்தியாவின் இன்றைய விற்பனை ஆகியவற்றை"
+        " இது பார்க்கிறது.",
     ).fill(names=names)
 
 
-def cost_summary(result: landed_cost.LandedCostResponse) -> Text:
+_COST_PARTS = {
+    "freight_eur": Text(en="freight", hi="भाड़ा", ta="சரக்குக் கட்டணம்"),
+    "insurance_eur": Text(en="insurance", hi="बीमा", ta="காப்பீடு"),
+    "handling_eur": Text(en="port costs", hi="पोर्ट का खर्च", ta="துறைமுகச் செலவு"),
+}
+
+
+def not_included(shipment: landed_cost.LandedCostRequest) -> Text:
+    """The costs that nobody told us. VAT is never part of the sum, because it is paid on its own."""
+    parts = [name for field, name in _COST_PARTS.items() if not getattr(shipment, field)]
+    english = [part.en for part in parts]
+    return Text(
+        en=" and ".join(filter(None, [", ".join(english), "import VAT"])),
+        hi=", ".join([*(part.hi for part in parts), "आयात VAT"]),
+        ta=", ".join([*(part.ta for part in parts), "இறக்குமதி VAT"]),
+    )
+
+
+def cost_summary(result: landed_cost.LandedCostResponse, shipment: landed_cost.LandedCostRequest) -> Text:
     if result.buyer_saves <= 0:
         text = Text(
-            en="Buyer in {country}: this shipment costs {today} in total, and the agreement does not change that.",
-            hi="खरीदार, {country}: इस शिपमेंट की कुल लागत {today} है। समझौते से यह नहीं बदलेगी।",
-            ta="வாங்குபவர், {country}: இந்தச் சரக்கின் மொத்தச் செலவு {today}. ஒப்பந்தத்தால் இது மாறாது.",
+            en="For your buyer in {country}, goods and duty cost {today}, and the agreement does not change that."
+            " Not included: {missing}.",
+            hi="खरीदार, {country}: माल और शुल्क मिलाकर {today}। समझौते से यह नहीं बदलेगा। इसमें शामिल नहीं: {missing}।",
+            ta="வாங்குபவர், {country}: சரக்கும் வரியும் சேர்த்து {today}. ஒப்பந்தத்தால் இது மாறாது. இதில் சேராதவை: {missing}.",
         )
     else:
         text = Text(
-            en="Buyer in {country}: this shipment costs {today} in total today and {later} under the agreement, {saved} less.",
-            hi="खरीदार, {country}: इस शिपमेंट की कुल लागत आज {today} है और समझौते के तहत {later}, यानी {saved} कम।",
-            ta="வாங்குபவர், {country}: இந்தச் சரக்கின் மொத்தச் செலவு இன்று {today}, ஒப்பந்தத்தின் கீழ் {later}. {saved} குறைவு.",
+            en="For your buyer in {country}, goods and duty cost {today} today and {later} under the agreement, {saved} less."
+            " Not included: {missing}.",
+            hi="खरीदार, {country}: माल और शुल्क मिलाकर आज {today}, समझौते के तहत {later}, यानी {saved} कम।"
+            " इसमें शामिल नहीं: {missing}।",
+            ta="வாங்குபவர், {country}: சரக்கும் வரியும் சேர்த்து இன்று {today}, ஒப்பந்தத்தின் கீழ் {later}. {saved} குறைவு."
+            " இதில் சேராதவை: {missing}.",
         )
     return text.fill(
+        missing=not_included(shipment),
         country=country_name(result.country.code),
         today=euro(result.today.landed_cost),
         later=euro(result.under_agreement.landed_cost),

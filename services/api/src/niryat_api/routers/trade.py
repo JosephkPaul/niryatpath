@@ -8,10 +8,16 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel
 
+from niryat_api.assistant.case import Case, CaseFacts, NextQuestion, merge
+from niryat_api.assistant.interview import examine_origin, production
+from niryat_api.assistant.schemas import ToolResult
+from niryat_api.assistant.toolbox import Toolbox
 from niryat_api.database.models import CatalogueProduct
 from niryat_api.deps import ServicesDep, SessionDep
 from niryat_api.domain import landed_cost, markets, origin, requirements, tariffs
 from niryat_api.errors import NotFound
+from niryat_api.language import Text
+from niryat_api.services import Services
 
 router = APIRouter(tags=["trade"])
 HsCode = Annotated[str, Path(pattern=r"^\d{6,10}$", description="6 to 10 digits, without dots")]
@@ -36,6 +42,20 @@ class Agreement(BaseModel):
     signed_on: date
     in_force: bool
     start: date  # a forecast until the agreement is in force
+
+
+class OriginGuideRequest(BaseModel):
+    case: Case
+    facts: CaseFacts = CaseFacts()
+
+
+class OriginGuide(BaseModel):
+    """Where the origin check stands: a question that is still open, or the result."""
+
+    case: Case
+    question: NextQuestion | None
+    result: ToolResult | None
+    production: origin.OriginCheckRequest | None
 
 
 @router.get("/agreement")
@@ -101,10 +121,16 @@ async def compare_landed_cost(
     return await landed_cost.compare(session, services.engine, body, services.settings.entry_into_force)
 
 
+def _known_product(services: Services, code: str) -> CatalogueProduct:
+    product = services.products.get(code)
+    if product is None:
+        raise NotFound(f"There is no product group {code[:6]} in the EU tariff.")
+    return product
+
+
 @router.get("/origin/rules/{code}")
 async def origin_rules(code: HsCode, services: ServicesDep) -> origin.OriginRulesResponse:
-    if services.products.get(code) is None:
-        raise NotFound(f"There is no product group {code[:6]} in the EU tariff.")
+    _known_product(services, code)
     return await origin.origin_rules(services.engine, code)
 
 
@@ -112,6 +138,23 @@ async def origin_rules(code: HsCode, services: ServicesDep) -> origin.OriginRule
 async def check_origin(body: origin.OriginCheckRequest, services: ServicesDep) -> origin.OriginCheckResponse:
     """Does the product count as Indian under the agreement?"""
     return await origin.check_origin(services.engine, body)
+
+
+@router.post("/origin/guide")
+async def guide_origin(body: OriginGuideRequest, services: ServicesDep) -> OriginGuide:
+    """The origin check in questions, as in the conversation: the verdict, or the one question that decides it.
+
+    Nothing is stored. The page sends the case of the last answer back, together with what the user tapped.
+    """
+    product = _known_product(services, body.case.hs_code)
+    case = merge(body.case, body.facts, "tapped")
+    if not case.product_name.en:
+        case = case.model_copy(update={"product_name": Text(en=product.name, hi=product.name_hi)})
+    finding = await examine_origin(services, Toolbox(services), case)
+    case = finding.case or case
+    return OriginGuide(
+        case=case, question=finding.question, result=finding.result, production=production(case)
+    )
 
 
 @router.get("/requirements/{code}")
