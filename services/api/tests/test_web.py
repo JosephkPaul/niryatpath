@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -41,3 +42,9 @@ def test_files_outside_the_folder_and_unknown_endpoints_stay_hidden(web: TestCli
     missing = web.get("/api/v1/unknown")
     assert missing.status_code == 404
     assert missing.headers["content-type"] == "application/problem+json"
+
+
+async def test_only_our_own_page_may_use_the_microphone_and_the_camera(client: httpx.AsyncClient) -> None:
+    headers = (await client.get("/api/v1/assistant/abilities")).headers
+    assert headers["permissions-policy"] == "microphone=(self), camera=(self)"
+    assert "default-src 'self'" in headers["content-security-policy"]

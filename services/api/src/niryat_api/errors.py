@@ -45,6 +45,16 @@ class Conflict(AppError):
     code = "conflict"
 
 
+class TooLarge(AppError):
+    status = 413
+    code = "too_large"
+
+
+class UnsupportedType(AppError):
+    status = 415
+    code = "unsupported_type"
+
+
 class Unprocessable(AppError):
     status = 422
     code = "unprocessable"

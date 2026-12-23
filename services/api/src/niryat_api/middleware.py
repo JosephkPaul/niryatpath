@@ -57,6 +57,8 @@ _SECURITY_HEADERS = (
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
+    # For questions by voice and photos of papers. Nobody else, not even a frame in our own page, gets them.
+    (b"permissions-policy", b"microphone=(self), camera=(self)"),
     (
         b"content-security-policy",
         b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none';"

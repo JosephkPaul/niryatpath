@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     vision_model: str = ""
     #: Writes down speech. Empty means the model that writes answers.
     speech_model: str = ""
+    #: Writes down Tamil: "<repository>@<revision>" in the shared folder of models. Empty means the model for speech.
+    tamil_speech_model: str = (
+        "OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-ta-onnx@10e43940d12106763c3aebe1922b70d37fc0c6fd"
+    )
     #: Which senses the app has. "auto" means: whatever the provider of the language model offers.
     speech: Literal["auto", "off", "ollama"] = "auto"
     vision: Literal["auto", "off", "ollama"] = "auto"
