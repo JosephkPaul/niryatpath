@@ -301,6 +301,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/origin/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Guide Origin
+         * @description The origin check in questions, as in the conversation: the verdict, or the one question that decides it.
+         *
+         *     Nothing is stored. The page sends the case of the last answer back, together with what the user tapped.
+         */
+        post: operations["guide_origin_api_v1_origin_guide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requirements/{code}": {
         parameters: {
             query?: never;
@@ -1645,6 +1667,11 @@ export interface components {
             india_share: number;
             /** India Growth */
             india_growth: number | null;
+            /**
+             * India Eur Per Kg
+             * @description Average price of the imports from India
+             */
+            india_eur_per_kg: number | null;
             /** Top Rival */
             top_rival: string | null;
             /** Rival Share */
@@ -1659,6 +1686,11 @@ export interface components {
             agreement_year5_pct: number | null;
             /** Yearly Saving Eur */
             yearly_saving_eur: number;
+            /**
+             * Has Other Charges
+             * @description A part of the duty depends on weight or recipe. It is missing in the rates.
+             */
+            has_other_charges: boolean;
             /** Has Quota */
             has_quota: boolean;
             /**
@@ -1677,7 +1709,7 @@ export interface components {
             total: number;
         };
         /** OriginCheckRequest */
-        OriginCheckRequest: {
+        "OriginCheckRequest-Input": {
             /** Hs Code */
             hs_code: string;
             /** Rule Id */
@@ -1690,6 +1722,23 @@ export interface components {
             net_weight_kg?: number | string | null;
             /** Materials */
             materials: components["schemas"]["MaterialInput-Input"][];
+            /** Operations */
+            operations?: string[];
+        };
+        /** OriginCheckRequest */
+        "OriginCheckRequest-Output": {
+            /** Hs Code */
+            hs_code: string;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Ex Works Price */
+            ex_works_price?: string | null;
+            /** Fob Price */
+            fob_price?: string | null;
+            /** Net Weight Kg */
+            net_weight_kg?: string | null;
+            /** Materials */
+            materials: components["schemas"]["MaterialInput-Output"][];
             /** Operations */
             operations?: string[];
         };
@@ -1717,6 +1766,38 @@ export interface components {
              */
             unproven?: string[];
             quota_option?: components["schemas"]["QuotaOption"] | null;
+        };
+        /**
+         * OriginGuide
+         * @description Where the origin check stands: a question that is still open, or the result.
+         */
+        OriginGuide: {
+            case: components["schemas"]["Case"];
+            question: components["schemas"]["NextQuestion"] | null;
+            result: components["schemas"]["ToolResult"] | null;
+            production: components["schemas"]["OriginCheckRequest-Output"] | null;
+        };
+        /** OriginGuideRequest */
+        OriginGuideRequest: {
+            case: components["schemas"]["Case"];
+            /**
+             * @default {
+             *       "product": "",
+             *       "hs_code": "",
+             *       "destination": "",
+             *       "materials": [],
+             *       "rule_id": "",
+             *       "business_name": "",
+             *       "business_address": "",
+             *       "iec": "",
+             *       "importer_name": "",
+             *       "importer_address": "",
+             *       "invoice_number": "",
+             *       "place": "",
+             *       "unsure": []
+             *     }
+             */
+            facts?: components["schemas"]["CaseFacts"];
         };
         /** OriginRulesResponse */
         OriginRulesResponse: {
@@ -2876,7 +2957,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OriginCheckRequest"];
+                "application/json": components["schemas"]["OriginCheckRequest-Input"];
             };
         };
         responses: {
@@ -2887,6 +2968,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OriginCheckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guide_origin_api_v1_origin_guide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OriginGuideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OriginGuide"];
                 };
             };
             /** @description Validation Error */

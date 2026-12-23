@@ -23,6 +23,10 @@ export function euroShort(amount: number, language: Language): string {
   return `€${text}`;
 }
 
+export function kilograms(amount: number, language: Language): string {
+  return `${new Intl.NumberFormat(LOCALE[language], { maximumFractionDigits: 1 }).format(amount)} kg`;
+}
+
 /** For duty rates, which the API gives in percent: 9.6 becomes "9.6 %". */
 export function percent(value: number): string {
   return `${Number(value.toFixed(2))} %`;

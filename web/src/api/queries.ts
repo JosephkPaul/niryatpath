@@ -63,6 +63,36 @@ export const queries = {
       staleTime: HOUR,
     }),
 
+  /** The origin check in questions: a verdict, or the one question that decides it. */
+  originGuide: (facts: Schema["Case"]) =>
+    queryOptions({
+      queryKey: ["origin-guide", facts],
+      queryFn: () => api.post("/api/v1/origin/guide", { body: { case: facts } }),
+      enabled: (facts.hs_code ?? "").length >= 6,
+      staleTime: HOUR,
+    }),
+
+  originCheck: (body: Schema["OriginCheckRequest-Input"]) =>
+    queryOptions({
+      queryKey: ["origin-check", body],
+      queryFn: () => api.post("/api/v1/origin/check", { body }),
+      staleTime: HOUR,
+    }),
+
+  savings: (body: Schema["SavingsRequest"]) =>
+    queryOptions({
+      queryKey: ["savings", body],
+      queryFn: () => api.post("/api/v1/savings", { body }),
+      staleTime: HOUR,
+    }),
+
+  landedCost: (body: Schema["LandedCostRequest"]) =>
+    queryOptions({
+      queryKey: ["landed-cost", body],
+      queryFn: () => api.post("/api/v1/landed-cost", { body }),
+      staleTime: HOUR,
+    }),
+
   countries: () =>
     queryOptions({ queryKey: ["countries"], queryFn: () => api.get("/api/v1/countries"), staleTime: HOUR }),
 

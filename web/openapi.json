@@ -569,7 +569,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/OriginCheckRequest"
+        "$ref": "#/components/schemas/OriginCheckRequest-Input"
        }
       }
      },
@@ -582,6 +582,48 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/OriginCheckResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/origin/guide": {
+   "post": {
+    "tags": [
+     "trade"
+    ],
+    "summary": "Guide Origin",
+    "description": "The origin check in questions, as in the conversation: the verdict, or the one question that decides it.\n\nNothing is stored. The page sends the case of the last answer back, together with what the user tapped.",
+    "operationId": "guide_origin_api_v1_origin_guide_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OriginGuideRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OriginGuide"
         }
        }
       }
@@ -3677,6 +3719,18 @@
       ],
       "title": "India Growth"
      },
+     "india_eur_per_kg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "India Eur Per Kg",
+      "description": "Average price of the imports from India"
+     },
      "top_rival": {
       "anyOf": [
        {
@@ -3747,6 +3801,11 @@
       "type": "number",
       "title": "Yearly Saving Eur"
      },
+     "has_other_charges": {
+      "type": "boolean",
+      "title": "Has Other Charges",
+      "description": "A part of the duty depends on weight or recipe. It is missing in the rates."
+     },
      "has_quota": {
       "type": "boolean",
       "title": "Has Quota"
@@ -3774,6 +3833,7 @@
      "india_eur",
      "india_share",
      "india_growth",
+     "india_eur_per_kg",
      "top_rival",
      "rival_share",
      "normal_pct",
@@ -3781,6 +3841,7 @@
      "agreement_pct",
      "agreement_year5_pct",
      "yearly_saving_eur",
+     "has_other_charges",
      "has_quota",
      "parts"
     ],
@@ -3807,7 +3868,7 @@
     ],
     "title": "OpportunityPage"
    },
-   "OriginCheckRequest": {
+   "OriginCheckRequest-Input": {
     "properties": {
      "hs_code": {
       "type": "string",
@@ -3873,6 +3934,82 @@
      "materials": {
       "items": {
        "$ref": "#/components/schemas/MaterialInput-Input"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Materials"
+     },
+     "operations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Operations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "hs_code",
+     "materials"
+    ],
+    "title": "OriginCheckRequest"
+   },
+   "OriginCheckRequest-Output": {
+    "properties": {
+     "hs_code": {
+      "type": "string",
+      "pattern": "^\\d{6,10}$",
+      "title": "Hs Code"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "ex_works_price": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ex Works Price"
+     },
+     "fob_price": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fob Price"
+     },
+     "net_weight_kg": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Weight Kg"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/MaterialInput-Output"
       },
       "type": "array",
       "maxItems": 200,
@@ -3975,6 +4112,82 @@
      "next_steps"
     ],
     "title": "OriginCheckResponse"
+   },
+   "OriginGuide": {
+    "properties": {
+     "case": {
+      "$ref": "#/components/schemas/Case"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextQuestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ToolResult"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "production": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OriginCheckRequest-Output"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "case",
+     "question",
+     "result",
+     "production"
+    ],
+    "title": "OriginGuide",
+    "description": "Where the origin check stands: a question that is still open, or the result."
+   },
+   "OriginGuideRequest": {
+    "properties": {
+     "case": {
+      "$ref": "#/components/schemas/Case"
+     },
+     "facts": {
+      "$ref": "#/components/schemas/CaseFacts",
+      "default": {
+       "product": "",
+       "hs_code": "",
+       "destination": "",
+       "materials": [],
+       "rule_id": "",
+       "business_name": "",
+       "business_address": "",
+       "iec": "",
+       "importer_name": "",
+       "importer_address": "",
+       "invoice_number": "",
+       "place": "",
+       "unsure": []
+      }
+     }
+    },
+    "type": "object",
+    "required": [
+     "case"
+    ],
+    "title": "OriginGuideRequest"
    },
    "OriginRulesResponse": {
     "properties": {

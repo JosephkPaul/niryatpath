@@ -23,9 +23,30 @@ export function rangeOf(rates: (number | null)[]): Range | null {
   return known.length > 0 ? { min: Math.min(...known), max: Math.max(...known) } : null;
 }
 
-/** The tariff repeats all parent texts. The last two levels are what tells two lines apart. */
-export function shortDescription(description: string): string {
-  return description.split(" > ").slice(-2).join(" › ");
+/** The tariff repeats all parent texts. What all lines have in common does not help to tell them apart. */
+export function lineNames(lines: Line[]): string[] {
+  const levels = lines.map((line) => line.description.split(" > "));
+  const [first = []] = levels;
+  const differs = first.findIndex((level, index) => levels.some((other) => other[index] !== level));
+  // Without a difference, for example with a single line, the last two levels say enough.
+  return levels.map((parts) => parts.slice(differs < 0 ? -2 : differs).join(" › "));
+}
+
+/** The line that the user means, or any line if all of them pay the same. undefined: the user has to choose. */
+export function lineOf(lines: Line[], code: string): Line | undefined {
+  const duties = new Set(lines.map((line) => `${line.base_rate}|${line.gsp_pct}|${line.staging.code}`));
+  const chosen = lines.find((line) => code.length >= 8 && line.code === code.slice(0, 8));
+  return chosen ?? (duties.size === 1 ? lines[0] : undefined);
+}
+
+/** "189.6 EUR/100 kg" cannot be calculated without a weight. */
+export function goesByWeight(line: Line): boolean {
+  return /EUR.*kg/.test(line.base_rate);
+}
+
+/** "9 + EA" and "189.6 EUR/100 kg" have a part that is no percentage, so the rate alone would be too low. */
+export function hasOtherCharges(line: Line): boolean {
+  return /[a-z]/i.test(line.base_rate);
 }
 
 export interface Period {

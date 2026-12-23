@@ -1,18 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { type KeyboardEvent, useEffect, useId, useState } from "react";
+import { type KeyboardEvent, useId, useState } from "react";
 import { queries } from "~/api/queries";
 import { nameOf, useLanguage } from "~/i18n";
+import { useDebounced } from "~/lib/debounce";
 import { hsCode } from "~/lib/format";
 import { ErrorNote } from "./common";
-
-function useDebounced<T>(value: T, milliseconds: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), milliseconds);
-    return () => clearTimeout(timer);
-  }, [value, milliseconds]);
-  return settled;
-}
 
 interface Props {
   onSelect: (hs6: string) => void;
