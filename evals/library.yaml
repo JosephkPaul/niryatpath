@@ -1,0 +1,283 @@
+# Questions of small exporters, and the places in the agreement, the EU laws and the Indian handbook that
+# answer them. "python -m niryat_api.evaluation.library" asks them all, without the language model.
+#
+#   code     HS code of the product in the conversation, if there is one
+#   places   any of these is right: the id of a passage without the number behind the last "/"
+#   says     words (a regular expression) that the right passage contains. Needed for a long annex, where the
+#            name of the place alone would be too easy
+#   notes    any of these notes is right, if a note answers the question
+#   split    "test" questions are never used for tuning, they only show how good the search really is
+
+# Origin: what the agreement says
+- id: keep-records
+  question: How long do I have to keep the papers of an export?
+  notes: [claims-records-checks#3]
+  places: [fta-main/article-3.22]
+- id: who-signs
+  question: Who signs the statement on origin?
+  notes: [statement-on-origin#1]
+  places: [fta-main/article-3.18]
+- id: named-article
+  question: What does Article 3.18 say?
+  notes: [statement-on-origin#1, statement-on-origin#3]
+  places: [fta-main/article-3.18]
+- id: statement-text
+  question: What exactly do I have to write on the statement on origin?
+  notes: [statement-on-origin#2]
+  places: [fta-origin-rules/annex-3-c]
+- id: only-packing
+  question: We import cardamom, clean it and pack it into small bags. Is it Indian then?
+  code: "0908"
+  notes: [insufficient-operations#1, insufficient-operations#2, food-and-spices#1]
+  places: [fta-main/article-3.5]
+- id: late-claim
+  question: My buyer forgot to ask for the lower duty. Can he get the money back?
+  notes: [claims-records-checks#2]
+  places: [fta-main/article-3.17]
+  split: test
+- id: via-dubai
+  question: Our container changes the ship in Dubai. Do we lose the lower duty?
+  notes: [direct-transport#1, direct-transport#2]
+  places: [fta-main/article-3.15]
+- id: customs-letter
+  question: German customs asks me to prove the origin. How many days do I have to answer?
+  notes: [claims-records-checks#4]
+  places: [fta-main/article-3.24]
+  split: test
+- id: typing-mistake
+  question: There is a spelling mistake in my statement on origin. Will customs refuse it?
+  notes: [statement-on-origin#5]
+  places: [fta-main/article-3.19]
+- id: other-invoice
+  question: Our office in Singapore writes the invoice. Is my statement on origin still good?
+  notes: [statement-on-origin#5]
+  places: [fta-main/article-3.20]
+  split: test
+- id: italian-fabric
+  question: I sew shirts from Italian fabric. Does the fabric count as Indian?
+  code: "6205"
+  notes: [cumulation-and-sets#1]
+  places: [fta-main/article-3.6]
+- id: chinese-zips
+  question: Do zips and buttons from China spoil the origin of my jackets?
+  code: "6201"
+  notes: [origin-tolerance#4]
+  places: [fta-origin-rules/annex-3-a-note-7, fta-origin-rules/annex-3-a-note-8]
+  says: buttons
+  split: test
+- id: small-foreign-part
+  question: A small part of my material does not fulfil the origin rule. How much is allowed?
+  notes: [origin-tolerance#1]
+  places: [fta-main/article-3.4]
+- id: gift-set
+  question: We sell a gift box with a cotton towel and an imported soap. Which origin has the set?
+  notes: [cumulation-and-sets#3]
+  places: [fta-main/article-3.11]
+  split: test
+- id: goods-at-sea
+  question: My goods are on the ship when the agreement starts. Can they still get the lower duty?
+  places: [fta-main/article-3.32]
+  split: test
+- id: small-parcels
+  question: Do small parcels need a statement on origin too?
+  places: [fta-main/article-3.23]
+  split: test
+- id: ask-customs-before
+  question: Can I get a binding answer from customs about my tariff code before I ship?
+  places: [fta-main/article-4.14]
+- id: annex-by-name
+  question: What is in Annex 3-B?
+  notes: [origin-basics#3, origin-basics#4, origin-basics#5]
+  places: [fta-origin-rules/annex-3-a-note-2, fta-origin-rules/appendix-3-b-1, fta-origin-rules/appendix-3-b-2,
+    fta-origin-rules/appendix-3-b-3, fta-origin-rules/appendix-3-b-4]
+- id: shrimp-quota
+  question: How many tonnes of shrimp can use the easier origin rule each year?
+  code: "1605"
+  notes: [origin-quotas#1, seafood#2]
+  places: [fta-origin-rules/appendix-3-b-4]
+- id: start-of-the-deal
+  question: What must happen before the agreement enters into force?
+  notes: [status-and-timeline#1, status-and-timeline#2]
+  places: [fta-main/article-20.6]
+- id: anti-dumping
+  question: Can the EU still put an anti-dumping duty on my goods?
+  places: [fta-main/article-7.1, fta-main/article-7.2, fta-main/article-7.3, fta-main/article-7.4]
+  split: test
+- id: repaired-machine
+  question: A customer sends a machine back to India for repair. Is there duty when it returns to the EU?
+  code: "8413"
+  places: [fta-main/article-2.10]
+
+# Labels, safety and chemicals: what the EU laws say
+- id: label-language
+  question: In which language must the label of my T-shirts be?
+  code: "6109"
+  notes: [product-safety-and-packaging#2, rule-textile-fibre-label#1]
+  places: [eu-textile-labels/article-16]
+- id: hundred-percent
+  question: May I write 100 % cotton if there are a few decorative threads in the shirt?
+  code: "6109"
+  places: [eu-textile-labels/article-7, eu-textile-labels/article-10]
+  split: test
+- id: shoe-label
+  question: Which parts of a shoe must the label describe?
+  code: "6403"
+  notes: [rule-footwear-label#1]
+  places: [eu-footwear-labels/article-1, eu-footwear-labels/article-4, eu-footwear-labels/annex-i]
+- id: banned-dyes
+  question: Which azo dyes are forbidden in clothes?
+  code: "6109"
+  notes: [product-safety-and-packaging#3, rule-reach-restrictions#1]
+  places: [eu-reach/annex-xvii-entry-43]
+- id: chromium-gloves
+  question: What is the limit for chromium VI in leather gloves?
+  code: "4203"
+  notes: [product-safety-and-packaging#3, rule-reach-restrictions#1]
+  places: [eu-reach/annex-xvii-entry-47]
+- id: nickel-earrings
+  question: How much nickel may come out of earrings?
+  code: "7117"
+  notes: [gems-and-jewellery#4, rule-reach-restrictions#1]
+  places: [eu-reach/annex-xvii-entry-27]
+  split: test
+- id: register-chemicals
+  question: We send 800 kg of a dye powder a year. Does it need a REACH registration?
+  code: "3204"
+  notes: [rule-reach-registration#1, chemicals-and-medicines#5]
+  places: [eu-reach/article-6]
+- id: only-representative
+  question: Can an Indian maker appoint someone in Europe to register its chemicals?
+  code: "2917"
+  notes: [rule-reach-registration#1, chemicals-and-medicines#5]
+  places: [eu-reach/article-8]
+  split: test
+- id: contact-in-the-eu
+  question: Do I need a company in the EU that is responsible for my candles?
+  code: "3406"
+  notes: [product-safety-and-packaging#1, rule-consumer-product-safety#1]
+  places: [eu-product-safety/article-16]
+- id: toy-rules-start
+  question: From which date do the new toy safety rules apply?
+  code: "9503"
+  notes: [rule-toys#1]
+  places: [eu-toys/article-59, eu-toys/article-57]
+- id: pump-manual
+  question: In which language must the manual of my pump be?
+  code: "8413"
+  notes: [rule-ce-machinery#1]
+  places: [eu-machinery/article-10, eu-machinery/annex-iii]
+  says: language
+  split: test
+- id: low-voltage
+  question: My lamp runs on 24 volt. Does the low voltage law apply to it?
+  code: "9405"
+  notes: [rule-ce-electrical#1]
+  places: [eu-low-voltage/article-1]
+- id: ayurvedic-cream
+  question: Who must be responsible in Europe for my ayurvedic face cream?
+  code: "3304"
+  notes: [rule-cosmetics#1]
+  places: [eu-cosmetics/article-4, eu-cosmetics/article-5]
+- id: tiffin-box
+  question: Does a steel tiffin box need the glass and fork symbol?
+  code: "7323"
+  notes: [rule-food-contact#1]
+  places: [eu-food-contact/article-15]
+- id: pallets
+  question: Do my wooden pallets need a stamp?
+  notes: [rule-wood-packaging#1]
+  places: [eu-plant-health/article-43, eu-plant-health/article-96]
+- id: empty-space
+  question: How much empty space may be in the box that I send?
+  notes: [product-safety-and-packaging#4, rule-packaging#1]
+  places: [eu-packaging/article-24]
+  split: test
+- id: medicine-factory
+  question: Who inspects my tablet factory in India before I can sell in Europe?
+  code: "3004"
+  notes: [rule-medicines#1]
+  places: [guidance-medicines/responsibility-for-inspections, guidance-medicines/ema-role]
+  split: test
+
+# Food
+- id: aflatoxin
+  question: What are the limits for aflatoxin in groundnuts?
+  code: "1202"
+  notes: [rule-food-safety#1, food-and-spices#4]
+  places: [eu-contaminants/annex-i]
+  says: "[Gg]roundnuts"
+- id: lead-in-turmeric
+  question: How much lead may be in turmeric powder?
+  code: "0910"
+  notes: [rule-food-safety#1]
+  places: [eu-contaminants/annex-i]
+  says: "[Rr]hizome spices"
+  split: test
+- id: border-checks
+  question: How often is Indian turmeric tested at the EU border?
+  code: "0910"
+  notes: [food-and-spices#4, rule-increased-controls#1]
+  places: [eu-food-controls/annex-i, eu-food-controls/annex-ii]
+  says: "Turmeric|Curcuma"
+- id: no-pesticide-limit
+  question: Which pesticide limit counts if none is written for my crop?
+  code: "0709"
+  notes: [rule-food-safety#1]
+  places: [eu-pesticide-residues/article-18]
+- id: catch-certificate
+  question: Which certificate do I need for squid caught in the Arabian Sea?
+  code: "0307"
+  notes: [rule-catch-certificate#1, seafood#3]
+  places: [eu-catch-certificate/article-12]
+
+# Climate, forests and forced labour
+- id: steel-screws
+  question: Do I need a CBAM certificate for steel screws?
+  code: "7318"
+  notes: [steel-aluminium-and-cbam#2, steel-aluminium-and-cbam#4, rule-cbam#1]
+  places: [eu-cbam/annex-i, eu-cbam/article-4, eu-cbam/article-2a, eu-cbam/article-22, guidance-cbam/cbam-definitive-regime]
+  says: "7318|authorised|exempt|CBAM certificates"
+- id: little-steel
+  question: Our buyer gets only 20 tonnes of steel parts from us in a year. Is that below the CBAM limit?
+  code: "7326"
+  notes: [steel-aluminium-and-cbam#3]
+  places: [eu-cbam/article-2a, eu-cbam/annex-vii]
+- id: named-law
+  question: What does Article 9 of Regulation 2023/1115 ask for?
+  code: "0901"
+  notes: [deforestation-eudr#3, rule-deforestation#1]
+  places: [eu-deforestation/article-9]
+- id: small-firm-forests
+  question: When does the deforestation law start for a small company?
+  code: "4401"
+  notes: [deforestation-eudr#2, rule-deforestation#1]
+  places: [eu-deforestation/article-38, guidance-deforestation/application-dates, guidance-deforestation/timeline]
+  says: 30 June 2027
+- id: forced-labour
+  question: From when does the EU ban goods made with forced labour?
+  notes: [product-safety-and-packaging#5, rule-forced-labour#1]
+  places: [eu-forced-labour/article-39]
+  split: test
+
+# Today's duty reduction and the Indian side
+- id: lost-gsp
+  question: Until when are Indian textiles without the GSP reduction?
+  code: "5208"
+  notes: [gsp-today#3]
+  places: [eu-gsp-suspension/article-1, eu-gsp-suspension/article-2, eu-gsp-suspension/annex,
+    guidance-gsp/gsp-system-updates-for-the-period-2026-2028, guidance-gsp/new-gsp-excluded-sections]
+- id: apply-for-iec
+  question: How do I apply for an importer-exporter code?
+  notes: [getting-ready-in-india#1]
+  places: [india-export-procedures/paragraph-2.07, india-export-procedures/paragraph-2.08,
+    india-export-procedures/paragraph-2.09]
+- id: indian-certificate
+  question: Where can I get a certificate of origin in India, and what does it cost?
+  notes: [getting-ready-in-india#3]
+  places: [india-export-procedures/paragraph-2.90, india-export-procedures/paragraph-2.91,
+    india-export-procedures/paragraph-2.93]
+  split: test
+- id: free-samples
+  question: Can I send free samples to a buyer?
+  places: [india-export-procedures/paragraph-2.63]
+  split: test
