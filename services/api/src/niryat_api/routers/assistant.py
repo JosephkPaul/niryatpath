@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from niryat_api.assistant.schemas import AnswerDetails
 from niryat_api.assistant.service import Assistant, Question, Run
 from niryat_api.database.models import ChatMessage
-from niryat_api.deps import SessionDep, UserDep
+from niryat_api.deps import AskingUserDep, SessionDep, UserDep
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -73,7 +73,7 @@ class MessageInfo(BaseModel):
         )
 
 
-async def _prepared_question(body: Question, user: UserDep, assistant: AssistantDep) -> Run:
+async def _prepared_question(body: Question, user: AskingUserDep, assistant: AssistantDep) -> Run:
     """Runs before the stream starts, so that limits and wrong ids become normal HTTP errors."""
     return await assistant.prepare_question(user, body)
 

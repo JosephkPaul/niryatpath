@@ -102,6 +102,8 @@ async def draft_content(
     """Everything except saving. The assistant shows this to the user before it asks for approval."""
     if len(request.hs_code) not in (2, 4, 6):
         raise Unprocessable("The HS code on the statement has 2, 4 or 6 digits, like the rule you use.")
+    if not business.name:
+        raise Unprocessable("Add the name of your company to your profile first. The statement needs an exporter.")
     return StatementContent(
         number=await _next_number(session, business, request.statement_date.year),
         exporter_name=business.name,

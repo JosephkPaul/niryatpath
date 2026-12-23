@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import time
 from collections import OrderedDict
 
@@ -28,3 +29,31 @@ class TokenBucket:
         if len(self._buckets) > self._max_keys:
             self._buckets.popitem(last=False)
         return allowed
+
+
+#: How many guests behind one address can use up their own limit. An office or a mobile network shares one address.
+GUESTS_PER_ADDRESS = 5
+_MINUTES_PER_DAY = 24 * 60
+
+
+def guest_bucket(questions_per_guest: int) -> TokenBucket:
+    """For new guests and their questions together, so that nobody gets more questions by starting again as a new guest."""
+    amount = GUESTS_PER_ADDRESS * questions_per_guest
+    return TokenBucket(per_minute=amount / _MINUTES_PER_DAY, burst=amount)
+
+
+def public_network(host: str) -> str | None:
+    """The part of an address that belongs to one customer. None if the address says nothing about who is asking.
+
+    On a laptop everybody is 127.0.0.1, and behind a proxy that hides the address everybody is the proxy. A limit would
+    then stop all of them together. A customer with IPv6 owns at least 2^64 addresses, so there the network counts.
+    """
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return None
+    if isinstance(address, ipaddress.IPv6Address):
+        address = address.ipv4_mapped or address
+    if not address.is_global:
+        return None
+    return str(address) if address.version == 4 else str(ipaddress.ip_network((address, 64), strict=False))

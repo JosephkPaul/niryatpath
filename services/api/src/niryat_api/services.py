@@ -8,7 +8,7 @@ from niryat_api.database.migrate import upgrade
 from niryat_api.database.reference import load_reference
 from niryat_api.database.session import Database
 from niryat_api.domain.rules_engine import RulesEngine
-from niryat_api.limits import TokenBucket
+from niryat_api.limits import TokenBucket, guest_bucket
 from niryat_api.search.build import build_search
 from niryat_api.search.embedding import create_embedder
 from niryat_api.search.knowledge import KnowledgeSearch
@@ -24,6 +24,10 @@ class Services:
     products: ProductSearch
     knowledge: KnowledgeSearch
     sign_in_limit: TokenBucket = field(default_factory=lambda: TokenBucket(per_minute=6, burst=8))
+    guest_limit: TokenBucket = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.guest_limit = guest_bucket(self.settings.guest_question_limit)
 
     @classmethod
     async def start(cls, settings: Settings) -> Services:
