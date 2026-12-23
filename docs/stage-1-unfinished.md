@@ -4,6 +4,9 @@ Work on these parts stopped on 23 December 2026, because the goal became a small
 branch and nothing was deleted. **Commit `bada5e8` is the last finished state:** the conversation page, the assistant that shows
 its work, and the export plan that the rules write in one second. The commits after it start with `wip`. Do not merge them as they are.
 
+Checked on 23 December 2026 at that commit: all 9 checks of `check.cmd` pass in 3.4 minutes, with 37 browser tests among them. Take
+`scripts/check.py` from the end of this branch, an earlier version stops when `mypy` is not on the path.
+
 With all parts together the web app does not build (type errors in `product.tsx` and `profile.tsx`), 2 of 38 web tests fail
 (`lib.test.tsx`), and 2 Python tests fail (`test_tokens_expire_and_cannot_be_forged`, `test_the_crew_returns_a_checked_plan`).
 

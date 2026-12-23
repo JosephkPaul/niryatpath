@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "var" / "check"
 WINDOWS = os.name == "nt"
 PYTHON = sys.executable
+RUFF = (PYTHON, "-m", "ruff")
 NPM = "npm.cmd" if WINDOWS else "npm"
 MAVEN = str(ROOT / "services/rules-engine" / ("mvnw.cmd" if WINDOWS else "mvnw"))
 JAR = ROOT / "services/rules-engine/target/rules-engine.jar"
@@ -161,8 +162,8 @@ def static_checks(web: Path) -> list[Check]:
         "print('The API description is current.') if a == b else sys.exit('Run: niryat openapi web/openapi.json')"
     )
     return [
-        Check("python style", [["ruff", "format", "--check", "."], ["ruff", "check", "."]]),
-        Check("python types", [["mypy", "packages", "services/api"]]),
+        Check("python style", [[*RUFF, "format", "--check", "."], [*RUFF, "check", "."]]),
+        Check("python types", [[PYTHON, "-m", "mypy", "packages", "services/api"]]),
         Check(
             "api description",
             [
