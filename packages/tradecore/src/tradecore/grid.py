@@ -30,6 +30,15 @@ class GridRow:
     bottom: float
 
 
+@dataclass(frozen=True, slots=True)
+class Segment:
+    """A ruling line: its position, and where it starts and ends along the other axis."""
+
+    at: float
+    start: float
+    end: float
+
+
 def clean_text(text: str) -> str:
     """Collapse whitespace and repair the hyphen PDFium marks when a word wraps between lines."""
     text = text.replace("\ufffe", "-").replace("\x02", "-").replace("\u00ad", "")
@@ -45,20 +54,27 @@ def _merge(values: list[float]) -> list[float]:
     return merged
 
 
-def _rules(page: Any, height: float) -> tuple[list[float], list[float]]:
+def rulings(page: Any) -> tuple[list[Segment], list[Segment]]:
+    """Horizontal and vertical ruling lines of a page. PDF coordinates count from the bottom."""
     import pypdfium2.raw as raw
 
-    horizontal: list[float] = []
-    vertical: list[float] = []
+    horizontal: list[Segment] = []
+    vertical: list[Segment] = []
     for obj in page.get_objects(max_depth=3):
         if obj.type != raw.FPDF_PAGEOBJ_PATH:
             continue
         left, bottom, right, top = obj.get_bounds()
-        if right - left > _MIN_RULE_LENGTH and top - bottom < _MAX_RULE_THICKNESS:
-            horizontal.append(height - (top + bottom) / 2)
+        if right - left > _MIN_ROW_HEIGHT and top - bottom < _MAX_RULE_THICKNESS:
+            horizontal.append(Segment((top + bottom) / 2, left, right))
         elif top - bottom > _MIN_ROW_HEIGHT and right - left < _MAX_RULE_THICKNESS:
-            vertical.append((left + right) / 2)
-    return _merge(horizontal), _merge(vertical)
+            vertical.append(Segment((left + right) / 2, bottom, top))
+    return horizontal, vertical
+
+
+def _rules(page: Any, height: float) -> tuple[list[float], list[float]]:
+    horizontal, vertical = rulings(page)
+    rows = [height - rule.at for rule in horizontal if rule.end - rule.start > _MIN_RULE_LENGTH]
+    return _merge(rows), _merge([rule.at for rule in vertical])
 
 
 def iter_rows(

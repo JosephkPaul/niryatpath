@@ -16,7 +16,8 @@ this is more than 8 GB, and the three stages live in separate folders on one com
 - The repository holds the list, not the files: `data/library/india-eu.yaml` names every document with its official address,
   SHA-256 sum, version and licence. `tradecore library fetch` downloads what is missing and refuses a changed file.
 - `tradecore library build` cuts the documents into passages, one per article or group of paragraphs, each with its place
-  (article, page). `tradecore library updates` asks the EU Publications Office for newer consolidated texts.
+  (article, page). It reads only documents that have changed. `tradecore library status` shows what is missing.
+- Nobody updates a law automatically. A person reads what is new and then changes its entry in the list.
 - Another agreement is another list in `data/library`. The code does not know which agreement it reads.
 - The app serves our copy of a document, opened at the cited page, and links to the official one.
 - A website that refuses automated downloads is only linked.

@@ -40,6 +40,15 @@ RULES = "origin_rules.json"
 TRADE = "eu_imports_hs6.csv.gz"
 FX = "fx_rates.csv"
 
+#: Documents in data/library that these files are made from. The first part of the EU's schedule begins on page 52.
+_EU_SCHEDULE = {"fta-eu-tariffs-1": 52, "fta-eu-tariffs-2": 1, "fta-eu-tariffs-3": 1}
+_INDIA_SCHEDULE = ("fta-india-tariffs-1", "fta-india-tariffs-2")
+_ORIGIN_RULES = "fta-origin-rules"
+_GSP_LAW, _OLDER_GSP_LAW, _CODES_OF_1996 = "eu-gsp-2012", "eu-gsp-1998", "un-hs-correlation"
+DOCUMENTS = frozenset(
+    (*_EU_SCHEDULE, *_INDIA_SCHEDULE, _ORIGIN_RULES, _GSP_LAW, _OLDER_GSP_LAW, _CODES_OF_1996)
+)
+
 
 def data_dir() -> Path:
     """``TRADECORE_DATA`` wins (containers); otherwise look for ``data/`` above this file (a git clone)."""
@@ -94,25 +103,26 @@ def enrich(line: ScheduleLine, gsp: Sequence[GspEntry]) -> dict[str, Any]:
     return row
 
 
-def _parse_eu(official: Path) -> list[ScheduleLine]:
-    names = (("ST-13066-2026-ADD-2.pdf", 52), ("ST-13066-2026-ADD-3.pdf", 1), ("ST-13066-2026-ADD-4.pdf", 1))
-    return list(parse_eu_schedule([(official / name, page) for name, page in names]))
+def _parse_eu(files: Mapping[str, Path]) -> list[ScheduleLine]:
+    return list(parse_eu_schedule([(files[name], first_page) for name, first_page in _EU_SCHEDULE.items()]))
 
 
-def _parse_india(official: Path) -> list[ScheduleLine]:
-    return list(parse_india_schedule([official / f"ST-13066-2026-ADD-{n}.pdf" for n in (5, 6)]))
+def _parse_india(files: Mapping[str, Path]) -> list[ScheduleLine]:
+    return list(parse_india_schedule([files[name] for name in _INDIA_SCHEDULE]))
 
 
-def _parse_rules(official: Path) -> list[dict[str, Any]]:
+def _parse_rules(files: Mapping[str, Path]) -> list[dict[str, Any]]:
     from tradecore.psr import parse_psr
 
-    return [rule.as_dict() for rule in parse_psr(official / "ST-13066-2026-ADD-7.pdf")]
+    return [rule.as_dict() for rule in parse_psr(files[_ORIGIN_RULES])]
 
 
-def _older_rates(official: Path, lines: Iterable[ScheduleLine], gsp: Sequence[GspEntry]) -> list[GspEntry]:
+def _older_rates(
+    files: Mapping[str, Path], lines: Iterable[ScheduleLine], gsp: Sequence[GspEntry]
+) -> list[GspEntry]:
     """Lines where an older GSP rate is lower than the standard cut of 3.5 percentage points."""
-    groups = list(parse_groups(official / "31998R2820.pdf"))
-    correlation = read_correlation(official / "HS2022toHS1996.xlsx")
+    groups = list(parse_groups(files[_OLDER_GSP_LAW]))
+    correlation = read_correlation(files[_CODES_OF_1996])
     found: dict[str, GspEntry] = {}
     for line in lines:
         entry = find_entry(gsp, line.code)
@@ -137,14 +147,17 @@ def _older_row(entry: GspEntry) -> dict[str, Any]:
     }
 
 
-def build(official: Path, target: Path) -> dict[str, int]:
-    """Parse the treaty and write the reference files. The three parsers run in parallel processes."""
+def build(files: Mapping[str, Path], target: Path) -> dict[str, int]:
+    """Parse the official documents and write the reference files. ``files`` has the path of each of ``DOCUMENTS``.
+
+    The three parsers of the treaty run in parallel processes.
+    """
     with ProcessPoolExecutor(max_workers=3) as pool:
-        eu = pool.submit(_parse_eu, official)
-        india = pool.submit(_parse_india, official)
-        rules = pool.submit(_parse_rules, official)
-        gsp = list(parse_annex_v(official / "32012R0978.html"))
-        older = _older_rates(official, eu.result(), gsp)
+        eu = pool.submit(_parse_eu, files)
+        india = pool.submit(_parse_india, files)
+        rules = pool.submit(_parse_rules, files)
+        gsp = list(parse_annex_v(files[_GSP_LAW]))
+        older = _older_rates(files, eu.result(), gsp)
         annex_columns = ("section", "low", "high", "sensitive", "partial")
         by_chapter: dict[str, list[GspEntry]] = {}
         for entry in (*gsp, *older):
