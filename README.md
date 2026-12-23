@@ -4,6 +4,8 @@ NiryatPath helps Indian business owners use the India-EU Free Trade Agreement. T
 the duty you save, whether your product counts as "made in India" under the treaty, which EU rules apply, and what to
 prepare before the first shipment. An AI assistant answers questions and cites the treaty article behind each answer.
 
+**New here?** [See it in 10 minutes](docs/portfolio.md): a short demo, and the code behind each technology.
+
 > The agreement was signed on 16 December 2026 and is **not in force yet**. A start around June 2027 is expected.
 > NiryatPath gives guidance, not legal or customs advice.
 
