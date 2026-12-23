@@ -1,0 +1,694 @@
+# The official documents about trade between India and the EU.
+#
+# The files are not in the repository: `tradecore library fetch` downloads them into shared/documents.
+# How to add or update one: shared/README.md. What each field means: packages/tradecore/src/tradecore/library.py.
+#
+# {number} in an address or a file name is the publisher's number of the document.
+# {page} and {anchor} in `url` are the place that an answer cites.
+# `topics` and `hs` say what a document is about. They follow the rules in data/knowledge/compliance.yaml, so that
+# the toy law is not offered for shirts. The first of the `parts` that fits an article can say it more exactly.
+# Only the parts named here are searched.
+#
+# Checked on 22 December 2026: every download address answers with the format given here, and for the PDF and Excel files
+# also with the size of our copy. NOT VERIFIED are the pages for people on EUR-Lex (`url` of the EU laws), because that
+# website refuses automated requests. What is not known about a licence stands in a comment next to it.
+
+templates:
+  treaty: &treaty
+    short_title: India-EU agreement
+    publisher: Council of the European Union
+    url: "https://data.consilium.europa.eu/doc/document/{number}/en/pdf#page={page}"
+    download: "https://data.consilium.europa.eu/doc/document/{number}/en/pdf"
+    accept: application/pdf
+    file: "agreements/india-eu/{number}.pdf"
+    version: "2026-09-11"
+    licence: "© European Union. Reuse allowed if the source is named and the meaning is kept (Council Decision (EU) 2017/1842)"
+    note: Text as proposed for signature on 11 September 2026.
+    reader: treaty
+
+  consolidated: &consolidated
+    publisher: Publications Office of the European Union
+    url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{number}#{anchor}"
+    download: "http://publications.europa.eu/resource/celex/{number}"
+    accept: application/xhtml+xml
+    file: "eu-law/{number}.html"
+    # NOT VERIFIED: the exact terms of reuse, see https://eur-lex.europa.eu/content/legal-notice/legal-notice.html
+    licence: "© European Union, https://eur-lex.europa.eu"
+    note: Text with all changes up to its date. It is made for information, only the Official Journal has legal effect.
+    reader: eu-law
+
+  original: &original
+    publisher: Publications Office of the European Union
+    url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{number}#{anchor}"
+    download: "http://publications.europa.eu/resource/celex/{number}"
+    accept: application/xhtml+xml
+    file: "eu-law/{number}.html"
+    # NOT VERIFIED: the exact terms of reuse, see https://eur-lex.europa.eu/content/legal-notice/legal-notice.html
+    licence: "© European Union, https://eur-lex.europa.eu"
+    note: Text as published in the Official Journal, without later changes.
+    reader: eu-law
+
+  commission_page: &commission_page
+    publisher: European Commission
+    accept: text/html
+    licence: "© European Union, CC BY 4.0 (https://commission.europa.eu/legal-notice_en)"
+    note: Guidance page as it was on 22 December 2026.
+    reader: web-page
+
+documents:
+  # The agreement ----------------------------------------------------------------------------------------------------
+  - <<: *treaty
+    id: fta-main
+    number: ST-13066-2026-ADD-1
+    title: "Free Trade Agreement between the European Union and the Republic of India: chapters 1 to 20"
+    sha256: 053746441be5720ea8e27cd1d3e66fd9d28781522c41fe1e832af3ed94e8e695
+    pages: [[6, 475]]
+    parts:
+      - {name: Chapter 1, topics: [status]}
+      - {name: Chapter 2, topics: [tariffs, customs]}
+      - {name: Article 3.4, topics: [origin, tolerance]}
+      - {name: Article 3.5, topics: [origin, processing]}
+      - {name: Article 3.6, topics: [origin, cumulation]}
+      - {name: Article 3.11, topics: [origin, sets]}
+      - {name: Article 3.15, topics: [origin, transport]}
+      - {name: Articles 3.16-3.21, topics: [origin, documents, customs]}
+      - {name: Articles 3.22-3.30, topics: [origin, records, customs]}
+      - {name: Chapter 3, topics: [origin]}
+      - {name: Chapter 4, topics: [customs, documents]}
+      - {name: Chapter 5, topics: [food, food-safety, compliance]}
+      - {name: Chapter 6, topics: [compliance, labelling]}
+      - {name: Chapter 7, topics: [trade-remedies, tariffs]}
+      - {name: Chapter 8, topics: [services]}
+      - {name: Chapter 9, topics: [digital]}
+      - {name: Chapter 10, topics: [intellectual-property]}
+      - {name: Chapter 11, topics: [competition]}
+      - {name: Chapter 12, topics: [sme, support]}
+      - {name: Chapter 13, topics: [transparency]}
+      - {name: Chapter 14, topics: [compliance]}
+      - {name: Chapter 15, topics: [food, sustainability]}
+      - {name: Chapter 16, topics: [sustainability]}
+      - {name: Chapter 17, topics: [disputes]}
+      - {name: Chapter 18, topics: [status]}
+      - {name: Chapter 19, topics: [status]}
+      - {name: Chapter 20, topics: [status, timeline]}
+  - <<: *treaty
+    id: fta-eu-tariffs-1
+    number: ST-13066-2026-ADD-2
+    title: "Free Trade Agreement between the European Union and the Republic of India: Annex 2-A with the tariff schedule of the European Union, part 1"
+    sha256: 68f66bc6dc0b1f7ae6218cf81480f9ca84d6a229f0885010f65e291988594694
+    topics: [tariffs, staging, quotas]
+    pages: [[3, 51]]
+    parts: [Annex 2-A]
+  - <<: *treaty
+    id: fta-eu-tariffs-2
+    number: ST-13066-2026-ADD-3
+    title: "Free Trade Agreement between the European Union and the Republic of India: tariff schedule of the European Union, part 2"
+    sha256: 931965b58b7d48f219cc36a2b1f37c3339b48baed96b0e11a61fb4367c678048
+    topics: [tariffs, staging]
+    reader: null
+  - <<: *treaty
+    id: fta-eu-tariffs-3
+    number: ST-13066-2026-ADD-4
+    title: "Free Trade Agreement between the European Union and the Republic of India: tariff schedule of the European Union, part 3"
+    sha256: c7080cc16a0c3a679ba5c70e82f532abc80f49a17936ac79737d933f22869e7e
+    topics: [tariffs, staging]
+    reader: null
+  - <<: *treaty
+    id: fta-india-tariffs-1
+    number: ST-13066-2026-ADD-5
+    title: "Free Trade Agreement between the European Union and the Republic of India: tariff schedule of India, part 1"
+    sha256: cde2a12eb6c199efbaac53c7c95d3636cb8ad11fde26a45a508e231290d7ff76
+    topics: [tariffs, staging, import]
+    reader: null
+  - <<: *treaty
+    id: fta-india-tariffs-2
+    number: ST-13066-2026-ADD-6
+    title: "Free Trade Agreement between the European Union and the Republic of India: tariff schedule of India, part 2, and Annex 2-B on steel quotas"
+    sha256: f214deb2f37d7e76e1dad61edb45540b4372be61d421fe720aa39c09134c4418
+    topics: [tariffs, quotas, steel]
+    pages: [[699, 711]]
+    parts:
+      - {name: Annex 2-B, hs: ["72-73"]}
+  - <<: *treaty
+    id: fta-origin-rules
+    number: ST-13066-2026-ADD-7
+    title: "Free Trade Agreement between the European Union and the Republic of India: Annexes 3-A to 6-B with the rules of origin"
+    sha256: df5dbcb18d00fc87500eaed4f6123df32d61cd120a576c508eb107096fb5904b
+    topics: [origin]
+    pages: [[3, 20], [114, 162]]
+    parts:
+      - {name: "Annex 3-A, Notes 5-8", topics: [origin, textiles, tolerance], hs: ["50-63"]}
+      - {name: Annex 3-A, topics: [origin, processing]}
+      - {name: Appendix 3-B-1, topics: [origin]}
+      - {name: Appendix 3-B-2, topics: [origin]}
+      - {name: Appendix 3-B-3, topics: [origin]}
+      - {name: Appendix 3-B-4, topics: [origin, quotas, seafood, aluminium], hs: ["0306", "1605", "7610-7616"]}
+      - {name: Annex 3-C, topics: [origin, documents]}
+      - {name: Annex 3-D, topics: [origin, documents]}
+      - {name: Annex 3-E, topics: [origin, documents]}
+      - {name: Appendix 3-E-1, topics: [origin, documents]}
+      - {name: Appendix 3-E-2, topics: [origin, documents]}
+      - {name: Annex 3-F, topics: [origin]}
+      - {name: Annex 3-G, topics: [origin]}
+      - {name: Annex 5-A, topics: [food, food-safety, support]}
+      - {name: Annex 6-A, topics: [compliance, safety]}
+      - {name: Annex 6-B, topics: [compliance, safety]}
+  - <<: *treaty
+    id: fta-services
+    number: ST-13066-2026-ADD-8
+    title: "Free Trade Agreement between the European Union and the Republic of India: Annexes on trade in services"
+    sha256: 13d5a340bc428d727a51b74480614b38416a6c60c2c4c5e55978b21328e969ca
+    topics: [services]
+    reader: null
+  - <<: *treaty
+    id: fta-other-annexes
+    number: ST-13066-2026-ADD-9
+    title: "Free Trade Agreement between the European Union and the Republic of India: Annexes 8-B to 18-A with the annex on carbon border adjustment"
+    sha256: f6131a327e15148bc150a4c6b51b3aff6095a4cea20118e0054d0af5cf6ede72
+    pages: [[250, 254], [286, 295]]
+    parts:
+      - {name: Annex 14-A, topics: [cbam, carbon, steel, aluminium]}
+      - {name: Annex 18-A, topics: [status]}
+
+  # EU customs law ---------------------------------------------------------------------------------------------------
+  - <<: *consolidated
+    id: eu-combined-nomenclature
+    number: 01987R2658-20260101
+    title: "Council Regulation (EEC) No 2658/87 of 23 July 1987 on the tariff and statistical nomenclature and on the Common Customs Tariff"
+    short_title: "Tariff Regulation (EEC) No 2658/87"
+    sha256: 9b046054b2111fc3021b9d1932ffc66aaa46a90d5ee0766f0cfb18afe82795db
+    version: "2026-01-01"
+    topics: [tariffs, customs]
+    parts:
+      - Articles
+      - {name: "Annex I, Part One, Section II", after: SECTION II, before: PART TWO}
+  - <<: *consolidated
+    id: eu-gsp
+    number: 02012R0978-20250101
+    title: "Regulation (EU) No 978/2012 of the European Parliament and of the Council of 25 October 2012 applying a scheme of generalised tariff preferences"
+    short_title: "GSP Regulation (EU) No 978/2012"
+    sha256: 4f1a80185c9cce8775c830a56f6d7a321e653bae2ee0d873080b93a9085ab4ee
+    version: "2025-01-01"
+    topics: [gsp, tariffs]
+    parts: [Articles, {name: Annex II, rows: India}, Annex VI, Annex VII]
+  - <<: *original
+    id: eu-gsp-suspension
+    number: 32025R1909
+    title: "Commission Implementing Regulation (EU) 2025/1909 of 24 September 2025 as regards the suspension for the years 2026-2028 of certain tariff preferences granted to certain GSP beneficiary countries"
+    short_title: "GSP Suspension Regulation (EU) 2025/1909"
+    sha256: c37802a69048d6e18ca8d61a50273d0c4f18046190510851ff2d6a47d87c6db8
+    version: "2025-09-24"
+    topics: [gsp, tariffs]
+    parts: [Articles, {name: Annex, rows: India, shared_columns: [Column A]}]
+  - <<: *original
+    id: eu-gsp-2012
+    number: 32012R0978
+    title: "Regulation (EU) No 978/2012 of the European Parliament and of the Council of 25 October 2012 applying a scheme of generalised tariff preferences, as published"
+    short_title: "GSP Regulation (EU) No 978/2012, first version"
+    sha256: 146aa13926ac7659312e8e25ad1bddc3b5e7ebe802b2449e8ddd4e0050eb4da6
+    version: "2012-10-25"
+    topics: [gsp, tariffs]
+    reader: null
+  - <<: *original
+    id: eu-gsp-1998
+    number: 31998R2820
+    title: "Council Regulation (EC) No 2820/98 of 21 December 1998 applying a multiannual scheme of generalised tariff preferences"
+    short_title: "GSP Regulation (EC) No 2820/98"
+    accept: application/pdf
+    file: "eu-law/{number}.pdf"
+    sha256: ca0d2362baa23646e33f6c2f0f41bbf832fb97676ff350f7186fa20d2dac45a6
+    version: "1998-12-21"
+    note: No longer in force. Some GSP rates are still counted from the rates in this law.
+    topics: [gsp, tariffs]
+    reader: null
+
+  # EU rules for products --------------------------------------------------------------------------------------------
+  - <<: *consolidated
+    id: eu-product-safety
+    number: 02023R0988-20260529
+    title: "Regulation (EU) 2023/988 of the European Parliament and of the Council of 10 May 2023 on general product safety"
+    short_title: "Product Safety Regulation (EU) 2023/988"
+    sha256: e780aaafb7e5da0b0d7db3928a949e1e4e6706816d760a2ec952710ec7fe986e
+    version: "2026-05-29"
+    topics: [safety, labelling, compliance]
+    hs: ["42", "46", "57", "61-67", "69-71", "82-83", "91-92", "94-96"]
+    parts: [Articles]
+  - <<: *consolidated
+    id: eu-textile-labels
+    number: 02011R1007-20180215
+    title: "Regulation (EU) No 1007/2011 of the European Parliament and of the Council of 27 September 2011 on textile fibre names and related labelling and marking of the fibre composition of textile products"
+    short_title: "Textile Labelling Regulation (EU) No 1007/2011"
+    sha256: 54409c4de555446a460f51222722bcb9be60d4f08975694ff6729ff25f3d0008
+    version: "2018-02-15"
+    topics: [textiles, labelling, compliance]
+    hs: ["50-63", "9404"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex VII]
+  - <<: *consolidated
+    id: eu-footwear-labels
+    number: 01994L0011-20130701
+    title: "Directive 94/11/EC of European Parliament and Council of 23 March 1994 relating to labelling of the materials used in the main components of footwear for sale to the consumer"
+    short_title: "Footwear Labelling Directive 94/11/EC"
+    sha256: bbd66a70468366c5e45c0918c16b83e07d75ce08a96c27eb87a4d55164d72314
+    version: "2013-07-01"
+    topics: [footwear, leather, labelling, compliance]
+    hs: ["6401-6405"]
+    parts: [Articles, Annex I, Annex II]
+  - <<: *consolidated
+    id: eu-reach
+    number: 02006R1907-20260622
+    title: "Regulation (EC) No 1907/2006 of the European Parliament and of the Council of 18 December 2006 concerning the Registration, Evaluation, Authorisation and Restriction of Chemicals (REACH)"
+    short_title: "REACH Regulation (EC) No 1907/2006"
+    sha256: 4f534fddb93ab49b69a29f6e28c5297c70c81b241ea886f676cc9545a20c434a
+    version: "2026-06-22"
+    topics: [chemicals, safety, compliance]
+    hs: ["28-29", "3204-3206", "34", "38", "39", "41-43", "50-64", "71", "83", "94-96"]
+    parts:
+      - {name: Articles 5-30, hs: ["28-29", "3204-3206", "34", "38"]}
+      - Articles
+      - {name: Annex XVII, has_entries: true, topics: [chemicals, textiles, leather, footwear, jewellery, compliance]}
+  - <<: *consolidated
+    id: eu-cosmetics
+    number: 02009R1223-20260518
+    title: "Regulation (EC) No 1223/2009 of the European Parliament and of the Council of 30 November 2009 on cosmetic products"
+    short_title: "Cosmetics Regulation (EC) No 1223/2009"
+    sha256: b17993ae2a05962e1746145bd7c61d55f950af7afc0d434785d279f526c2256b
+    version: "2026-05-18"
+    topics: [chemicals, safety, labelling, compliance]
+    hs: ["3303-3307", "3401"]
+    parts: [Articles, Annex I]
+  - <<: *consolidated
+    id: eu-machinery
+    number: 02023R1230-20260727
+    title: "Regulation (EU) 2023/1230 of the European Parliament and of the Council of 14 June 2023 on machinery"
+    short_title: "Machinery Regulation (EU) 2023/1230"
+    sha256: 562a021b018617b5315a4bc13b019a38ae34623c285221337b0c94e4cf37b0f1
+    version: "2026-07-27"
+    topics: [engineering, safety, compliance]
+    hs: ["8408", "8412-8415", "8418-8438", "8441-8468", "8474-8480"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex XI]
+  - <<: *consolidated
+    id: eu-low-voltage
+    number: 02014L0035-20260530
+    title: "Directive 2014/35/EU of the European Parliament and of the Council of 26 February 2014 relating to the making available on the market of electrical equipment designed for use within certain voltage limits"
+    short_title: "Low Voltage Directive 2014/35/EU"
+    sha256: 1d2bb58cdbd766c0fd66f06c62efaf1c545d9ca1e503bc019a5a0b77067b6e48
+    version: "2026-05-30"
+    topics: [engineering, safety, compliance]
+    hs: &electrical ["8414-8415", "8418", "8421-8423", "8443", "8450-8452", "8467", "8470-8473", "85", "9018-9032", "9405"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV]
+  - <<: *consolidated
+    id: eu-emc
+    number: 02014L0030-20260530
+    title: "Directive 2014/30/EU of the European Parliament and of the Council of 26 February 2014 relating to electromagnetic compatibility"
+    short_title: "EMC Directive 2014/30/EU"
+    sha256: c4feb3b4aa9b54158bc56c2f967361ca7aec1f34acae7d49f9cb077fde489ead
+    version: "2026-05-30"
+    topics: [engineering, compliance]
+    hs: *electrical
+    parts: [Articles, Annex I, Annex II, Annex IV]
+  - <<: *consolidated
+    id: eu-rohs
+    number: 02011L0065-20260701
+    title: "Directive 2011/65/EU of the European Parliament and of the Council of 8 June 2011 on the restriction of the use of certain hazardous substances in electrical and electronic equipment"
+    short_title: "RoHS Directive 2011/65/EU"
+    sha256: aeb8b7baff8702184f3f25b2e660c630c1c11d787e3b8f9fc4811936bb0641c1
+    version: "2026-07-01"
+    topics: [engineering, chemicals, compliance]
+    hs: *electrical
+    parts: [Articles, Annex I, Annex II, Annex V, Annex VI]
+  - <<: *consolidated
+    id: eu-radio
+    number: 02014L0053-20260530
+    title: "Directive 2014/53/EU of the European Parliament and of the Council of 16 April 2014 relating to the making available on the market of radio equipment"
+    short_title: "Radio Equipment Directive 2014/53/EU"
+    sha256: fe04f34cc418124f6e5709045f76b2d6d9b68f8bbd018628d56dba09cdb4ce67
+    version: "2026-05-30"
+    topics: [engineering, safety, compliance]
+    hs: ["8517", "8525-8527", "8529"]
+    parts: [Articles, Annex I, Annex Ia, Annex II, Annex V, Annex VI, Annex VII]
+  - <<: *consolidated
+    id: eu-medical-devices
+    number: 02017R0745-20261109
+    title: "Regulation (EU) 2017/745 of the European Parliament and of the Council of 5 April 2017 on medical devices"
+    short_title: "Medical Devices Regulation (EU) 2017/745"
+    sha256: bd269e0a44078ef7a03c81d4770c92958978b77b068801ca86a8b3d027441e24
+    version: "2026-11-09"
+    topics: [pharma, safety, compliance]
+    hs: ["3005-3006", "9018-9022"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex VIII, Annex IX, Annex XVI]
+  - <<: *consolidated
+    id: eu-protective-equipment
+    number: 02016R0425-20260529
+    title: "Regulation (EU) 2016/425 of the European Parliament and of the Council of 9 March 2016 on personal protective equipment"
+    short_title: "Protective Equipment Regulation (EU) 2016/425"
+    sha256: 044c41af34b06330ae2a56b01799373b8f545615569faeda44d6618569805b4f
+    version: "2026-05-29"
+    topics: [safety, compliance]
+    hs: ["4015", "6116", "6210-6211", "6216", "6506", "9004", "9020"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex VII, Annex VIII, Annex IX]
+  - <<: *consolidated
+    id: eu-toys-2009
+    number: 02009L0048-20260829
+    title: "Directive 2009/48/EC of the European Parliament and of the Council of 18 June 2009 on the safety of toys"
+    short_title: "Toy Safety Directive 2009/48/EC"
+    sha256: 345027f096e89b0cb50bb3df85e9d9a6ed5a16b20aef924dd1d52332a3f4c482
+    version: "2026-08-29"
+    topics: [safety, labelling, compliance]
+    hs: ["9503"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V]
+  - <<: *original
+    id: eu-toys
+    number: 32025R2509
+    title: "Regulation (EU) 2025/2509 of the European Parliament and of the Council of 26 November 2025 on the safety of toys"
+    short_title: "Toy Safety Regulation (EU) 2025/2509"
+    sha256: dfb9ba0c65d62cece57c4937e183ffdf7cf348ba681e36ac04b673a7900dd428
+    version: "2025-11-26"
+    topics: [safety, labelling, compliance]
+    hs: ["9503"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex VII]
+  - <<: *original
+    id: eu-construction-products
+    number: 32024R3110
+    title: "Regulation (EU) 2024/3110 of the European Parliament and of the Council of 27 November 2024 laying down harmonised rules for the marketing of construction products"
+    short_title: "Construction Products Regulation (EU) 2024/3110"
+    sha256: f56498578b32d0399551774a7d6dd1fd83d06bb9e34d592984c4e44ac26b3f21
+    version: "2024-11-27"
+    topics: [engineering, labelling, compliance]
+    hs: ["6801-6811", "6901-6908", "6910", "7003-7008", "7016", "7308", "7610"]
+    parts: [Articles, Annex I, Annex III, Annex V, Annex VII]
+  - <<: *consolidated
+    id: eu-tyre-labels
+    number: 02020R0740-20200605
+    title: "Regulation (EU) 2020/740 of the European Parliament and of the Council of 25 May 2020 on the labelling of tyres with respect to fuel efficiency and other parameters"
+    short_title: "Tyre Labelling Regulation (EU) 2020/740"
+    sha256: a0e42fdf965345b4546c99a20a05b5731dcb4516c4fa2c2b96f2cb61b4fe0892
+    version: "2020-06-05"
+    topics: [auto, rubber, labelling, compliance]
+    hs: ["4011"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex VI, Annex VII]
+  - <<: *consolidated
+    id: eu-batteries
+    number: 02023R1542-20260813
+    title: "Regulation (EU) 2023/1542 of the European Parliament and of the Council of 12 July 2023 concerning batteries and waste batteries"
+    short_title: "Batteries Regulation (EU) 2023/1542"
+    sha256: 933a05f2e1f3427ed5130fee8d7a9e12ae4057d919cfed1003d688ba51c0b003
+    version: "2026-08-13"
+    topics: [engineering, auto, labelling, compliance]
+    hs: ["8506-8507"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex VII, Annex VIII, Annex IX, Annex X, Annex XII, Annex XIII, Annex XIV]
+  - <<: *original
+    id: eu-packaging
+    number: 32025R0040
+    title: "Regulation (EU) 2025/40 of the European Parliament and of the Council of 19 December 2024 on packaging and packaging waste"
+    short_title: "Packaging Regulation (EU) 2025/40"
+    sha256: f3174f0ac946db202bfa2e5c284216d87e9178ec1fde147a90f9b275124dd060
+    version: "2024-12-19"
+    topics: [packaging, labelling, compliance]
+    parts: [Articles, Annex I, Annex IV, Annex V, Annex VII, Annex VIII]
+  - <<: *original
+    id: eu-forced-labour
+    number: 32024R3015
+    title: "Regulation (EU) 2024/3015 of the European Parliament and of the Council of 27 November 2024 on prohibiting products made with forced labour on the Union market"
+    short_title: "Forced Labour Regulation (EU) 2024/3015"
+    sha256: 4811f949fd08a82497e8aa8f2eaa253ce7ec667af7d65e8854653a4182646a34
+    version: "2024-11-27"
+    topics: [compliance]
+    parts: [Articles]
+  - <<: *consolidated
+    id: eu-russia-sanctions
+    number: 02014R0833-20261127
+    title: "Council Regulation (EU) No 833/2014 of 31 July 2014 concerning restrictive measures in view of Russia's actions destabilising the situation in Ukraine"
+    short_title: "Russia Sanctions Regulation (EU) No 833/2014"
+    sha256: 1e6c820f7cbb3b554c8fdd276a111abdcf54f4133713f32adc1c8d4b3dce1c4c
+    version: "2026-11-27"
+    topics: [compliance]
+    hs: ["2710"]
+    parts:
+      - {name: Article 3g, topics: [steel, compliance], hs: ["72-73"]}
+      - Articles
+
+  # EU rules for food, plants and raw materials ----------------------------------------------------------------------
+  - <<: *consolidated
+    id: eu-food-law
+    number: 02002R0178-20260101
+    title: "Regulation (EC) No 178/2002 of the European Parliament and of the Council of 28 January 2002 laying down the general principles and requirements of food law"
+    short_title: "Food Law Regulation (EC) No 178/2002"
+    sha256: dbd39d7cd4669f80ae1b608260486b811f7bf2b2c0e0e925040ac66d100b10c6
+    version: "2026-01-01"
+    topics: [food, food-safety, compliance]
+    hs: &food ["02-05", "07-13", "15-22"]
+    parts: [Articles]
+  - <<: *consolidated
+    id: eu-pesticide-residues
+    number: 02005R0396-20080410
+    title: "Regulation (EC) No 396/2005 of the European Parliament and of the Council of 23 February 2005 on maximum residue levels of pesticides in or on food and feed of plant and animal origin"
+    short_title: "Pesticide Residues Regulation (EC) No 396/2005"
+    sha256: 566f26d37b18121b5fbc0c860e61ecd086e6aa9425710ecf6c389355f45aea8a
+    version: "2008-04-10"
+    note: >-
+      Old text of 10 April 2008. The rules in the articles are mostly the same today, but some details have changed. The
+      newest text has very many tables with limits and cannot be read by article. Look up the current limits in the
+      EU pesticides database.
+    topics: [food, food-safety, compliance]
+    hs: *food
+    parts: [Articles]
+  - <<: *consolidated
+    id: eu-contaminants
+    number: 02023R0915-20260819
+    title: "Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food"
+    short_title: "Contaminants Regulation (EU) 2023/915"
+    sha256: 38e321578a60a34f737b1bb5676dae9d4cf1984642693c57e6551ca37ae62f13
+    version: "2026-08-19"
+    topics: [food, food-safety, compliance]
+    hs: *food
+    parts: [Articles, Annex I]
+  - <<: *consolidated
+    id: eu-food-controls
+    number: 02019R1793-20260630
+    title: "Commission Implementing Regulation (EU) 2019/1793 of 22 October 2019 on the temporary increase of official controls and emergency measures governing the entry into the Union of certain goods from certain third countries"
+    short_title: "Increased Food Controls Regulation (EU) 2019/1793"
+    sha256: ea5f750d73a2fad61b9e42635b9a30acadebd325fb6d84dd87cc0521e8293730
+    version: "2026-06-30"
+    topics: [food, food-safety, documents, compliance]
+    hs: ["0708-0709", "0904", "0906-0910", "1202", "1207", "1211", "2008", "2103", "2106"]
+    parts:
+      - Articles
+      - {name: Annex I, rows: India (IN), shared_columns: [Hazard, Frequency]}
+      - {name: Annex II, rows: India (IN), shared_columns: [Hazard, Frequency]}
+      - Annex IIa
+      - Annex III
+  - <<: *consolidated
+    id: eu-food-contact
+    number: 02004R1935-20210327
+    title: "Regulation (EC) No 1935/2004 of the European Parliament and of the Council of 27 October 2004 on materials and articles intended to come into contact with food"
+    short_title: "Food Contact Regulation (EC) No 1935/2004"
+    sha256: 231d5fead234c47a96b7ca5338329a4c4679e97b1722ebf24f6b4377aa8a0138
+    version: "2021-03-27"
+    topics: [food, safety, labelling, compliance]
+    hs: ["3923-3924", "4419", "4823", "6911-6912", "7013", "7323", "7418", "7615", "8211", "8215"]
+    parts: [Articles, Annex I]
+  - <<: *consolidated
+    id: eu-catch-certificate
+    number: 02008R1005-20260110
+    title: "Council Regulation (EC) No 1005/2008 of 29 September 2008 establishing a Union system to prevent, deter and eliminate illegal, unreported and unregulated fishing"
+    short_title: "IUU Fishing Regulation (EC) No 1005/2008"
+    sha256: ff40daa13b52829380ecb189f351d3751d6b8d73612423cfdd6410cc715a907a
+    version: "2026-01-10"
+    topics: [seafood, documents, compliance]
+    hs: ["0302-0308", "1604-1605"]
+    parts: [Articles, Annex I]
+  - <<: *consolidated
+    id: eu-plant-health
+    number: 02016R2031-20260706
+    title: "Regulation (EU) 2016/2031 of the European Parliament of the Council of 26 October 2016 on protective measures against pests of plants"
+    short_title: "Plant Health Regulation (EU) 2016/2031"
+    sha256: 539124726c6a2213fbfcbcd1a46f5a427adf36cfadc850e6bbe3cdef6ffe1661
+    version: "2026-07-06"
+    topics: [food, wood, documents, compliance]
+    hs: ["*"]
+    parts:
+      - {name: Article 43, topics: [wood, packaging, compliance]}
+      - {name: Articles, hs: &plants ["06", "0701-0709", "0714", "0801-0810", "1209", "4403-4408"]}
+      - {name: Annex V, hs: *plants}
+      - {name: Annex VI, hs: *plants}
+  - <<: *consolidated
+    id: eu-organic
+    number: 02018R0848-20250325
+    title: "Regulation (EU) 2018/848 of the European Parliament and of the Council of 30 May 2018 on organic production and labelling of organic products"
+    short_title: "Organic Regulation (EU) 2018/848"
+    sha256: 4b5212a48e7357316d2932ca2aab0eab912d18657f9e83c5273df9a686f0ea70
+    version: "2025-03-25"
+    topics: [food, textiles, labelling, compliance]
+    hs: ["07-24", "5201", "6101-6117", "6201-6217"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex VI]
+  - <<: *consolidated
+    id: eu-deforestation
+    number: 02023R1115-20260918
+    title: "Regulation (EU) 2023/1115 of the European Parliament and of the Council of 31 May 2023 on the making available on the Union market and the export from the Union of certain commodities and products associated with deforestation and forest degradation"
+    short_title: "Deforestation Regulation (EU) 2023/1115"
+    sha256: 1cd2711f41ceabc1fd716ba8447c47f5d4aa51d19fe86846c1c275f6622cb1c6
+    version: "2026-09-18"
+    topics: [eudr, coffee, rubber, wood, compliance]
+    hs: &forest ["0901", "18", "1507", "1511", "4001", "4005-4013", "4015-4017", "4401-4421", "47-49", "9401", "9403"]
+    parts: [Articles, Annex I, Annex II, Annex III]
+  - <<: *consolidated
+    id: eu-cbam
+    number: 02023R0956-20251020
+    title: "Regulation (EU) 2023/956 of the European Parliament and of the Council of 10 May 2023 establishing a carbon border adjustment mechanism"
+    short_title: "CBAM Regulation (EU) 2023/956"
+    sha256: 9cea7c8c203076922aa4a1b9c3913225eb94f5f36c4315c5c8c1f652c9e6a8c1
+    version: "2025-10-20"
+    topics: [cbam, carbon, steel, aluminium, compliance]
+    hs: &carbon ["2523", "2804", "2808", "2814", "3102", "3105", "7201", "7203", "7205-7229", "7301-7311", "7318", "7326", "7601", "7603-7614", "7616"]
+    parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex VII]
+  - <<: *original
+    id: eu-cbam-changes
+    number: 32025R2083
+    title: "Regulation (EU) 2025/2083 of the European Parliament and of the Council of 8 October 2025 amending Regulation (EU) 2023/956 as regards simplifying and strengthening the carbon border adjustment mechanism"
+    short_title: "CBAM Simplification Regulation (EU) 2025/2083"
+    sha256: 0238f5524bc7f0b816ee976329c3bdd328aa5d16980e532fe2505d9dad7204ac
+    version: "2025-10-08"
+    note: Its changes are already part of our text of Regulation (EU) 2023/956.
+    topics: [cbam, carbon, steel, aluminium, compliance]
+    hs: *carbon
+    reader: null
+
+  # Guidance ---------------------------------------------------------------------------------------------------------
+  - <<: *commission_page
+    id: guidance-cbam
+    title: "Carbon Border Adjustment Mechanism"
+    short_title: Commission page on CBAM
+    url: "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en"
+    file: guidance/commission-cbam.html
+    sha256: 553eaa270bd4a61229cf14f61c8e83d63d84bfa83bcd8239f1ca3abd6fa04dd4
+    version: "2026-12-22"
+    topics: [cbam, carbon, steel, aluminium, compliance]
+    hs: *carbon
+    parts:
+      - "Carbon Border Adjustment Mechanism"
+      - "CBAM definitive regime"
+      - "Registry"
+      - "Sectors"
+      - "Verification"
+      - "Price of CBAM certificates"
+  - <<: *commission_page
+    id: guidance-deforestation
+    title: "EU Deforestation Regulation (EUDR)"
+    short_title: Commission page on EUDR
+    url: "https://environment.ec.europa.eu/topics/forests/eu-deforestation-regulation-eudr_en"
+    file: guidance/commission-eudr.html
+    sha256: 698104717f48a6a5d461aad503591d965ec21a5a8c813f2111cddb2838c30d48
+    version: "2026-12-22"
+    topics: [eudr, coffee, rubber, wood, compliance]
+    hs: *forest
+    parts:
+      - "EU Deforestation Regulation (EUDR)"
+      - "Why do we have this law?"
+      - "Objectives and aims"
+      - "What's included in the law?"
+      - "Application dates"
+      - "Implementation"
+      - "Timeline"
+  - <<: *commission_page
+    id: guidance-food-entry
+    title: "EU entry conditions for food of animal origin"
+    short_title: Commission page on EU entry conditions
+    url: "https://food.ec.europa.eu/horizontal-topics/international-affairs/eu-entry-conditions_en"
+    file: guidance/commission-food-entry-conditions.html
+    sha256: ced99da3f53160149b997b0a62536c82d747430db4efc8fa55cd4c6cf39004c5
+    version: "2026-12-22"
+    topics: [food, food-safety, seafood, documents, compliance]
+    hs: ["02-05", "1504", "1601-1605"]
+    parts:
+      - "EU entry conditions for food of animal origin"
+  - <<: *commission_page
+    id: guidance-gsp
+    title: "GSP system updates for the period 2026-2028"
+    short_title: Commission page on GSP 2026-2028
+    url: "https://trade.ec.europa.eu/access-to-markets/en/news/gsp-system-updates-period-2026-2028"
+    file: guidance/commission-gsp-2026-2028.html
+    sha256: 43fa0bbb38008d8bffa938a7369833862b6ce3309de04c92cb33474eac2aec33
+    version: "2026-12-22"
+    topics: [gsp, tariffs]
+    parts:
+      - "GSP system updates for the period 2026–2028"
+      - "New GSP-excluded sections"
+      - "Changes compared to 2023–2025"
+  - id: guidance-medicines
+    title: "Good manufacturing practice"
+    short_title: EMA page on good manufacturing practice
+    publisher: European Medicines Agency
+    url: "https://www.ema.europa.eu/en/human-regulatory-overview/research-development/compliance-research-development/good-manufacturing-practice"
+    accept: text/html
+    file: guidance/ema-gmp.html
+    sha256: 36eb37560d44a26040e5bf6fe11aa8608c0f50a26dff86873c6412da0cf2c212
+    version: "2025-02-24"
+    licence: "© European Medicines Agency. Reuse allowed if the agency is named as the source"
+    note: Guidance page as it was on 22 December 2026.
+    topics: [pharma, compliance]
+    hs: ["30"]
+    reader: web-page
+    parts:
+      - "Good manufacturing practice"
+      - "Regulatory expectations and certificates following COVID-19 public health emergency"
+      - "EMA role"
+      - "Legal framework and guidance"
+      - "Manufacturing authorisation"
+      - "Registration of manufacturers of active substances"
+      - "Responsibility for inspections"
+      - "EudraGMDP database"
+      - "Mutual recognition agreements"
+  - id: guidance-reach
+    title: "Understanding REACH"
+    short_title: ECHA page on REACH
+    publisher: European Chemicals Agency
+    url: "https://echa.europa.eu/regulations/reach/understanding-reach"
+    version: "2026-12-22"
+    licence: Only linked, the website does not allow automated downloads
+    topics: [chemicals, compliance]
+    hs: ["28-29", "3204-3206", "34", "38", "39", "41-43", "50-64", "71", "83", "94-96"]
+  - id: council-signature
+    title: "EU-India: Council greenlights signature of historic free trade agreement"
+    short_title: Council press release of 9 December 2026
+    publisher: Council of the European Union
+    url: "https://www.consilium.europa.eu/en/press/press-releases/2026/12/09/eu-india-council-greenlights-signature-of-historic-free-trade-agreement/"
+    version: "2026-12-09"
+    licence: Only linked, the website does not allow automated downloads
+    topics: [status, timeline]
+
+  # India ------------------------------------------------------------------------------------------------------------
+  - id: india-export-procedures
+    title: "Handbook of Procedures 2023, chapter 2: general provisions regarding imports and exports"
+    short_title: India's Handbook of Procedures
+    publisher: Directorate General of Foreign Trade, India
+    url: "https://content.dgft.gov.in/Website/HBP_07_2026_Chapter_02.pdf#page={page}"
+    download: "https://content.dgft.gov.in/Website/HBP_07_2026_Chapter_02.pdf"
+    accept: application/pdf
+    file: india/HBP_07_2026_Chapter_02.pdf
+    sha256: 1a1b30c43f5ce68fa21183b1900ec2e482d56f1289c348a6990fb30dce34a80e
+    version: "2026-07-30"
+    # NOT VERIFIED: whether this file was published in the Gazette of India. What stands in the Gazette may be reproduced
+    # (Copyright Act 1957, section 52(1)(q)); otherwise the website asks for permission by email.
+    licence: "© Directorate General of Foreign Trade, India. Its website asks for permission by email before a copy is published"
+    note: Text with the changes up to July 2026, by the date of the PDF file.
+    topics: [india, documents, customs]
+    reader: handbook
+    pages: [[2, 38], [49, 51]]
+    parts:
+      - {name: Paragraphs 2.88-2.91, topics: [india, origin, documents]}
+      - {name: Paragraphs 2.93-2.96, topics: [india, origin, documents]}
+      - Paragraphs
+
+  # Tables for data/reference ----------------------------------------------------------------------------------------
+  - id: un-hs-correlation
+    title: "Correlation between the product codes of 2022 and 1996"
+    short_title: UN table of product codes
+    publisher: United Nations Statistics Division
+    url: "https://unstats.un.org/unsd/classifications/Econ"
+    download: "https://unstats.un.org/unsd/classifications/Econ/tables/HS2022toHS1996ConversionAndCorrelationTables.xlsx"
+    file: data/HS2022toHS1996.xlsx
+    sha256: 4e53fca0670141762b72b31f5650e63236502bed5cf34b966ded4ba3ff33a4ed
+    version: "2022-01-01"
+    # NOT VERIFIED: the terms of use. The file only helps to build data/reference, the app does not show it.
+    licence: © United Nations
+    topics: [customs]
