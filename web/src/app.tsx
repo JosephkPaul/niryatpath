@@ -16,6 +16,7 @@ export const routes = [
     children: [
       { index: true, Component: AssistantPage },
       { path: "assistant", loader: toStart },
+      { path: "tools", lazy: async () => ({ Component: (await import("./pages/tools")).ToolsPage }) },
       {
         path: "products/:code",
         lazy: async () => ({ Component: (await import("./pages/product")).ProductPage }),

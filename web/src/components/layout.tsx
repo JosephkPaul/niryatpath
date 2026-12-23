@@ -3,18 +3,7 @@ import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { queries } from "~/api/queries";
 import { LANGUAGES, type Language, useLanguage } from "~/i18n";
 import { day } from "~/lib/format";
-import { Icon, type IconName, Logo } from "./icons";
-
-const LINKS = [
-  { to: "/", key: "assistant", icon: "chat", area: /^\/$/ },
-  {
-    to: "/opportunities",
-    key: "markets",
-    icon: "chart",
-    area: /^\/(opportunities|products\/|origin|landed-cost)/,
-  },
-  { to: "/my/products", key: "mine", icon: "folder", area: /^\/my\// },
-] as const satisfies readonly { to: string; key: string; icon: IconName; area: RegExp }[];
+import { Icon, Logo } from "./icons";
 
 function AgreementStatus() {
   const { t, language } = useLanguage();
@@ -74,20 +63,20 @@ export function Layout() {
       <header className="top no-print">
         <div className="wrap top-row">
           <Link to="/" className="brand">
-            <Logo /> NiryatPath
+            <Logo /> <span>NiryatPath</span>
           </Link>
-          <nav aria-label="NiryatPath">
-            {LINKS.map(({ to, key, icon, area }) => (
-              <Link key={to} to={to} aria-current={area.test(pathname) ? "page" : undefined}>
-                <Icon name={icon} />
-                <span>{t.nav[key]}</span>
+          {/* The assistant uses every tool itself, so the way to the single tools is short and quiet. */}
+          <nav className="top-tools" aria-label="NiryatPath">
+            {pathname === "/" ? (
+              <Link to="/tools">{t.nav.tools}</Link>
+            ) : (
+              <Link to="/">
+                <Icon name="chat" /> {t.nav.assistant}
               </Link>
-            ))}
-          </nav>
-          <div className="top-tools">
+            )}
             <LanguageSwitch />
             <AccountLink />
-          </div>
+          </nav>
         </div>
       </header>
       <AgreementStatus />
