@@ -376,7 +376,7 @@ async def test_the_crew_returns_a_checked_plan(services: Services) -> None:
 
     good = ExportPlan(
         summary="Worth it. The duty of 9.6 % ends. Chemicals tests are the main obstacle.",
-        market="The market is large and India already sells there. Bangladesh is the strongest rival.",
+        market="The market is large and India already sells there. Of the five countries we compare, Bangladesh sells most.",
         price="Today the duty is 9.6 %. It becomes zero.",
         origin="Knit and sew in India.",
         rules=["REACH limits chemicals."],

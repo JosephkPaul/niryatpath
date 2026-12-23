@@ -27,7 +27,7 @@ class ExportPlan(BaseModel):
 
     summary: str = Field(description="Three sentences: is it worth it, the main advantage, the main obstacle")
     market: str = Field(
-        description="Size of the market, India's position and the strongest rival, in 2 to 4 sentences"
+        description="Size of the market, India's position and the strongest of the five countries we compare, in 2 to 4 sentences"
     )
     price: str = Field(
         description="Duty today and under the agreement, and how to use the saving in price talks"
