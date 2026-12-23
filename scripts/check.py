@@ -1,12 +1,11 @@
 """Runs every automatic check of this repository with one command and prints one table.
 
-    .\\check.cmd                 # everything: style, types, tests, the whole app in a browser, the local model
+    .\\check.cmd                 # everything: style, types, tests, and the whole app in a browser
     .\\check.cmd --quick         # style, types and tests without a running app
-    .\\check.cmd --no-model      # leave out what needs Ollama
     .\\check.cmd browser         # only the checks with this word in their name
 
 It starts its own rules engine and its own app on free ports with an empty database, so a running demo is not touched.
-The logs are in ``var/check``. CI runs the same commands, see ``.github/workflows/ci.yml``.
+The app answers without a language model, so the results are the same every time. The logs are in ``var/check``. CI runs the same commands, see ``.github/workflows/ci.yml``.
 """
 
 from __future__ import annotations
@@ -32,7 +31,6 @@ PYTHON = sys.executable
 NPM = "npm.cmd" if WINDOWS else "npm"
 MAVEN = str(ROOT / "services/rules-engine" / ("mvnw.cmd" if WINDOWS else "mvnw"))
 JAR = ROOT / "services/rules-engine/target/rules-engine.jar"
-OLLAMA = "http://127.0.0.1:11434"
 #: Search vectors by fingerprint. The demo and every check can use the same files.
 VECTORS = "index"
 
@@ -254,19 +252,12 @@ def system_checks(engine: str, app: str, env: dict[str, str]) -> list[Check]:
     ]
 
 
-def model_checks(app: str) -> list[Check]:
-    """The same app with the local model: words of its own, speech, photos and documents."""
-    tests = ["-m", "pytest", "-q", "services/api/tests/test_whole_app.py"]
-    return [Check("local model", [[PYTHON, *tests]], env={"NIRYAT_TEST_APP_URL": app}, minutes=20)]
-
-
 async def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("only", nargs="*", help="Run the checks with one of these words in their name")
     parser.add_argument("--quick", action="store_true", help="Leave out the checks that need a running app")
-    parser.add_argument("--no-model", action="store_true", help="Leave out the checks that need Ollama")
     options = parser.parse_args()
 
     LOGS.mkdir(parents=True, exist_ok=True)
@@ -293,11 +284,6 @@ async def main() -> int:
                 names = {check.name for check in wanted}
                 real = [check for check in system_checks(engine, app, env) if check.name in names]
                 outcomes += await run_all(real, at_once=2)
-            if options.no_model or not answers(f"{OLLAMA}/api/version"):
-                print("--         The checks with the local model were left out.")
-            elif pick(model_checks("")):
-                env = app_env(LOGS / "state-model", web, engine, "ollama")
-                outcomes += await run_all(model_checks(start_app(servers, "app-with-model", env)), at_once=1)
     finally:
         servers.stop()
 

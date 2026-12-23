@@ -61,17 +61,20 @@ every model, and also without one.
 | `services/rules-engine` | Origin rules and landed cost | Java 17, Spring Boot |
 | `services/api` | REST API, assistant, export plans, MCP server, evaluation | Python, FastAPI, SQLAlchemy, LangGraph, CrewAI |
 | `web` | Web app in English, Hindi and Tamil | TypeScript, React |
-| `data` | Parsed official data, curated notes, list of official documents, SQL | CSV, JSON, YAML, Markdown |
+| `data` | Parsed official data, curated notes, SQL | CSV, JSON, YAML, Markdown |
 | `evals` | Questions that measure the assistant | YAML |
+
+Run every check with one command, also the whole app in a browser. It uses its own ports and an empty database:
+
+```powershell
+.\check.cmd
+```
 
 ## Data
 
-`data/reference` holds the parsed treaty data and EU trade statistics. `data/library` lists the official documents that the
-assistant cites. Rebuild everything from the official sources:
+`data/reference` holds the parsed treaty data and EU trade statistics. Rebuild everything from the official sources:
 
 ```powershell
-uv run tradecore library fetch
-uv run tradecore library build
 uv run tradecore build-reference
 uv run tradecore fetch-trade
 uv run tradecore build-marts
