@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from niryat_api.database.models import Business, Product, Statement
-from niryat_api.deps import BusinessDep, ServicesDep, SessionDep
+from niryat_api.deps import BusinessDep, ServicesDep, SessionDep, UserDep
 from niryat_api.domain import origin, statements
 from niryat_api.errors import NotFound, Unprocessable
 
@@ -61,9 +61,10 @@ def _apply(product: Product, form: ProductForm) -> None:
 
 
 @router.get("/products")
-async def list_products(business: BusinessDep, session: SessionDep) -> list[SavedProduct]:
+async def list_products(user: UserDep, session: SessionDep) -> list[SavedProduct]:
+    """Empty also for a person who has no company yet."""
     rows = await session.scalars(
-        select(Product).where(Product.business_id == business.id).order_by(Product.updated_at.desc())
+        select(Product).join(Business).where(Business.owner_id == user.id).order_by(Product.updated_at.desc())
     )
     return [SavedProduct.model_validate(row) for row in rows]
 
@@ -132,9 +133,13 @@ async def check_product(
 
 
 @router.get("/statements")
-async def list_statements(business: BusinessDep, session: SessionDep) -> list[statements.StatementInfo]:
+async def list_statements(user: UserDep, session: SessionDep) -> list[statements.StatementInfo]:
+    """Empty also for a person who has no company yet."""
     rows = await session.scalars(
-        select(Statement).where(Statement.business_id == business.id).order_by(Statement.created_at.desc())
+        select(Statement)
+        .join(Business)
+        .where(Business.owner_id == user.id)
+        .order_by(Statement.created_at.desc())
     )
     return [statements.StatementInfo.model_validate({"id": row.id, "content": row.content}) for row in rows]
 

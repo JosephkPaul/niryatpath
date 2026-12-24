@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import uuid4
 
 import pytest
+from alembic import command
+from niryat_api.database.migrate import config
 from niryat_api.database.models import CatalogueProduct
 from niryat_api.search.build import _local, product_meaning
 from niryat_api.search.embedding import HashingEmbedder
@@ -114,3 +117,48 @@ async def test_a_repeated_word_does_not_read_more(postgres: Settings, services: 
             plan = await session.scalar(text(f"EXPLAIN (ANALYZE, FORMAT JSON) {source._hybrid.text}"), values)
         read.append(_rows_read(plan[0]["Plan"], "search_postings"))
     assert read[0] == read[1] > 1000
+
+
+async def _as_edge(services: Services, person: str, statement: str) -> list[Any]:
+    """Runs a statement as the service at the edge, in the name of a person."""
+    async with services.database.session() as session:
+        await session.execute(text("SET LOCAL ROLE niryat_edge"))
+        await session.execute(text("SELECT set_config('niryat.user', :person, true)"), {"person": person})
+        result = await session.execute(text(statement))
+        rows = list(result) if result.returns_rows else []
+        await session.commit()
+        return rows
+
+
+async def test_files_belong_to_one_person(postgres: Settings, services: Services) -> None:
+    people = [str(uuid4()), str(uuid4())]
+    async with services.database.session() as session:
+        for person in people:
+            await session.execute(
+                text(
+                    "INSERT INTO users (id, email, name, password_hash, locale, is_active, is_staff, created_at)"
+                    " VALUES (CAST(:id AS uuid), :id || '@example.com', 'X', '!', 'en', true, false, now())"
+                ),
+                {"id": person},
+            )
+        await session.commit()
+    first, second = people
+    await _as_edge(
+        services, first, "INSERT INTO files (owner_id, name, bytes, pages) VALUES (me(), 'A.pdf', 1, 1)"
+    )
+    count = "SELECT count(*) FROM files"
+    assert (await _as_edge(services, first, count))[0][0] == 1
+    assert (await _as_edge(services, second, count))[0][0] == 0
+    # Nobody can remove another person, and everybody can remove themselves with all files.
+    assert (await _as_edge(services, second, f"SELECT forget_person('{first}')"))[0][0] is False
+    assert (await _as_edge(services, first, f"SELECT forget_person('{first}')"))[0][0] is True
+    async with services.database.session() as session:
+        assert await session.scalar(text(count)) == 0
+
+
+async def test_the_newest_migration_can_go_back(postgres: Settings, services: Services) -> None:
+    async with services.database.engine.connect() as connection, connection.begin() as transaction:
+        for step in (command.downgrade, command.upgrade):
+            revision = "0004" if step is command.downgrade else "head"
+            await connection.run_sync(lambda sync, step=step, to=revision: step(config(sync), to))
+        await transaction.rollback()

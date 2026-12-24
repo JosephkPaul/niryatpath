@@ -23,6 +23,7 @@ import { StatementSheet } from "~/components/statement";
 import { nameOf, say, useLanguage } from "~/i18n";
 import { EXAMPLES, languageOf, useAssistantTexts } from "~/i18n/assistant";
 import { isBusy, type Problem, turnsOf } from "~/lib/chat";
+import { ASSISTANT } from "~/lib/paths";
 import "../assistant.css";
 
 /** Marks a change of the address that only gives the running conversation its name. */
@@ -40,7 +41,7 @@ export function AssistantPage() {
 
   const { chat, ask, open, decide, retry, stop, rate } = useChat((id) => {
     if (id !== wanted) {
-      navigate(`/?chat=${id}`, { replace: true, preventScrollReset: true, state: SAME_CHAT });
+      navigate(`${ASSISTANT}?chat=${id}`, { replace: true, preventScrollReset: true, state: SAME_CHAT });
     }
   });
   const { data: abilities } = useQuery(queries.abilities());
@@ -95,7 +96,7 @@ export function AssistantPage() {
     if (wanted || !asked) return;
     // Only a link inside the app may speak for the user. Another website or a reload only fills in the words.
     if (navigation === "PUSH" && location.state?.send) {
-      navigate("/", { replace: true, state: SAME_CHAT });
+      navigate(ASSISTANT, { replace: true, state: SAME_CHAT });
       sendWords(asked, undefined, true);
     } else setWords(asked);
   });
@@ -151,7 +152,7 @@ export function AssistantPage() {
         conversationId={chat.conversationId}
         isEmpty={isEmpty}
         isBusy={busy}
-        onNew={() => navigate("/")}
+        onNew={() => navigate(ASSISTANT)}
       />
       {isEmpty ? (
         <header className="welcome">

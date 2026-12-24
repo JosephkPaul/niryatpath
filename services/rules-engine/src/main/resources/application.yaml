@@ -29,3 +29,5 @@ springdoc:
 
 engine:
   version: "@project.version@"
+  # ENGINE_EDGE_KEY: answer only requests that carry this key (EdgeKeyFilter).
+  edge-key: ""

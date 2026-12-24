@@ -781,6 +781,7 @@
      "my business"
     ],
     "summary": "List Products",
+    "description": "Empty also for a person who has no company yet.",
     "operationId": "list_products_api_v1_my_products_get",
     "responses": {
      "200": {
@@ -1017,6 +1018,7 @@
      "my business"
     ],
     "summary": "List Statements",
+    "description": "Empty also for a person who has no company yet.",
     "operationId": "list_statements_api_v1_my_statements_get",
     "responses": {
      "200": {

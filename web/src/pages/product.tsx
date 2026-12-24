@@ -8,6 +8,7 @@ import { Checkbox, Loaded, NumberField, Select } from "~/components/common";
 import { nameOf, say, sayField, useLanguage } from "~/i18n";
 import { hasGsp, periods, type Range, rangeOf, rateToday, shortDescription } from "~/lib/duty";
 import { change, day, euro, euroShort, hsCode, percent, share, toNumber } from "~/lib/format";
+import { ASSISTANT } from "~/lib/paths";
 
 type Product = Schema["ProductDetails"];
 type Line = Schema["LineInfo"];
@@ -57,7 +58,7 @@ function Details({ product }: { product: Product }) {
             <Link to={`/my/plans?code=${code}`}>{t.product.plan}</Link>
           </li>
           <li>
-            <Link to={`/?code=${code}`}>{t.product.ask}</Link>
+            <Link to={`${ASSISTANT}?code=${code}`}>{t.product.ask}</Link>
           </li>
         </ul>
       </section>

@@ -90,6 +90,11 @@ Docker Engine inside WSL or Podman run the same files.
 It runs on AWS Lambda and sleeps when nobody uses it. You can try it on your computer without an AWS account:
 [docs/deployment.md](docs/deployment.md) shows how, and how to release it. [docs/costs.md](docs/costs.md) shows what it costs.
 
+## The live version
+
+Ten people upload their own PDFs with trade rules, ask questions, and open the cited page beside the answer. It runs on the free
+plans of Cloudflare, Neon and Render: [docs/live.md](docs/live.md) shows the limits, the setup and how to try it on a laptop.
+
 ## Why it is built this way
 
 The numbers and the yes/no decisions never come from a language model. They come from the official tariff schedules

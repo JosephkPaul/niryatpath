@@ -1,0 +1,42 @@
+name: Back up the live version
+
+# Every night: accounts, business details, conversations, saved products and documents. It is encrypted before it leaves this
+# machine, and GitHub deletes it after 14 days. How to bring it back is in docs/live.md.
+# The PDFs and their text are not in it. They would use up Neon's free traffic, and people have the originals.
+on:
+  schedule:
+    - cron: "30 19 * * *" # 01:00 in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Encrypted copy
+    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Copy and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          set -o pipefail
+          [ -n "$BACKUP_PASSWORD" ] || { echo "::error::BACKUP_PASSWORD is missing, see docs/live.md"; exit 1; }
+          in_postgres() { docker run --rm -i -e DATABASE_URL postgres:17-alpine sh -c "$1"; }
+          # shellcheck disable=SC2016
+          in_postgres 'pg_dump "$DATABASE_URL" --format custom --no-owner --exclude-table-data "ref_*" \
+            --exclude-table-data "search_*" --exclude-table-data "file_passages" --exclude-table-data "sign_in_codes"' \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSWORD -out niryatpath.backup
+          # A backup that nobody can read is none.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSWORD -in niryatpath.backup \
+            | in_postgres 'pg_restore --list' | grep -q "TABLE DATA public users"
+          ls -lh niryatpath.backup
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: niryatpath-backup
+          path: niryatpath.backup
+          retention-days: 14
+          if-no-files-found: error

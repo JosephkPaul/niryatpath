@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     allowed_hosts: str = ""
     #: Header in which our own proxy passes on the address of the visitor. Empty when visitors connect directly.
     client_ip_header: str = ""
+    #: Answer only requests with this key in the header "x-niryat-edge", and send it to the rules engine too. For servers
+    #: with a public address that only our own proxy should use.
+    edge_key: SecretStr = SecretStr("")
+    #: Offer the tools to other AI programs under /mcp. Loading the library for it takes a second of computing time.
+    serve_mcp: bool = True
     #: Run background jobs inside the API process. Turn it off when a separate worker does that.
     run_worker: bool = True
     #: Amazon SQS queue that announces new jobs. Empty means that a worker looks into the table every two seconds.
@@ -95,9 +100,12 @@ class Settings(BaseSettings):
     guest_question_limit: int = 20
     max_answer_tokens: int = 1200
 
-    embedder: Literal["fastembed", "ollama", "hashing"] = "fastembed"
+    embedder: Literal["fastembed", "ollama", "hashing", "cloudflare"] = "fastembed"
     #: Empty means the default of the embedder: a small English model for fastembed, bge-m3 for Ollama.
     embedding_model: str = ""
+    #: Address of the models on Workers AI, with the id of the account, and a token that may use them.
+    cloudflare_ai_url: str = ""
+    cloudflare_token: SecretStr = SecretStr("")
     index_backend: IndexBackend = "faiss"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2-int8"
     rerank: bool = True

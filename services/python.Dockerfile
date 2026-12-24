@@ -73,3 +73,14 @@ EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=6 \
     CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
 CMD ["niryat", "serve", "--host", "0.0.0.0"]
+
+# The live version on Render (render.yaml): 512 MB of memory and a tenth of a processor. So the search models stay at
+# Cloudflare, "niryat prepare" runs elsewhere, and nothing is loaded that nobody uses there. This has to be the last target,
+# because Render always builds that one.
+FROM runtime AS live
+COPY data /opt/data
+ENV TRADECORE_DATA=/opt/data NIRYAT_STATE_DIR=/var/lib/niryat NIRYAT_ENVIRONMENT=cloud NIRYAT_LOG_JSON=true \
+    NIRYAT_INDEX_BACKEND=pgvector NIRYAT_EMBEDDER=cloudflare NIRYAT_RERANK=false NIRYAT_SEARCH_LIBRARY=false \
+    NIRYAT_MIGRATE_ON_START=false NIRYAT_SERVE_MCP=false NIRYAT_ALLOW_SIGNUP=false NIRYAT_DATABASE_POOL_SIZE=3 PORT=8000
+USER 10001
+CMD ["sh", "-c", "exec niryat serve --host 0.0.0.0 --port \"$PORT\""]

@@ -45,6 +45,7 @@ dense AS (
         ORDER BY embedding <=> CAST(:embedding AS vector)                                 -- uses the HNSW index
         LIMIT :limit
     ) AS nearest
+    WHERE distance IS NOT NULL                                                            -- without a vector: words alone
 )
 SELECT
     id,

@@ -5,6 +5,7 @@ import { api } from "~/api/client";
 import { queries } from "~/api/queries";
 import { Icon } from "~/components/icons";
 import { useAssistantTexts } from "~/i18n/assistant";
+import { ASSISTANT } from "~/lib/paths";
 
 interface Props {
   conversationId: string;
@@ -47,7 +48,7 @@ export function History({ conversationId, isEmpty, isBusy, onNew }: Props) {
           {data.map((item) => (
             <li key={item.id}>
               <Link
-                to={`/?chat=${item.id}`}
+                to={`${ASSISTANT}?chat=${item.id}`}
                 aria-current={item.id === conversationId ? "page" : undefined}
                 onClick={(event) => event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()}
               >

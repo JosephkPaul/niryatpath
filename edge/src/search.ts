@@ -1,0 +1,120 @@
+/** Finds the passages for a question: by words, by meaning, and then sorted by a model that reads both together. */
+
+import type { Box } from "../../web/src/files/contract.ts";
+import { type Database, sql } from "./db.ts";
+import type { Models } from "./models.ts";
+
+/** Candidates from each of the two searches, and how many of them the sorting model reads. */
+const CANDIDATES = 50;
+const SORTED = 40;
+/** Passages of an article that the question names. */
+const NAMED = 4;
+/** What the writer gets. */
+const BEST = 8;
+
+export interface Hit {
+  file_id: string;
+  file_name: string;
+  page: number;
+  heading: string;
+  text: string;
+  boxes: Box[];
+  scanned: boolean;
+  url: string;
+  /** The question names this place. */
+  is_named: boolean;
+  /** The start of the following passage, for a sentence that goes on behind the end of a page. */
+  next: string | null;
+}
+
+export interface Scope {
+  /** Empty: all files. */
+  files: string[];
+  official: boolean;
+}
+
+export interface Asked {
+  question: string;
+  /** The question together with the words that a law would use. */
+  words: string;
+  /** Empty when the models are out of units. Then words alone have to do. */
+  vector: string;
+}
+
+/** "Article 3.18" or "Annex II" in a question. Whoever names a place wants to read exactly that. */
+const PLACE =
+  /\b(article|section|annex|appendix|chapter|part|schedule|rule|regulation|note|paragraph|para)\s+(\d+[\w.-]*\w|\d+|[ivxlc]+\b)/gi;
+
+/** As a pattern for PostgreSQL that finds the place in a heading, but not "Article 3.1" in "Article 3.18". */
+function namedPlaces(question: string): string {
+  const places = Array.from(question.matchAll(PLACE), ([, kind = "", number = ""]) =>
+    /^para/i.test(kind) ? number : `${kind} ${number}`,
+  );
+  const patterns = places.map((place) => place.toLowerCase().replace(/[.]/g, "\\."));
+  return patterns.length > 0 ? `(^|\\W)(${patterns.join("|")})(?![.-]?\\w)` : "";
+}
+
+export async function search(
+  db: Database,
+  person: string,
+  { question, words, vector }: Asked,
+  { files, official }: Scope,
+): Promise<Hit[]> {
+  const place = namedPlaces(question);
+  return db.rows<Hit>(
+    person,
+    sql`WITH asked AS (
+        SELECT nullif(${vector}, '')::halfvec AS meaning
+      ), scope AS (
+        SELECT id, name, url FROM files WHERE status = 'ready' AND (
+          (owner_id = me() AND (cardinality(${files}::uuid[]) = 0 OR id = ANY (${files}::uuid[])))
+          OR (owner_id IS NULL AND ${official}::boolean))
+      ), by_words AS (
+        SELECT * FROM search_words(${words}, ARRAY(SELECT id FROM scope), ${CANDIDATES})
+      ), by_meaning AS (
+        SELECT p.file_id, p.position,
+          row_number() OVER (ORDER BY p.meaning <=> asked.meaning, p.file_id, p.position) AS place
+        FROM file_passages p, asked WHERE asked.meaning IS NOT NULL AND p.file_id IN (SELECT id FROM scope)
+        ORDER BY place LIMIT ${CANDIDATES}
+      ), by_name AS (
+        SELECT p.file_id, p.position FROM file_passages p, asked
+        WHERE ${place} <> '' AND lower(p.heading) ~ ${place} AND p.file_id IN (SELECT id FROM scope)
+        ORDER BY p.meaning <=> asked.meaning, p.file_id, p.position LIMIT ${NAMED}
+      ), best AS (
+        -- Reciprocal rank fusion: a passage that both searches like comes first.
+        SELECT file_id, position, sum(score) AS score, bool_or(is_named) AS is_named
+        FROM (SELECT file_id, position, 1.0 / (60 + place) AS score, false AS is_named FROM by_words
+          UNION ALL SELECT file_id, position, 1.0 / (60 + place), false FROM by_meaning
+          UNION ALL SELECT file_id, position, 1, true FROM by_name) AS found
+        GROUP BY file_id, position ORDER BY score DESC, file_id, position LIMIT ${SORTED}
+      )
+      SELECT p.file_id, scope.name AS file_name, p.page, p.heading, p.text, p.boxes, p.scanned, best.is_named,
+        scope.url || p.place AS url, left(following.text, 400) AS next
+      FROM best JOIN file_passages p USING (file_id, position) JOIN scope ON scope.id = p.file_id
+        LEFT JOIN file_passages following ON following.file_id = p.file_id AND following.position = p.position + 1
+      ORDER BY best.score DESC, p.file_id, p.position`,
+  );
+}
+
+/**
+ * Two opinions are better than one, so both orders count: that of the search and that of the sorting model. If the model
+ * does not answer, the order of the search is good enough.
+ */
+export async function sortHits(models: Models, question: string, hits: Hit[]): Promise<Hit[]> {
+  if (hits.length <= 1) return hits;
+  let order: number[] = [];
+  try {
+    const texts = hits.map(({ heading, text }) => `${heading}\n${text}`);
+    order = await models.sort(question, texts, hits.length);
+  } catch (error) {
+    console.warn("sorting_failed", String(error));
+  }
+  const places = new Map(order.map((hit, place) => [hit, place]));
+  const rank = (hit: Hit, index: number) =>
+    hit.is_named ? index - hits.length : index + 2 * (places.get(index) ?? hits.length);
+  return hits
+    .map((hit, index) => ({ hit, rank: rank(hit, index) }))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, BEST)
+    .map(({ hit }) => hit);
+}
