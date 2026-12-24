@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Open-source Spark with Delta Lake. Build from the repository root: docker build -f lakehouse/Dockerfile .
-FROM python:3.12-slim-bookworm AS spark
+FROM python:3.15-slim-bookworm AS spark
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jre-headless procps && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir --disable-pip-version-check uv==0.14.0
 RUN useradd --uid 10001 --create-home app && mkdir /lake && chown app /lake

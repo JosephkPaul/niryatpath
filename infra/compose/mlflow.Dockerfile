@@ -1,5 +1,5 @@
 # MLflow from PyPI. The official image is on ghcr.io, where an old saved login makes the download fail.
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 RUN pip install --no-cache-dir --disable-pip-version-check mlflow==3.19.0 \
     && useradd --system --uid 10001 --create-home app && mkdir /data && chown app /data
 USER 10001

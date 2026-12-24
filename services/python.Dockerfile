@@ -2,7 +2,7 @@
 # One recipe for every Python service. Build from the repository root and choose a target, for example:
 #   docker build -f services/python.Dockerfile --target api .
 #   docker build -f services/python.Dockerfile --target office --build-arg PACKAGE=niryat-office --build-arg EXTRAS= .
-FROM python:3.12-slim-bookworm AS build
+FROM python:3.15-slim-bookworm AS build
 RUN pip install --no-cache-dir --disable-pip-version-check uv==0.14.0
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 UV_PROJECT_ENVIRONMENT=/opt/venv
 ENV PATH=/opt/venv/bin:$PATH
@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM build AS models
 RUN NIRYAT_MODELS_DIR=/opt/models niryat download-models && chmod -R a+rX /opt/models
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 RUN useradd --system --uid 10001 --create-home app && mkdir -p /var/lib/niryat && chown app /var/lib/niryat
 COPY --from=build /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1

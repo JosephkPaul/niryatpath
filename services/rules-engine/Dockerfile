@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build from the repository root: docker build -f services/rules-engine/Dockerfile .
-FROM eclipse-temurin:17-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /repo/services/rules-engine
 COPY services/rules-engine/.mvn .mvn
 COPY services/rules-engine/mvnw services/rules-engine/pom.xml ./
@@ -17,11 +17,11 @@ RUN --mount=type=cache,target=/root/.m2 sh ./mvnw -B -ntp -q -DskipTests -Plambd
 WORKDIR /function
 RUN jar --extract --file /repo/services/rules-engine/target/rules-engine-lambda.zip
 
-FROM public.ecr.aws/lambda/java:21 AS lambda
+FROM public.ecr.aws/lambda/java:25 AS lambda
 COPY --from=lambda-build /function /var/task
 CMD ["dev.niryatpath.rules.lambda.LambdaHandler::handleRequest"]
 
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 10001 app
 WORKDIR /app
 COPY --from=build /app ./
