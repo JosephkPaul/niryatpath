@@ -164,7 +164,7 @@ After the first release:
    ```
 
 2. **The agreement and the EU laws.** Load them from this computer, because the documents are only here. It costs about 240 of
-   the 10,000 units of a day. Run it again when the texts change:
+   the 10,000 units of a day. Run it again when the texts change. It reads what `tradecore library build` made last:
 
    ```powershell
    $env:NIRYAT_DATABASE_URL = Read-Host "Direct address"
