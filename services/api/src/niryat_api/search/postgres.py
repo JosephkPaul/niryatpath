@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from niryat_api.database.models import DataRelease
 from niryat_api.database.session import Database
-from niryat_api.search.embedding import Embedder, Matrix
+from niryat_api.search.embedding import Embedder, EmbeddingUnavailable, Matrix
 from niryat_api.search.sources import Candidate
 from niryat_api.search.spelling import CANDIDATES, SIMILARITY, closest
 from niryat_api.search.text import replace_words, tokenize
@@ -62,12 +62,12 @@ class PostgresSource:
         )
 
     async def candidates(self, query: str, limit: int) -> list[Candidate]:
-        vector = await asyncio.to_thread(self._embedder.query, query)
-        values = {
-            "words": tokenize(query),
-            "embedding": _literal(vector),
-            "limit": limit,
-        }
+        try:
+            meaning = _literal(await asyncio.to_thread(self._embedder.query, query))
+        except EmbeddingUnavailable as error:
+            log.warning("search_by_words_only", error=str(error))
+            meaning = None
+        values = {"words": tokenize(query), "embedding": meaning, "limit": limit}
         async with self._database.session() as session:
             # The index looks at this many neighbours. More than the limit gives a better recall.
             await session.execute(text("SET LOCAL hnsw.ef_search = 200"))

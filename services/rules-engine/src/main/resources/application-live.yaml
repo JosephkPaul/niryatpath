@@ -1,0 +1,24 @@
+# The live version on Render (SPRING_PROFILES_ACTIVE=live): a tenth of a processor, so only what is needed starts.
+spring:
+  main:
+    lazy-initialization: true
+  jmx:
+    enabled: false
+
+server:
+  tomcat:
+    threads:
+      max: 8
+      min-spare: 2
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

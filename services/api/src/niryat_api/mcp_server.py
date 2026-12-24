@@ -5,7 +5,8 @@ Run it with ``niryat mcp`` (standard input and output) or call ``/mcp`` of the A
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, MutableMapping
+from collections.abc import AsyncIterator, Awaitable, Callable, MutableMapping
+from contextlib import asynccontextmanager
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -73,6 +74,13 @@ class McpEndpoint:
 
     def __init__(self) -> None:
         self.app: Callable[[Scope, Channel, Channel], Awaitable[None]] | None = None
+
+    @asynccontextmanager
+    async def serve(self, services: Services) -> AsyncIterator[None]:
+        server = create_mcp(services)
+        self.app = server.streamable_http_app()
+        async with server.session_manager.run():
+            yield
 
     async def __call__(self, scope: Scope, receive: Channel, send: Channel) -> None:
         if self.app is None:

@@ -1,0 +1,151 @@
+/** Who may use the app, and how they sign in: with a code by email. Nobody has a password that could be stolen. */
+
+import type { Person } from "../../web/src/files/contract.ts";
+import { counters, isTaken, PEOPLE } from "./budget.ts";
+import { type Database, sql } from "./db.ts";
+import type { Env } from "./env.ts";
+import { done, invalid, limitReached, notFound, Problem, text } from "./http.ts";
+import { sendMail } from "./mail.ts";
+import { createToken, fingerprint, sessionCookie } from "./session.ts";
+import type { Storage } from "./storage.ts";
+
+const CODE_MINUTES = 10;
+/** Wrong codes before a new one is needed. */
+const TRIES = 5;
+const TOO_MANY = "Too many attempts. Please wait 15 minutes and try again.";
+
+/** Strict on purpose: the address becomes part of a conversation with the mail server. */
+const EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+
+function email(value: unknown): string {
+  const address = text(value, "email", 254).toLowerCase();
+  if (!EMAIL.test(address)) throw invalid("This does not look like an email address.");
+  return address;
+}
+
+/** Six digits, each number equally likely. */
+function randomCode(): string {
+  const highest = 4_294_000_000; // the largest multiple of a million below 2^32
+  for (;;) {
+    const [value = highest] = crypto.getRandomValues(new Uint32Array(1));
+    if (value < highest) return String(value % 1_000_000).padStart(6, "0");
+  }
+}
+
+async function brake(request: Request, env: Env, db: Database, kind: string, address: string): Promise<void> {
+  const visitor = request.headers.get("cf-connecting-ip") ?? "local";
+  const who = await fingerprint(env.JWT_SECRET, `${kind}:${address}`);
+  const where = await fingerprint(env.JWT_SECRET, `${kind}:${visitor}`);
+  const isAllowed =
+    (await isTaken(db, counters.attempts(who.slice(0, 40), 5), 1)) &&
+    (await isTaken(db, counters.attempts(where.slice(0, 40), 30), 1));
+  if (!isAllowed) throw limitReached(TOO_MANY);
+}
+
+/** Says the same for every address, so nobody can find out who uses the app. */
+export async function sendCode(
+  request: Request,
+  env: Env,
+  db: Database,
+  body: Partial<{ email: string }>,
+  later: (work: Promise<unknown>) => void,
+): Promise<Response> {
+  const address = email(body.email);
+  await brake(request, env, db, "code", address);
+  const deliver = async () => {
+    const person = await db.row(null, sql`SELECT id FROM users WHERE email = ${address} AND is_active`);
+    if (!person) return;
+    const code = randomCode();
+    const hash = await fingerprint(env.JWT_SECRET, `${address}:${code}`);
+    await db.all(
+      null,
+      sql`INSERT INTO sign_in_codes (email, code_hash, expires_at)
+        VALUES (${address}, ${hash}, now() + make_interval(mins => ${CODE_MINUTES}))
+        ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0`,
+    );
+    await sendMail(env, {
+      to: address,
+      subject: `${code} is your NiryatPath code`,
+      text: `Your code to sign in to NiryatPath is ${code}.\n\nIt is valid for ${CODE_MINUTES} minutes. Nobody from NiryatPath will ever ask you for it. If you did not want to sign in, you can ignore this email.\n`,
+    });
+  };
+  later(deliver().catch((error) => console.error("code_not_sent", String(error))));
+  return done();
+}
+
+export async function signIn(
+  request: Request,
+  env: Env,
+  db: Database,
+  body: Partial<{ email: string; code: string }>,
+): Promise<Response> {
+  const address = email(body.email);
+  const code = text(body.code, "code", 20).replace(/\D/g, "");
+  await brake(request, env, db, "try", address);
+  const stored = await db.row<{ code_hash: string }>(
+    null,
+    sql`UPDATE sign_in_codes SET tries = tries + 1
+      WHERE email = ${address} AND expires_at > now() AND tries < ${TRIES} RETURNING code_hash`,
+  );
+  if (!stored || stored.code_hash !== (await fingerprint(env.JWT_SECRET, `${address}:${code}`))) {
+    throw new Problem(401, "unauthorized", "The code is wrong or too old. Please ask for a new one.");
+  }
+  const [people = []] = await db.all(
+    null,
+    sql`SELECT id FROM users WHERE email = ${address} AND is_active`,
+    sql`DELETE FROM sign_in_codes WHERE email = ${address}`,
+  );
+  const id = people[0]?.id;
+  if (typeof id !== "string") throw notFound("account");
+  return done(sessionCookie(request, await createToken(id, env.JWT_SECRET)));
+}
+
+/** The same shape as in the Python API, which may be asleep. */
+export async function account(db: Database, person: Person) {
+  const [[more] = [], [business] = []] = await db.all(
+    person.id,
+    sql`SELECT locale FROM users WHERE id = me()`,
+    sql`SELECT name, iec, address, state, sector FROM businesses WHERE owner_id = me()`,
+  );
+  return { ...person, locale: more?.locale ?? "en", is_guest: false, business: business ?? null };
+}
+
+function onlyStaff(person: Person): void {
+  if (!person.is_staff) throw new Problem(403, "forbidden", "Only the operator of the app can do this.");
+}
+
+export function listPeople(db: Database, person: Person): Promise<Person[]> {
+  onlyStaff(person);
+  return db.rows<Person>(
+    null,
+    sql`SELECT id, email, name, is_staff FROM users WHERE is_active ORDER BY name, email`,
+  );
+}
+
+export async function invite(db: Database, person: Person, body: Partial<Person>): Promise<Person> {
+  onlyStaff(person);
+  const address = email(body.email);
+  const name = text(body.name, "name", 200);
+  // "!" is no hash, so nobody can sign in to this account with a password.
+  const invited = await db.row<Person>(
+    null,
+    sql`INSERT INTO users (id, email, name, password_hash, locale, is_active, is_staff, created_at)
+      SELECT gen_random_uuid(), ${address}, ${name}, '!', 'en', true, false, now()
+      WHERE (SELECT count(*) FROM users WHERE is_active) < ${PEOPLE}
+      ON CONFLICT (email) DO NOTHING RETURNING id, email, name, is_staff`,
+  );
+  if (invited) return invited;
+  const known = await db.row(null, sql`SELECT id FROM users WHERE email = ${address}`);
+  if (known) throw new Problem(409, "conflict", "This person can already sign in.");
+  throw limitReached(`The free limits are enough for ${PEOPLE} people. Remove somebody first.`);
+}
+
+/** Deletes the person with all files, conversations and results. */
+export async function remove(db: Database, storage: Storage, person: Person, id: string): Promise<void> {
+  if (id !== person.id) onlyStaff(person);
+  // The files are visible only as their owner. The PDFs go first: without their rows nobody would find them again.
+  const files = await db.rows<{ id: string }>(id, sql`SELECT id FROM files WHERE owner_id = me()`);
+  for (const file of files) await storage.remove(id, file.id);
+  const gone = await db.row<{ forget_person: boolean }>(person.id, sql`SELECT forget_person(${id}::uuid)`);
+  if (!gone?.forget_person) throw notFound("person");
+}

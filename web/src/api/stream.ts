@@ -1,5 +1,6 @@
 /** The assistant answers with server-sent events. EventSource only supports GET, so we read the stream ourselves. */
 
+import { readBlocks } from "./blocks";
 import type { Schema } from "./client";
 
 export type FinalAnswer = Schema["AnswerDetails"] & {
@@ -49,17 +50,8 @@ export function parseEvent(block: string): AssistantEvent | null {
 export async function* readEvents(
   body: ReadableStream<Uint8Array<ArrayBuffer>>,
 ): AsyncGenerator<AssistantEvent> {
-  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return;
-    buffer += value;
-    const blocks = buffer.split("\n\n");
-    buffer = blocks.pop() ?? "";
-    for (const block of blocks) {
-      const event = parseEvent(block);
-      if (event) yield event;
-    }
+  for await (const block of readBlocks(body)) {
+    const event = parseEvent(block);
+    if (event) yield event;
   }
 }

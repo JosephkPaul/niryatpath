@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 
 import structlog
@@ -17,8 +17,7 @@ from niryat_api.assistant.service import Assistant
 from niryat_api.background import run_background
 from niryat_api.cloud import snapstart
 from niryat_api.errors import NotFound, install_error_handlers
-from niryat_api.mcp_server import McpEndpoint, create_mcp
-from niryat_api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from niryat_api.middleware import EdgeKeyMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
 from niryat_api.observability import configure_logging
 from niryat_api.routers import accounts, assistant, health, library, media, plans, portfolio, trade
 from niryat_api.services import Services
@@ -46,18 +45,22 @@ def _serve_web(app: FastAPI, dist: Path) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or get_settings()
     configure_logging(as_json=config.log_json)
+    mcp_endpoint = None
+    if config.serve_mcp:
+        from niryat_api.mcp_server import McpEndpoint
 
-    mcp_endpoint = McpEndpoint()
+        mcp_endpoint = McpEndpoint()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         services = await Services.start(config)
         app.state.services = services
         await asyncio.to_thread(enable_tracing, config)
-        mcp = create_mcp(services)
-        mcp_endpoint.app = mcp.streamable_http_app()
         worker = asyncio.create_task(run_background(services)) if config.run_worker else None
-        async with open_checkpointer(config) as checkpointer, mcp.session_manager.run():
+        async with AsyncExitStack() as opened:
+            checkpointer = await opened.enter_async_context(open_checkpointer(config))
+            if mcp_endpoint:
+                await opened.enter_async_context(mcp_endpoint.serve(services))
             app.state.assistant = Assistant(services, checkpointer)
             app.state.assistant.local_model.warm_up()
             log.info(
@@ -83,6 +86,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestContextMiddleware)
+    if key := config.edge_key.get_secret_value():
+        app.add_middleware(EdgeKeyMiddleware, key=key)  # added last, so it comes first
 
     app.include_router(health.router)
     for part in (accounts, trade, portfolio, plans, assistant, media, library):
@@ -91,7 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(
             snapstart.router
         )  # the public address only passes /api on, so nobody else reaches it
-    app.mount("/mcp", mcp_endpoint)
+    if mcp_endpoint:
+        app.mount("/mcp", mcp_endpoint)
     if config.web_dist and (config.web_dist / "index.html").exists():
         _serve_web(app, config.web_dist)
     return app

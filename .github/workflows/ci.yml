@@ -122,6 +122,46 @@ jobs:
           path: web/dist
           retention-days: 7
 
+  # The version on free plans: the Worker in Cloudflare's own runtime, and both programs of Render. It needs no account.
+  live:
+    name: Live version
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.1"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            edge/package-lock.json
+      - run: npm ci --no-audit --no-fund && npm run build:live
+        working-directory: web
+      - run: npm ci --no-audit --no-fund && npm run check && npm test && npm run build
+        working-directory: edge
+      - name: Start the programs of Render and a PostgreSQL
+        run: docker compose -f infra/live/compose.yaml up --build --detach --wait --wait-timeout 300
+        env:
+          LIVE_CPUS: "1" # the pages wait less, and the memory stays as small as at Render
+      - name: Nobody gets in without the key
+        run: |
+          for door in 18000/api/v1/agreement 18081/v1/origin/check; do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$door")" = 403 ] || { echo "::error::$door is open"; exit 1; }
+          done
+      - name: Upload a PDF, ask, open the cited page, and use the tools in a browser
+        run: npx playwright install --with-deps chromium && npm run e2e:live
+        working-directory: web
+        env:
+          DATABASE_URL: postgresql://postgres:local@127.0.0.1:55432/postgres
+          API_URL: http://127.0.0.1:18000
+          ENGINE_URL: http://127.0.0.1:18081
+      - name: Logs of the programs
+        if: ${{ failure() }}
+        run: docker compose -f infra/live/compose.yaml logs --tail 80
+
   system:
     name: Whole system
     needs: [engine, web]

@@ -5,7 +5,7 @@ import { LANGUAGES, type Language, useLanguage } from "~/i18n";
 import { day } from "~/lib/format";
 import { Icon, Logo } from "./icons";
 
-function AgreementStatus() {
+export function AgreementStatus() {
   const { t, language } = useLanguage();
   const { data } = useQuery(queries.agreement());
   if (!data) return null;
@@ -18,7 +18,7 @@ function AgreementStatus() {
 }
 
 /** Each language stands under its own name, so people find it also in a page that they cannot read. */
-function LanguageSwitch() {
+export function LanguageSwitch() {
   const { t, language, setLanguage } = useLanguage();
   return (
     <select

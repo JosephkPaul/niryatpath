@@ -1,0 +1,150 @@
+/** The texts of the live version. English first, the other languages follow when these words are settled. */
+
+import { LIMITS } from "./contract";
+
+const MB = 1024 * 1024;
+const megabytes = (bytes: number) => `${Math.max(1, Math.round(bytes / MB))} MB`;
+const pages = (count: number) => `${count.toLocaleString("en-IN")} ${count === 1 ? "page" : "pages"}`;
+
+export const texts = {
+  nav: { files: "My documents", tools: "Duty and origin tools", account: "Account" },
+  title: "Ask your trade documents",
+  lead: "Add your PDFs of rules, laws and handbooks. Every answer names the page that it comes from.",
+  loading: "Loading…",
+  cancel: "Cancel",
+  close: "Close",
+  tryAgain: "Try again",
+
+  shelf: {
+    title: "Your documents",
+    add: "Add PDFs",
+    drop: "Drop the PDFs here",
+    empty: "You have no documents yet.",
+    hint: `Up to ${megabytes(LIMITS.bytes)} and ${LIMITS.pages.toLocaleString("en-IN")} pages for each PDF. Scans work too, but take longer.`,
+    private: "Only you can see your documents. They are never used to train a model.",
+    pages,
+    scanned: (count: number) => `${pages(count)} read from a scan`,
+    unfinished: "Not complete. Add the same PDF again to go on.",
+    use: (name: string) => `Search in ${name}`,
+    open: (name: string) => `Open ${name}`,
+    remove: (name: string) => `Delete ${name}`,
+    removeTitle: "Delete this document?",
+    removeText: (name: string) =>
+      `“${name}” is deleted with everything that was read from it. Answers stay, but without their quotes from it.`,
+    removeButton: "Delete",
+    official: "Also search the India-EU agreement and the EU laws",
+    space: (used: number, all: number) => `${megabytes(used)} of ${megabytes(all)} used`,
+  },
+
+  upload: {
+    waiting: "Waiting",
+    opening: "Opening the PDF…",
+    reading: (page: number, all: number) => `Reading page ${page} of ${all}`,
+    scan: "This page is a picture, so it takes some seconds.",
+    saving: (percent: number) => `Preparing the search: ${percent} %`,
+    stay: "Please keep this page open until all documents are ready.",
+    stop: (name: string) => `Stop ${name}`,
+    dismiss: (name: string) => `Hide the message about ${name}`,
+    onlyPdf: "Only PDF files can be added.",
+    tooLarge: `The file is larger than ${megabytes(LIMITS.bytes)}.`,
+    empty: "The file is empty.",
+    known: "This file is already in your list.",
+    tooLong: (count: number) =>
+      `The PDF has ${pages(count)}. Up to ${LIMITS.pages.toLocaleString("en-IN")} are possible, so please split it.`,
+    locked: "This PDF is locked with a password. Please save it without one and add it again.",
+    broken: "This file is not a readable PDF.",
+    unknown:
+      "This file could not be read. Please add it again. If that does not help, save it as a new PDF first.",
+    notSent: "The PDF could not be sent. Check your connection and add the file again.",
+  },
+
+  chat: {
+    page: "Questions to your documents",
+    label: "Your question",
+    placeholder: "Ask about your documents",
+    placeholderNext: "Ask a further question",
+    nothingToSearch: "Add a PDF first, or switch on the agreement and the EU laws.",
+    send: "Send",
+    stop: "Stop",
+    new: "New conversation",
+    history: "Earlier conversations",
+    delete: "Delete this conversation",
+    searching: "Searching the pages…",
+    reading: (count: number) => `Reading ${count === 1 ? "one passage" : `${count} passages`}…`,
+    stopped: "The answer was stopped.",
+    broken: "The connection broke before the answer was complete.",
+    left: (left: number) =>
+      left === 0
+        ? "No questions left today. New ones come at 5:30 in the morning, Indian time."
+        : `${left} ${left === 1 ? "question" : "questions"} left today.`,
+    disclaimer:
+      "NiryatPath can make mistakes. Check the marked page before you decide. This is not legal advice.",
+    examples: "Examples",
+    exampleQuestions: [
+      "How long do I have to keep the records about the origin of my goods?",
+      "What happens if the statement on origin has a mistake?",
+      "Which costs may I count when I calculate the value added in India?",
+    ],
+  },
+
+  answer: {
+    removed: (count: number) =>
+      count === 1
+        ? "One sentence was taken out, because its number or its source is not in the documents."
+        : `${count} sentences were taken out, because their numbers or sources are not in the documents.`,
+    sources: (count: number) => `Pages behind this answer (${count})`,
+    nearest: (count: number) => `The nearest passages (${count})`,
+    place: (name: string, page: number) => (page > 0 ? `${name}, page ${page}` : name),
+    openButton: "Show the page",
+    official: "Open the official text",
+    scanned: "Read from a scan, so compare numbers with the page.",
+    deleted: "The document behind this answer was deleted.",
+  },
+
+  viewer: {
+    page: (page: number, all: number) => `Page ${page} of ${all}`,
+    previous: "Previous page",
+    next: "Next page",
+    larger: "Larger",
+    smaller: "Smaller",
+    save: "Save the PDF",
+    marked: "The marked part is the source of the answer.",
+  },
+
+  signIn: {
+    title: "Sign in",
+    lead: "NiryatPath answers questions about your trade documents. You can sign in when you are invited.",
+    email: "Email",
+    send: "Send me a code",
+    sent: (email: string) => `If ${email} is invited, a code is on its way. Look in the spam folder too.`,
+    code: "Code from the email",
+    submit: "Sign in",
+    other: "Use another email or ask for a new code",
+  },
+
+  account: {
+    title: "Account",
+    signOut: "Sign out",
+    people: "People who can use NiryatPath",
+    peopleLead:
+      "They sign in with a code by email, so nobody needs a password. Tell them the address of this page.",
+    name: "Name",
+    invite: "Invite",
+    invited: (name: string) => `${name} can sign in now.`,
+    operator: "Operator",
+    remove: (name: string) => `Remove ${name}`,
+    removeTitle: (name: string) => `Remove ${name}?`,
+    removeText:
+      "All documents, conversations and saved results of this person are deleted. This cannot be undone.",
+    removeButton: "Remove",
+    delete: "Delete my account",
+    deleteText: "Your documents, conversations and saved results are deleted at once. This cannot be undone.",
+  },
+
+  tools: {
+    starting: "The tools are starting",
+    startingText:
+      "They sleep when nobody uses them, which keeps NiryatPath free. They need about two minutes to start. This page opens by itself.",
+    meanwhile: "Ask your documents in the meantime",
+  },
+};

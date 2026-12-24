@@ -42,6 +42,12 @@ def _wait[T](work: Coroutine[Any, Any, T]) -> T:
     return asyncio.run(work, loop_factory=_event_loop if _needs_other_loop() else None)
 
 
+def _for_migrations(settings: Settings) -> Settings:
+    if not settings.migration_database_url:
+        return settings
+    return settings.model_copy(update={"database_url": settings.migration_database_url})
+
+
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     """Run the API and, if it was built, the web app."""
@@ -65,9 +71,7 @@ def prepare() -> None:
 
     from niryat_api.assistant.checkpoints import open_checkpointer
 
-    settings = get_settings()
-    if settings.migration_database_url:
-        settings = settings.model_copy(update={"database_url": settings.migration_database_url})
+    settings = _for_migrations(get_settings())
 
     async def run() -> None:
         async with _services(settings), open_checkpointer(settings):
@@ -100,6 +104,33 @@ def index_library() -> None:
     except FileNotFoundError as error:
         raise typer.BadParameter(str(error)) from error
     typer.echo(f"{total:,} passages can be searched, {new:,} of them are new.")
+
+
+@app.command()
+def load_official() -> None:
+    """Load the agreement and the EU laws for the live version, where people ask them together with their own PDFs."""
+    from tradecore.library import load_document_passages, load_documents
+
+    from niryat_api.database.session import Database
+    from niryat_api.search.cloudflare import FILES_MODEL, CloudflareEmbedder
+    from niryat_api.search.official import load_official as load
+
+    settings = _for_migrations(get_settings())
+    if not settings.is_postgres:
+        raise typer.BadParameter("Set NIRYAT_DATABASE_URL. The table exists only in PostgreSQL.")
+    passages = load_document_passages(settings.shared)
+    if not passages:
+        raise typer.BadParameter(f"There are no passages in {settings.shared}. Run: tradecore library build")
+
+    async def run() -> bool:
+        database = Database(settings)
+        try:
+            return await load(database, CloudflareEmbedder(settings, FILES_MODEL), load_documents(), passages)
+        finally:
+            await database.close()
+
+    is_new = _wait(run())
+    typer.echo(f"{len(passages):,} passages {'are loaded' if is_new else 'were already there'}.")
 
 
 @app.command()

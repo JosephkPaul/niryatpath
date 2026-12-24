@@ -1,0 +1,232 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import type { FileAnswer, FileConversation } from "../../web/src/files/contract.ts";
+import { fakeModel, scriptedModel } from "../dev/models.ts";
+import { type App, ask, type Guest, ok, passage, refusal, startApp, upload } from "./app.ts";
+
+let app: App;
+let asha: Guest;
+
+const LAW = [
+  passage(3, "The exporter shall keep the records for at least three years.", { heading: "Article 3.22" }),
+  passage(4, "Toys need a CE mark before they are sold in the Union."),
+  passage(5, "Perishable goods are released within six hours after arrival.", { scanned: true }),
+];
+
+beforeAll(async () => {
+  app = await startApp();
+}, 60_000);
+afterAll(() => app.close());
+
+beforeEach(async () => {
+  app.model.current = fakeModel;
+  await app.local.db.exec("DELETE FROM files; DELETE FROM users; DELETE FROM counters;");
+  asha = await app.join("Asha");
+  await upload(asha, "Law.pdf", LAW);
+});
+
+describe("an answer", () => {
+  test("comes word by word, names its page, and is saved", async () => {
+    const { events, sources, answer } = await ask(asha, "How long do I keep the records?");
+    expect(events).toEqual(["sources", "words", "answer"]);
+    expect(sources[0]).toMatchObject({
+      number: 1,
+      file_name: "Law.pdf",
+      page: 3,
+      heading: "Article 3.22",
+      url: "",
+    });
+    expect(answer).toMatchObject({
+      text: "The exporter shall keep the records for at least three years. [1]",
+      outcome: "answered",
+      removed: 0,
+      sources: [{ number: 1, page: 3, boxes: [[0.1, 0.2, 0.8, 0.1]] }],
+    });
+    const saved = await ok<FileAnswer[]>(asha.call("GET", `questions/${answer.conversation_id}`));
+    expect(saved).toEqual([answer]);
+  });
+
+  test("loses an invented number before it is saved", async () => {
+    app.model.current = scriptedModel(() => "Keep them for three years [1]. The fine is EUR 900 [1].");
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer).toMatchObject({ text: "Keep them for three years [1].", removed: 1 });
+  });
+
+  test("without any source counts as not found", async () => {
+    app.model.current = scriptedModel(() => "You should ask a lawyer.");
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer).toMatchObject({
+      text: "I could not find an answer to this in your files.",
+      outcome: "not_found",
+    });
+    expect(answer.sources.length).toBeGreaterThan(0);
+  });
+
+  test("stays honest when the model finds nothing", async () => {
+    app.model.current = scriptedModel(() => "NOT_IN_FILES");
+    expect((await ask(asha, "What is the capital of France?")).answer.outcome).toBe("not_found");
+  });
+
+  test("begins with the article that the question names", async () => {
+    await upload(asha, "Agreement.pdf", [
+      ...Array.from({ length: 10 }, (_, page) =>
+        passage(page + 1, `What does this article say? It says that rule ${page} of Article 3.18 applies.`),
+      ),
+      passage(19, "It is made out by an exporter.", { heading: "ARTICLE 3.18 Statement on origin" }),
+      passage(20, "This is another article.", { heading: "ARTICLE 3.1 What this article says" }),
+    ]);
+    const { sources } = await ask(asha, "What does Article 3.18 say?");
+    expect(sources[0]).toMatchObject({ page: 19, heading: "ARTICLE 3.18 Statement on origin" });
+    expect((await ask(asha, "What does article 3.1 say?")).sources[0]?.page).toBe(20);
+  });
+
+  test("is searched with the words of the law too", async () => {
+    app.model.current = scriptedModel(() => "Yes [1].", "perishable goods, release after arrival");
+    const { sources } = await ask(asha, "When can I pick up my mangoes?");
+    expect(sources[0]?.page).toBe(5);
+  });
+
+  test("comes also when the model for the search words fails", async () => {
+    let calls = 0;
+    app.model.current = (name, input, response) => {
+      if (name.includes("gemma-4") && calls++ === 0) return void response.writeHead(500).end("broken");
+      return fakeModel(name, input, response);
+    };
+    expect((await ask(asha, "How long do I keep the records?")).answer.outcome).toBe("answered");
+  });
+
+  test("only looks into the chosen files", async () => {
+    const other = await upload(asha, "Other.pdf", [
+      passage(1, "Keep the records of this shop for ten years."),
+    ]);
+    const { answer } = await ask(asha, "How long do I keep the records?", { file_ids: [other.id] });
+    expect(answer.sources.map((source) => source.file_name)).toEqual(["Other.pdf"]);
+  });
+
+  test("uses official texts only if wanted, and they open at their publisher", async () => {
+    await app.local.db.exec(`INSERT INTO files (id, name, bytes, pages, status, url)
+        VALUES ('00000000-0000-4000-8000-000000000001', 'Agreement', 1, 900, 'ready', 'https://eu.example/a.pdf');
+      INSERT INTO file_passages (file_id, position, page, place, text, meaning) SELECT id, 0, 64, '#page=64',
+        'A claim for preferential treatment is made within two years.', (SELECT meaning FROM file_passages LIMIT 1)
+        FROM files WHERE owner_id IS NULL`);
+    const question = "When is a claim for preferential treatment made?";
+    expect((await ask(asha, question, { official: true })).answer.sources).toMatchObject([
+      { file_name: "Agreement", page: 64, url: "https://eu.example/a.pdf#page=64" },
+    ]);
+    expect((await ask(asha, question)).sources.map((source) => source.file_name)).not.toContain("Agreement");
+  });
+
+  test("shows an error if the model fails, and gives the units back tomorrow", async () => {
+    app.model.current = (name, input, response) => {
+      if (name.includes("gemma-4")) return void response.writeHead(500).end("broken");
+      return fakeModel(name, input, response);
+    };
+    const response = await asha.call("POST", "questions", { question: "How long?", official: false });
+    expect(await response.text()).toContain("event: error");
+  });
+
+  test.each([
+    ["empty", { question: "  " }, 422],
+    ["too long", { question: "x".repeat(1001) }, 422],
+    ["for a file that is no id", { question: "Why?", file_ids: ["' OR 1=1"] }, 404],
+  ])("is refused when the question is %s", async (_, body, status) => {
+    expect((await asha.call("POST", "questions", body)).status).toBe(status);
+  });
+});
+
+describe("a conversation", () => {
+  test("remembers the question before", async () => {
+    const heard: string[][] = [];
+    const reply = (messages: { role: string; content: string }[]) => {
+      heard.push(messages.map(({ role, content }) => `${role}: ${content}`));
+      return "Three years [1].";
+    };
+    // The search for the second question needs the words of the first one.
+    app.model.current = scriptedModel(reply, "keep the records");
+    const first = await ask(asha, "How long do I keep the records?");
+    const conversation_id = first.answer.conversation_id;
+    const second = await ask(asha, "And for toys?", { conversation_id });
+    expect(second.answer.conversation_id).toBe(conversation_id);
+    expect(heard[1]?.slice(1, 3)).toEqual([
+      "user: How long do I keep the records?",
+      "assistant: Three years.",
+    ]);
+    expect(second.sources.map(({ page }) => page)).toEqual(expect.arrayContaining([3, 4]));
+
+    const list = await ok<FileConversation[]>(asha.call("GET", "questions"));
+    expect(list).toMatchObject([{ id: conversation_id, title: "How long do I keep the records?" }]);
+    await ok(asha.call("DELETE", `questions/${conversation_id}`));
+    expect(await ok(asha.call("GET", "questions"))).toEqual([]);
+  });
+
+  test("of somebody else stays closed", async () => {
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    const ravi = await app.join("Ravi");
+    const path = `questions/${answer.conversation_id}`;
+    expect(await ok(ravi.call("GET", path))).toEqual([]);
+    await ok(ravi.call("DELETE", path));
+    expect(await ok<FileAnswer[]>(asha.call("GET", path))).toHaveLength(1);
+  });
+});
+
+describe("the limits of the day", () => {
+  const units = async () =>
+    Number(
+      (await app.local.db.query<{ value: string }>("SELECT value FROM counters WHERE name = 'units:asking'"))
+        .rows[0]?.value,
+    );
+
+  test("count what a question really used", async () => {
+    await ask(asha, "How long do I keep the records?");
+    // 2,500 tokens read and 12 written, as the made-up model says, and the words for the search and the sorting.
+    expect(await units()).toBeGreaterThan(25);
+    expect(await units()).toBeLessThan(35);
+  });
+
+  test("after 20 questions there are only the passages", async () => {
+    const used =
+      "INSERT INTO counters VALUES ('questions:' || $1::text, date_trunc('day', now(), 'UTC'), 20)";
+    await app.local.db.query(used, [asha.id]);
+    const { events, answer } = await ask(asha, "How long do I keep the records?");
+    expect(events).toEqual(["answer"]);
+    expect(answer).toMatchObject({ outcome: "passages_only", text: expect.stringContaining("5:30") });
+    expect(answer.sources[0]).toMatchObject({ page: 3 });
+    // The units that were set aside are free again for the others.
+    expect(await units()).toBe(0);
+  });
+
+  test("when all units are used, nobody's question is counted", async () => {
+    await app.local.db.exec(
+      "INSERT INTO counters VALUES ('units:asking', date_trunc('day', now(), 'UTC'), 8890)",
+    );
+    expect((await ask(asha, "How long do I keep the records?")).answer.outcome).toBe("passages_only");
+    const { rows } = await app.local.db.query("SELECT value FROM counters WHERE name LIKE 'questions:%'");
+    expect(rows).toEqual([{ value: "0" }]);
+  });
+
+  test("when Cloudflare says stop before we do, the passages still come", async () => {
+    app.model.current = (_, __, response) =>
+      void response
+        .writeHead(429)
+        .end("3036: You have used up your daily free allocation of 10,000 neurons.");
+    expect((await ask(asha, "How long do I keep the records?")).answer.outcome).toBe("passages_only");
+  });
+
+  test("two questions at once cannot both take the last units", async () => {
+    await app.local.db.exec(
+      "INSERT INTO counters VALUES ('units:asking', date_trunc('day', now(), 'UTC'), 8800)",
+    );
+    const answers = await Promise.all([
+      ask(asha, "How long do I keep records?"),
+      ask(asha, "Do toys need a mark?"),
+    ]);
+    expect(answers.map(({ answer }) => answer.outcome).sort()).toEqual(["answered", "passages_only"]);
+  });
+});
+
+test("a request from another website is refused", async () => {
+  const response = app.call("POST", "questions", { question: "Why?" }, { "x-niryat-client": "" });
+  expect((await response).status).toBe(401); // the header is there, so only the sign-in is missing
+  const { url } = await app.worker.listen();
+  const foreign = fetch(new URL("/api/v1/questions", url), { method: "POST", body: "{}" });
+  expect(await refusal(foreign)).toEqual([403, expect.stringContaining("did not come from")]);
+});

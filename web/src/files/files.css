@@ -1,0 +1,293 @@
+/* The documents of the user beside the conversation about them. Colors and buttons come from styles.css. */
+
+main:has(.desk) {
+  flex: 1;
+  display: grid;
+  padding-block: 0.75rem 0.5rem;
+}
+#root:has(.desk) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+#root:has(.desk) .wrap {
+  inline-size: min(100% - 2rem, 78rem);
+}
+main:has(.desk) > div {
+  display: grid;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 2rem;
+}
+.desk .assistant {
+  inline-size: min(100%, 48rem);
+}
+.top-tools a.active {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--brand);
+}
+
+/* The list of documents */
+.shelf {
+  position: sticky;
+  inset-block-start: 4.75rem;
+  align-self: start;
+  max-block-size: calc(100dvh - 5.75rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.shelf header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.shelf h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.shelf ul {
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf li {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.35rem;
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--line);
+}
+.shelf li small {
+  display: block;
+}
+.shelf li button.quiet {
+  min-block-size: 2rem;
+  padding: 0.1rem 0.3rem;
+  color: var(--muted);
+}
+.shelf progress,
+.narrow progress {
+  inline-size: 100%;
+  accent-color: var(--brand);
+}
+.shelf .failed small {
+  color: var(--bad);
+}
+.shelf .failed > span {
+  color: var(--bad);
+  font-weight: 700;
+  text-align: center;
+}
+.shelf .official {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 0.93rem;
+}
+.file-name,
+button.link {
+  overflow-wrap: anywhere;
+}
+button.link {
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-ink);
+  font-weight: 500;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.add-files {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 550;
+  cursor: pointer;
+}
+.add-files:has(:focus-visible) {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.add-files input {
+  position: absolute;
+  inline-size: 1px;
+  min-block-size: 0;
+  block-size: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+/* Answers */
+button.cite {
+  min-block-size: 0;
+  padding-block: 0;
+  border: 0;
+  color: var(--brand-ink);
+  vertical-align: 0.1em;
+}
+.sources .heading {
+  display: block;
+}
+.sources blockquote {
+  margin: 0.35rem 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--line);
+  color: var(--muted);
+}
+.sources > summary {
+  font-weight: 450;
+}
+
+/* Windows in front of the page */
+dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+dialog::backdrop {
+  background: rgb(11 40 50 / 45%);
+}
+.confirm {
+  max-inline-size: min(28rem, 100vw - 2rem);
+  padding: 1.25rem;
+}
+.viewer {
+  inline-size: min(60rem, 100vw - 1rem);
+  max-inline-size: none;
+  block-size: calc(100dvh - 1rem);
+  max-block-size: none;
+  padding: 0;
+}
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.viewer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.5rem 0.25rem 1rem;
+}
+.viewer h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewer header button {
+  flex: none;
+}
+.viewer-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 1rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.viewer-tools button {
+  min-inline-size: 2.75rem;
+  padding: 0;
+  font-size: 1.25rem;
+}
+.viewer-tools button:nth-of-type(3) {
+  margin-inline-start: auto;
+}
+.viewer-hint {
+  margin: 0;
+  padding: 0.35rem 1rem;
+  background: var(--status);
+  font-size: 0.9rem;
+}
+.viewer-page {
+  flex: 1;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--page);
+}
+.sheet {
+  position: relative;
+  margin-inline: auto;
+}
+.sheet canvas {
+  display: block;
+  inline-size: 100%;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 20%);
+}
+.marking {
+  position: absolute;
+  outline: 2px solid var(--marigold);
+  outline-offset: 3px;
+  border-radius: 2px;
+  background: rgb(242 166 0 / 22%);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.tools-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+.tools-top .status {
+  flex: 1;
+  border-radius: 8px;
+  text-align: start;
+}
+.tools-top .language {
+  inline-size: auto;
+}
+
+@media (max-width: 860px) {
+  /* The documents come first, because without them there is nothing to ask. */
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 0.75rem;
+  }
+  .shelf {
+    position: static;
+    order: -1;
+    max-block-size: none;
+  }
+  .shelf ul {
+    max-block-size: 15rem;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 480px) {
+  .viewer {
+    inline-size: 100vw;
+    block-size: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .top-tools:has(> :nth-child(3)) a {
+    font-size: 0.88rem;
+    white-space: normal;
+    line-height: 1.2;
+  }
+}

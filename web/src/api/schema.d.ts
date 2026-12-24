@@ -365,7 +365,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Products */
+        /**
+         * List Products
+         * @description Empty also for a person who has no company yet.
+         */
         get: operations["list_products_api_v1_my_products_get"];
         put?: never;
         /** Add Product */
@@ -422,7 +425,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Statements */
+        /**
+         * List Statements
+         * @description Empty also for a person who has no company yet.
+         */
         get: operations["list_statements_api_v1_my_statements_get"];
         put?: never;
         /** Create Statement */

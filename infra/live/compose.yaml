@@ -1,0 +1,71 @@
+# The two programs of Render with their real limits, and a PostgreSQL in place of Neon. For tests on a laptop and in CI, see
+# "All three parts" in docs/live.md. The keys protect nothing.
+name: niryatpath-live
+
+x-small: &small
+  cpus: ${LIVE_CPUS:-0.1}
+  mem_limit: 512m
+  memswap_limit: 512m
+
+x-api: &api
+  NIRYAT_DATABASE_URL: postgresql://postgres:local@db/postgres
+  NIRYAT_JWT_SECRET: local-secret-that-protects-nothing-0123456789
+  NIRYAT_EDGE_KEY: local-edge-key
+  NIRYAT_RULES_ENGINE_URL: http://engine:8081
+  # Without an account at Cloudflare. It compares letters instead of meanings.
+  NIRYAT_EMBEDDER: hashing
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: local
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 30
+
+  prepare:
+    image: niryatpath/live-api
+    build: &python
+      context: ../..
+      dockerfile: services/python.Dockerfile
+      args:
+        EXTRAS: --extra postgres
+    command: niryat prepare
+    environment:
+      <<: *api
+      NIRYAT_MIGRATE_ON_START: "true"
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *small
+    image: niryatpath/live-api
+    build: *python
+    environment: *api
+    ports: ["127.0.0.1:18000:8000"]
+    healthcheck:
+      test: python -c "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz', timeout=5)"
+      start_period: 180s
+      start_interval: 15s
+      interval: 60s
+      timeout: 20s
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+
+  engine:
+    <<: *small
+    image: niryatpath/live-engine
+    build:
+      context: ../..
+      dockerfile: services/rules-engine/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: live
+      ENGINE_EDGE_KEY: local-edge-key
+      PORT: "8081"
+    ports: ["127.0.0.1:18081:8081"]
+    healthcheck:
+      start_period: 180s
+      interval: 10s
