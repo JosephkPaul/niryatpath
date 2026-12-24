@@ -44,8 +44,9 @@ RETURN
   ),
   found AS (
     SELECT id, search_score - 10 AS points
-    FROM VECTOR_SEARCH(index => '{arguments.index}', query_text => question, query_type => 'hybrid', num_results => 8)
+    FROM VECTOR_SEARCH(index => '{arguments.index}', query_text => question, query_type => 'hybrid', num_results => 10)
   ),
+  -- The index also holds old versions of a text. The join with library keeps the valid ones and takes the words from there.
   best AS (SELECT id, MAX(points) AS points FROM (TABLE named UNION ALL TABLE found) GROUP BY id)
   SELECT l.short_title, l.place, l.heading, l.text, l.link, l.version
   FROM best INNER JOIN {arguments.schema}.library AS l USING (id)

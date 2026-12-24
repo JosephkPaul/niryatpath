@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
 
 if TYPE_CHECKING:
     from conftest import Lake
     from lakeflow import Pipeline
 
 pytestmark = pytest.mark.spark
-FILES = Path(__file__).parents[1] / "pipelines"
+LAKEHOUSE = Path(__file__).parents[1]
+FILES = LAKEHOUSE / "pipelines"
 SCHEMAS = {layer: f"dev_asha_{layer}" for layer in ("bronze", "silver", "gold")}
 
 
@@ -70,3 +73,17 @@ def test_the_sql_views_count_every_answer(pipeline: Pipeline, lake: Lake) -> Non
     known = lake.spark.table("silver.answers").where("product_code IS NOT NULL").count()
     # The first snapshot was taken on the first day, so every question finds exactly one version of its exporter.
     assert demand.agg({"questions": "sum"}).first()[0] == known
+
+
+def test_every_search_index_reads_a_table_that_sends_its_changes(pipeline: Pipeline) -> None:
+    """Databricks makes an index of a materialized view without a complaint, and then it never sees a change."""
+    jobs = yaml.safe_load((LAKEHOUSE / "resources" / "ai.yml").read_text(encoding="utf-8"))["resources"][
+        "jobs"
+    ]
+    parameters = jobs["search"]["tasks"][0]["spark_python_task"]["parameters"]
+    sources = [parameters[n + 1] for n, name in enumerate(parameters) if name == "--index"]
+    tables = [re.sub(r".*schemas\.(\w+)\.name\}", r"dev_asha_\1", source) for source in sources]
+    assert tables == ["dev_asha_silver.notes", "dev_asha_silver.passages"]
+    for table in tables:
+        assert any(name.endswith(table) for name in pipeline.streaming_tables), table
+        assert "embedding_text" in pipeline.table(table).columns

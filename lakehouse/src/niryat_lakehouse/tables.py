@@ -69,7 +69,7 @@ PASSAGES = Feed(
     "passages",
     "json",
     "The text of the agreement and of the EU laws, split into articles and parts of annexes. One file per document.",
-    _columns("id document_id made_from place heading text topics hs page anchor link"),
+    _columns("id document_id short_title made_from place heading text topics hs page anchor link"),
 )
 EXPORTERS = Feed(
     "exporters",

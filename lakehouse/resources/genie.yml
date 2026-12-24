@@ -39,7 +39,6 @@ targets:
                     The official words of the agreement and of the EU laws, one row per article or part of an annex. Search it
                     with the function find_in_documents. Read it directly only for an article that the user names.
                   column_configs:
-                    - {column: embedding_text, exclude: true}
                     - {column: link, description: "Address of the official document at this place. Always give it to the reader"}
                     - {column: place, description: "Article or annex, with the page of the PDF file if there is one, such as 'Article 3.18, page 62'"}
                     - {column: short_title, description: "Short name of the document. 'India-EU agreement' is the agreement itself", enable_entity_matching: true, enable_format_assistance: true}

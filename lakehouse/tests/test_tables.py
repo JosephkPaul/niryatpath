@@ -3,9 +3,9 @@
 from pathlib import Path
 
 import pytest
-from niryat_lakehouse.landing import copy_documents, write_invented_events
+from niryat_lakehouse.landing import copy_documents, write_invented_events, write_library
 from niryat_lakehouse.tables import LAYER_OF, gold_statements, qualify
-from tradecore.library import load_documents
+from tradecore.library import DocumentPassage, load_documents
 
 
 def test_only_known_tables_get_a_schema() -> None:
@@ -48,3 +48,28 @@ def test_only_short_pdf_files_that_may_be_searched_go_to_genie(
     assert len(copied) == len(allowed) - 1
     assert len(too_long) == 1
     assert sorted(path.name for path in (tmp_path / "out").iterdir()) == sorted(copied)
+
+
+def test_a_text_that_did_not_change_keeps_its_file_name(tmp_path: Path) -> None:
+    """Otherwise Databricks would read, and embed, thousands of equal passages again."""
+    (document,) = [document for document in load_documents() if document.id == "fta-main"]
+    first, second = (
+        DocumentPassage(
+            id=f"fta-main/article-{n}",
+            document_id="fta-main",
+            place=f"Article {n}",
+            heading="",
+            text=text,
+            topics=(),
+            hs=(),
+        )
+        for n, text in (("3.18", "An exporter makes it out."), ("3.22", "Five years."))
+    )
+
+    def names(*passages: DocumentPassage) -> list[str]:
+        write_library(tmp_path, [document], passages)
+        return [file.name for file in (tmp_path / "passages").iterdir()]
+
+    before = names(first, second)
+    assert names(first, second) == before
+    assert names(first, second.model_copy(update={"text": "Six years."})) != before

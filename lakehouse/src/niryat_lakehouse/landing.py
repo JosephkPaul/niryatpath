@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from tradecore.knowledge import load_passages
-from tradecore.library import Document, DocumentPassage, copy_of, fingerprint
+from tradecore.library import Document, DocumentPassage, copy_of
 from tradecore.reference import data_dir, read_csv, write_csv
 
 STATES = (
@@ -69,7 +69,8 @@ def write_reference(target: Path) -> int:
 def write_library(target: Path, documents: Iterable[Document], passages: Iterable[DocumentPassage]) -> int:
     """The official texts, and the list that says what must arrive. Returns the number of documents.
 
-    Every version of a file gets a name of its own, because Auto Loader reads each name only once.
+    Every version of a file gets a name of its own, because Auto Loader reads each name only once. The name comes from the
+    text, so a document that did not change is not read, and not embedded, again.
     """
     by_document: dict[str, list[DocumentPassage]] = {}
     for passage in passages:
@@ -81,13 +82,18 @@ def write_library(target: Path, documents: Iterable[Document], passages: Iterabl
         own = by_document.get(document.id)
         if not own or not document.is_searched:
             continue
-        version = fingerprint(document)
+        rows = [
+            {
+                **passage.model_dump(mode="json"),
+                "short_title": document.short_title,
+                "link": document.link(passage.page, passage.anchor),
+            }
+            for passage in own
+        ]
+        version = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
         _json_lines(
             target / "passages" / f"{document.id}-{version[:12]}.json.gz",
-            (
-                {**p.model_dump(mode="json"), "made_from": version, "link": document.link(p.page, p.anchor)}
-                for p in own
-            ),
+            ({**row, "made_from": version} for row in rows),
         )
         fields = {"id", "title", "short_title", "publisher", "version", "licence", "note"}
         listed.append(

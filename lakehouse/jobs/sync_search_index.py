@@ -6,6 +6,7 @@ An index follows its table: it reads the change data feed, so only new and chang
 from __future__ import annotations
 
 import argparse
+import time
 
 from databricks.ai_search.client import AISearchClient
 
@@ -36,12 +37,29 @@ def remove() -> None:
     print("The indexes and their endpoint are gone. They cost nothing any more.")
 
 
+def wait(index: str, *, may_have_failed: bool = False, seconds: int = 6 * 3600) -> None:
+    """Until the index has no work left. Databricks answers a failed update with a normal reply, so look at the state."""
+    for _ in range(seconds // 30):
+        state = client.get_index(arguments.endpoint, index).describe()["status"]
+        if "FAILED" in state["detailed_state"]:
+            if may_have_failed:
+                return
+            raise SystemExit(f"{index}: {state['detailed_state']}. {state.get('message', '')}")
+        if state["detailed_state"] == "ONLINE_NO_PENDING_UPDATE":
+            return
+        time.sleep(30)
+    raise SystemExit(f"{index} is still not ready after {seconds // 3600} hours.")
+
+
 def update(table: str, index: str) -> None:
     if client.index_exists(arguments.endpoint, index):
+        wait(index, may_have_failed=True)  # a second update cannot start before the first one ends
         client.get_index(arguments.endpoint, index).sync()
-        print(f"{index} reads the changes now.")
+        time.sleep(30)
+        wait(index)
+        print(f"{index} has read the changes.")
         return
-    client.create_delta_sync_index_and_wait(
+    client.create_delta_sync_index(
         endpoint_name=arguments.endpoint,
         index_name=index,
         source_table_name=table,
@@ -50,6 +68,7 @@ def update(table: str, index: str) -> None:
         embedding_model_endpoint_name=arguments.embedding_model,
         pipeline_type="TRIGGERED",  # CONTINUOUS would run, and cost, all day
     )
+    wait(index)
     print(f"{index} is ready.")
 
 

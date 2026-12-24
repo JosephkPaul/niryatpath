@@ -104,7 +104,7 @@ keep_newest(
     quality.PASSAGES,
     ["id"],
     "file_time",
-    "Articles and parts of annexes of the official documents, also of older versions. Read gold.library instead.",
+    "Articles and parts of annexes of the official documents, also of older versions. The search index reads its changes. People read gold.library.",
 )
 
 

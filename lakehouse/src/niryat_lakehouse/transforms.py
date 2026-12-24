@@ -95,7 +95,9 @@ def documents(raw: DataFrame) -> DataFrame:
 
 def passages(raw: DataFrame) -> DataFrame:
     lists = {name: F.from_json(name, "ARRAY<STRING>") for name in ("topics", "hs")}
-    return _typed(raw, {"page": "INT"}).withColumns(lists)
+    # The same words as in the search of the app, so that both searches can be compared.
+    embedding_text = F.concat_ws("\n", F.concat_ws(". ", "short_title", "heading"), "text")
+    return _typed(raw, {"page": "INT"}).withColumns({**lists, "embedding_text": embedding_text})
 
 
 def library(passages: DataFrame, documents: DataFrame) -> DataFrame:
@@ -103,15 +105,12 @@ def library(passages: DataFrame, documents: DataFrame) -> DataFrame:
     about = documents.select(
         F.col("id").alias("document_id"),
         "made_from",
-        "short_title",
         "title",
         "publisher",
         "version",
         "licence",
     )
     joined = passages.join(about, ["document_id", "made_from"])
-    # The same words as in the search of the app, so that both searches can be compared.
-    embedding_text = F.concat_ws("\n", F.concat_ws(". ", "short_title", "heading"), "text")
     return joined.select(
         "id",
         "document_id",
@@ -128,7 +127,6 @@ def library(passages: DataFrame, documents: DataFrame) -> DataFrame:
         "publisher",
         "version",
         "licence",
-        embedding_text.alias("embedding_text"),
     )
 
 

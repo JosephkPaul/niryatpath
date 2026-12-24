@@ -24,8 +24,8 @@ resources:
               - ${var.catalog}.${resources.schemas.silver.name}.notes
               - ${var.catalog}.${resources.schemas.gold.name}.notes_index
               - --index
-              - ${var.catalog}.${resources.schemas.gold.name}.library
-              - ${var.catalog}.${resources.schemas.gold.name}.library_index
+              - ${var.catalog}.${resources.schemas.silver.name}.passages # not gold.library: a materialized view sends no changes
+              - ${var.catalog}.${resources.schemas.gold.name}.passages_index
               - --endpoint=niryat-search # one for both: the Free Edition has only one
               - --remove={{job.parameters.remove}}
         - task_key: document_search
@@ -35,7 +35,7 @@ resources:
             python_file: ../jobs/create_document_search.py
             parameters:
               - --schema=${var.catalog}.${resources.schemas.gold.name}
-              - --index=${var.catalog}.${resources.schemas.gold.name}.library_index
+              - --index=${var.catalog}.${resources.schemas.gold.name}.passages_index
               - --remove={{job.parameters.remove}}
 
     evaluate:

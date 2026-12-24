@@ -36,7 +36,7 @@ for table, sql in gold_statements(here.schemas):
 @dp.materialized_view(
     name=here.table("gold", "library"),
     comment="The text of the agreement and of the EU laws, with place, link, version and licence of each passage.",
-    table_properties={"quality": "gold", "delta.enableChangeDataFeed": "true"},
+    table_properties={"quality": "gold"},
 )
 def library() -> DataFrame:
     return transforms.library(
