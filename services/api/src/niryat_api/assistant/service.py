@@ -161,6 +161,7 @@ class Assistant:
             deadline=limit and asyncio.get_running_loop().time() + limit,
         )
         started = time.perf_counter()
+        approval: Event | None = None
         try:
             # "exit" writes one checkpoint per question instead of one per step, which matters for a paid database.
             async for mode, chunk in self._graph.astream(
@@ -169,11 +170,13 @@ class Assistant:
                 if mode == "custom":
                     yield Event.model_validate(chunk)
                 elif interrupts := cast(dict[str, Any], chunk).get("__interrupt__"):
-                    yield Event(
+                    approval = Event(
                         event="approval",
                         data={"conversation_id": str(run.conversation_id), **interrupts[0].value},
                     )
-                    return
+            if approval:  # only now is the state stored. Before, a quick decision finds nothing to approve
+                yield approval
+                return
             state = await self._graph.aget_state(config)
             answer = Answer.model_validate(state.values["answer"])
             used = from_callback(usage.usage_metadata)
