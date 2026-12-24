@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+from tradecore.library import shared_dir as find_shared_dir
 
 from niryat_api.cloud.parameters import ParameterStore
 
@@ -27,8 +28,11 @@ class Settings(BaseSettings):
     log_json: bool = False
     #: Where a local installation keeps its database, indexes and generated secret.
     state_dir: Path = Path("var")
-    #: Search models. Container images bring them along. Empty means a folder inside ``state_dir``.
+    #: Search models. Container images bring them along. Empty means a folder inside the shared folder.
     models_dir: Path | None = None
+    #: Models, trade documents and their search index. All stages on one computer share it, so that nothing is stored
+    #: twice. Empty means: the nearest folder named "shared" (see tradecore.library).
+    shared_dir: Path | None = None
     #: Built web app to serve from the API. Empty in the cloud, where a CDN serves it.
     web_dist: Path | None = None
 
@@ -74,18 +78,31 @@ class Settings(BaseSettings):
     llm_planner_model: str = ""
     #: Checks answers in an evaluation. Best a stronger model than the one that writes. Empty means the same model.
     llm_judge_model: str = ""
+    #: Reads photos and scans. Empty means the model that writes answers.
+    vision_model: str = ""
+    #: Writes down speech. Empty means the model that writes answers.
+    speech_model: str = ""
+    #: Which senses the app has. "auto" means: whatever the provider of the language model offers.
+    speech: Literal["auto", "off", "ollama"] = "auto"
+    vision: Literal["auto", "off", "ollama"] = "auto"
+    max_upload_mb: int = 10
     ollama_url: str = "http://127.0.0.1:11434"
     aws_region: str = "ap-south-1"
     daily_question_limit: int = 40
     #: What all users together may spend on models per day. After that rules and templates answer. 0 means no limit.
     daily_budget_usd: float = 0
+    #: For visitors who have not created an account yet.
+    guest_question_limit: int = 20
     max_answer_tokens: int = 1200
 
-    embedder: Literal["fastembed", "hashing"] = "fastembed"
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedder: Literal["fastembed", "ollama", "hashing"] = "fastembed"
+    #: Empty means the default of the embedder: a small English model for fastembed, bge-m3 for Ollama.
+    embedding_model: str = ""
     index_backend: IndexBackend = "faiss"
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2-int8"
     rerank: bool = True
+    #: Search the official documents too, if they are in the shared folder.
+    search_library: bool = True
     databricks_search_endpoint: str = ""
     databricks_search_index: str = ""
 
@@ -106,7 +123,7 @@ class Settings(BaseSettings):
 
     @property
     def model_folder(self) -> Path:
-        return self.models_dir or self.state_dir / "models"
+        return self.models_dir or self.shared / "models"
 
     @property
     def sqlalchemy_url(self) -> str:
@@ -120,6 +137,11 @@ class Settings(BaseSettings):
     @property
     def is_postgres(self) -> bool:
         return self.sqlalchemy_url.startswith("postgresql")
+
+    @property
+    def shared(self) -> Path:
+        """The shared folder, or the state folder of an installation that has none."""
+        return self.shared_dir or find_shared_dir() or self.state_dir
 
     @property
     def secure_cookies(self) -> bool:

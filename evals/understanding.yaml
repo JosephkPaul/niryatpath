@@ -1,0 +1,77 @@
+# Sentences as people say them, with the facts that the app has to understand. To measure:
+#   uv run python -m niryat_api.evaluation.understanding
+#
+#   product    the first digits of the HS code that the words lead to (or that is among the choices, if several fit)
+#   materials  name: country, or "india", "eu", "other", "unknown"
+#   others     as in the case. A fact that is not listed here must stay empty.
+
+- say: i have a small unit making cotton tshirts, my buyer is in hamburg
+  facts: {product: "6109", destination: DE, operations: [OTHER_SUBSTANTIAL]}
+- say: we take leather bags to italy, zips are from china
+  facts: {product: "4202", destination: IT, materials: {zip: CN}, all_indian: false}
+- say: want to send around 5 tons of frozen shrimps to spain, whats the duty
+  facts: {product: "0306", destination: ES, net_weight_kg: 5000}
+- say: brass lamps and handicraft from Moradabad, order of 12000 euros from a French shop
+  facts: {product: "7419", destination: FR, value_eur: 12000}
+- say: we buy knitted fabric from Bangladesh and stitch polo shirts here in Tiruppur
+  facts: {product: "6105", materials: {knitted fabric: BD}, all_indian: false, operations: [MAKING_UP]}
+- say: my family farm grows turmeric, a shop in Amsterdam wants 800 kilos
+  facts: {product: "0910", destination: NL, net_weight_kg: 800, wholly_obtained: true}
+- say: stainless steel water bottles, all the steel is Indian
+  facts: {product: "7323", all_indian: true}
+- say: paracetamol tablets for a distributor in Poland, the API comes from China
+  facts: {product: "3004", destination: PL, materials: {active ingredient: CN}, all_indian: false}
+
+- say: मेरा टी-शर्ट का छोटा कारखाना है, जर्मनी में एक खरीदार मिला है
+  facts: {product: "6109", destination: DE}
+- say: हम चमड़े के जूते बनाते हैं, सोल चीन से मंगाते हैं
+  facts: {product: "6403", materials: {shoe soles: CN}, all_indian: false, operations: [OTHER_SUBSTANTIAL]}
+- say: बासमती चावल बीस टन इटली भेजना है, कितना शुल्क लगेगा
+  facts: {product: "1006", destination: IT, net_weight_kg: 20000}
+- say: bhai main haldi export karna chahta hoon Holland mein, 2 ton ka order hai
+  facts: {product: "0910", destination: NL, net_weight_kg: 2000}
+- say: kapda hum Surat se lete hain aur kurti silte hain, France bhejna hai
+  facts: {product: "62", destination: FR, materials: {fabric: india}, operations: [MAKING_UP]}
+- say: सोने के गहने, पाँच लाख यूरो का ऑर्डर है पेरिस से
+  facts: {product: "7113", destination: FR, value_eur: 500000}
+- say: हम धागा भी खुद बनाते हैं, बुनाई भी और सिलाई भी, सूती कमीज़ के लिए
+  facts: {product: "6205", operations: [SPINNING, WEAVING, MAKING_UP]}
+- say: car ke parts banate hain Pune mein, bearing Japan se aati hai
+  facts: {product: "8708", materials: {bearings: JP}, all_indian: false, operations: [OTHER_SUBSTANTIAL]}
+
+- say: நான் திருப்பூரில் டி-ஷர்ட் தயாரிக்கிறேன், ஜெர்மனிக்கு அனுப்ப வேண்டும்
+  facts: {product: "6109", destination: DE, operations: [OTHER_SUBSTANTIAL]}
+- say: தோல் பை செய்கிறோம், ஜிப்பும் பக்கிளும் சீனாவிலிருந்து வருது
+  facts: {product: "4202", materials: {zip: CN, buckle: CN}, all_indian: false, operations: [OTHER_SUBSTANTIAL]}
+- say: எங்கள் பண்ணையில் இறால் வளர்க்கிறோம், ஸ்பெயினுக்கு பத்து டன்
+  facts: {product: "0306", destination: ES, net_weight_kg: 10000, wholly_obtained: true}
+- say: மஞ்சள் தூள் ஐநூறு கிலோ பிரான்ஸ் போகணும்
+  facts: {product: "0910", destination: FR, net_weight_kg: 500}
+- say: ஸ்டீல் பாட்டில் பண்றோம், எல்லா பொருளும் இந்தியாவுல தான் வாங்குறோம்
+  facts: {product: "7323", all_indian: true, operations: [OTHER_SUBSTANTIAL]}
+- say: துணி வெளியில வாங்கி சட்டை தைக்கிறோம், துணி சைனா
+  facts: {product: "6205", materials: {fabric: CN}, all_indian: false, operations: [MAKING_UP]}
+- say: ஒரு லட்சம் யூரோவுக்கு டைல்ஸ் ஆர்டர் இத்தாலியிலிருந்து வந்திருக்கு
+  facts: {product: "6907", destination: IT, value_eur: 100000}
+- say: தங்க நகை, தங்கம் துபாயிலிருந்து வாங்குகிறோம், பெல்ஜியத்துக்கு விற்கிறோம்
+  facts: {product: "7113", destination: BE, materials: {gold: AE}, all_indian: false}
+
+# --- Added after the word lists were improved with the sentences above, so these show how well new sentences work. -----
+- say: we do handloom cotton bedsheets in Karur, one buyer in Sweden asked for 30000 euro worth
+  facts: {product: "6302", destination: SE, value_eur: 30000}
+- say: granite slabs to Belgium, 25 tonnes, from our own quarry
+  facts: {product: "6802", destination: BE, net_weight_kg: 25000}
+- say: our sandals use soles from Vietnam, everything else is local
+  facts: {product: "64", materials: {shoe soles: VN}, all_indian: false}
+- say: लकड़ी का फर्नीचर बनाते हैं, डेनमार्क से पूछताछ आई है
+  facts: {product: "9403", destination: DK, operations: [OTHER_SUBSTANTIAL]}
+- say: kaju Vietnam se mangate hain, yahan pack karke Germany bhejte hain
+  facts: {product: "0801", destination: DE, materials: {cashew: VN}, all_indian: false, operations: [PACKING]}
+- say: चाय पत्ती, असम का अपना बागान है, पोलैंड के लिए तीन टन
+  facts: {product: "0902", destination: PL, net_weight_kg: 3000, wholly_obtained: true}
+- say: கயிறு பாய் ஆஸ்திரியாவுக்கு அனுப்புறோம், எல்லாமே நம்ம ஊர் பொருள்
+  facts: {product: "57", destination: AT, all_indian: true}
+- say: நாங்க பருத்தி நூல் விக்கிறோம், போர்ச்சுகல்ல ஒரு கம்பெனி கேக்குறாங்க
+  facts: {product: "5205", destination: PT}
+- say: முருங்கை பொடி இருநூறு கிலோ சுவீடனுக்கு
+  facts: {product: "12", destination: SE, net_weight_kg: 200}

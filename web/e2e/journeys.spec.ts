@@ -29,8 +29,8 @@ async function enterShirt(page: Page, work: string[]) {
 }
 
 test("find a product and see what the buyer saves", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("combobox").fill("cotton tshirt");
+  await page.goto("/opportunities");
+  await page.getByRole("combobox", { name: "Product name or HS code" }).fill("cotton tshirt");
   await page.getByRole("option", { name: /Cotton T-shirts/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Cotton T-shirts" })).toBeVisible();
   await expect(page.getByText("9.6 %").first()).toBeVisible();
@@ -81,17 +81,65 @@ test("from a checked product to a Statement on Origin and an export plan", async
   await shoot(page, "plan");
 });
 
-test("ask in Hindi, read the sources and rate the answer", async ({ page }) => {
-  await signUp(page);
-  await page.getByRole("button", { name: "हिन्दी" }).click();
-  await page.getByRole("link", { name: "सहायक" }).click();
+test("a visitor gets an answer from a few words, corrects a fact and keeps the conversation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("textbox").fill("cotton t-shirts to Hamburg, 50000 euro");
+  await page.getByRole("textbox").press("Enter");
+  await expect(page.getByText("€4,800 less duty")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: "Save my work" })).toBeVisible();
+  await expect(page).toHaveURL(/\?chat=/);
+  await shoot(page, "first-answer");
+
+  await page.getByRole("button", { name: "Change: Germany" }).click();
+  await expect(page.getByRole("textbox")).toHaveValue("My buyer is in ");
+  await page.getByRole("textbox").pressSequentially("France");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("button", { name: "Change: France" })).toBeVisible({ timeout: 30_000 });
+
+  await expect(page.getByRole("article")).toHaveCount(2); // finished ones, a running answer is no article yet
+  await page.reload();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Change: France" })).toBeVisible();
+});
+
+test("somebody who sells IT services gets an answer with sources and next questions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "I want to sell IT services" }).click();
+  await expect(page.getByText(/^Yes, the agreement also covers IT services/)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole("heading", { name: "IT services under the agreement" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change: IT services" })).toBeVisible();
+  await page.getByRole("button", { name: "Can I send my staff to a client in the EU?" }).click();
+  await expect(page.locator("article.answer")).toHaveCount(2, { timeout: 30_000 });
+  await expect(page.locator("article.answer").last()).toContainText("12 months");
+});
+
+test("one tap answers the question of the assistant", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("textbox").fill("Do my cotton t-shirts count as Indian?");
+  await page.getByRole("textbox").press("Enter");
+  const choice = page.locator(".question .choices button").first();
+  await expect(choice).toBeVisible({ timeout: 30_000 });
+  const label = await choice.innerText();
+  await choice.click();
+  await expect(page.locator(".own-words").last()).toContainText(label);
+  await expect(page.locator(".answer[aria-busy]")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator("article.answer")).toHaveCount(2);
+});
+
+test("a question in Hindi switches the app to Hindi, with sources and a rating", async ({ page }) => {
+  await page.goto("/");
   await page.getByRole("textbox").fill("सूती टी-शर्ट पर EU में कितना शुल्क बचेगा?");
   await page.getByRole("textbox").press("Enter");
-  await expect(page.getByText("समझौता लागू होने के पहले दिन से शुल्क-मुक्त।")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("link", { name: "और टूल" })).toBeVisible();
+  await expect(page.getByText(/कम शुल्क$/)).toBeVisible({ timeout: 30_000 });
   await page.getByText(/^स्रोत \(/).click();
   await expect(page.locator(".sources li").first()).toBeVisible();
-  await page.getByRole("button", { name: "हाँ" }).click();
-  await expect(page.getByRole("button", { name: "हाँ" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "हाँ", exact: true }).click();
+  await expect(page.getByRole("button", { name: "हाँ", exact: true })).toHaveAttribute("aria-pressed", "true");
   await shoot(page, "hindi-answer");
 });
 
@@ -100,10 +148,10 @@ test("the assistant prepares a statement but saves it only after approval", asyn
   await enterShirt(page, ["Knitting or crocheting", "Cutting and sewing the article"]);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("link", { name: "Create a Statement on Origin" })).toBeVisible();
-  await page.goto("/assistant");
+  await page.goto("/");
   const question = "Prepare a statement on origin for invoice RK-77 dated 2027-06-15, signed in Tiruppur";
   await page.getByRole("textbox").fill(question);
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("heading", { name: "Please check this statement" })).toBeVisible();
   await shoot(page, "approval");
   await page.getByRole("button", { name: "Approve and save" }).click();

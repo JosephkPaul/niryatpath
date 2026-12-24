@@ -106,6 +106,22 @@ export const queries = {
       queryFn: () => api.get("/api/v1/my/plans/{plan_id}", { path: { plan_id: id } }),
     }),
 
+  /** What this installation can hear and read. Without an answer the page simply offers no microphone. */
+  abilities: () =>
+    queryOptions({
+      queryKey: ["abilities"],
+      queryFn: () => api.get("/api/v1/assistant/abilities"),
+      staleTime: HOUR,
+    }),
+
   conversations: () =>
     queryOptions({ queryKey: ["conversations"], queryFn: () => api.get("/api/v1/assistant/conversations") }),
+
+  /** The page keeps this one up to date by itself, so that a way back from another page needs no waiting. */
+  conversation: (id: string) =>
+    queryOptions({
+      queryKey: ["conversation", id],
+      queryFn: () =>
+        api.get("/api/v1/assistant/conversations/{conversation_id}", { path: { conversation_id: id } }),
+    }),
 };

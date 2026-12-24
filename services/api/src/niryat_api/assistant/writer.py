@@ -1,4 +1,7 @@
-"""Turns facts and notes into an answer: with a language model, or with templates when there is none."""
+"""Puts the results into words: with a language model, or with templates when there is none.
+
+The page shows the facts as cards. So the text only says the answer, what it means for this user, and what was assumed.
+"""
 
 from __future__ import annotations
 
@@ -10,8 +13,12 @@ from typing import Protocol
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from niryat_api.assistant.case import Case, NextQuestion, case_words
 from niryat_api.assistant.prompts import WRITER, writer_message
 from niryat_api.assistant.schemas import Language, Source, ToolResult, Turn
+from niryat_api.assistant.wording import ANSWERS, VERDICTS, assumptions, failed_parts
+from niryat_api.language import Text
+from niryat_api.search.text import tokenize
 
 
 @dataclass(frozen=True)
@@ -20,14 +27,32 @@ class Material:
 
     question: str
     language: Language
-    results: Sequence[ToolResult]
-    sources: Sequence[Source]
+    results: Sequence[ToolResult] = ()
+    sources: Sequence[Source] = ()
     history: Sequence[Turn] = ()
-    asks_for_product: bool = False
-    problems: Sequence[str] = field(default_factory=tuple)
+    case: Case = field(default_factory=Case)
+    #: The best note answers the question, and does not only share some words with it.
+    note_is_clear: bool = False
+    #: Fields of the case that this answer assumed for the first time.
+    assumed: Sequence[str] = ()
+    #: Parts of the work that did not succeed.
+    failed: Sequence[str] = ()
+    #: Shown below the text, so the text must not repeat it.
+    next_question: NextQuestion | None = None
+    #: Key of a fixed sentence, see ``wording.ANSWERS``.
+    remark: str = ""
+    problems: Sequence[str] = ()
+
+    @property
+    def has_content(self) -> bool:
+        """Without results and notes there is nothing to explain, so no model is needed."""
+        return bool(self.results or self.sources)
 
 
 class Writer(Protocol):
+    #: The languages that this writer writes itself.
+    languages: frozenset[Language]
+
     def write(self, material: Material) -> AsyncIterator[str]: ...
 
 
@@ -42,31 +67,49 @@ class AnswerCutOffError(RuntimeError):
 #: Why a model stops too early, in the words of Claude and of Ollama.
 _CUT_OFF = frozenset({"max_tokens", "model_context_window_exceeded", "length"})
 
+#: Share of the words of an answer that its note must have.
+_SAME_CONTENT = 0.5
+_SENTENCE = re.compile(r"(?<=[.!?।])\s+")
+EVERY_LANGUAGE: frozenset[Language] = frozenset({"en", "hi", "ta"})
+
+
+def without_closing_question(text: str) -> str:
+    """Models like to end with a question. The app asks its own, with answers to tap."""
+    sentences = _SENTENCE.split(text.strip())
+    while len(sentences) > 1 and sentences[-1].endswith("?"):
+        text = text.strip().removesuffix(sentences.pop()).rstrip()
+    return text
+
+
+def with_basis(text: str, sources: Sequence[Source]) -> str:
+    """Small models forget the citation. Code adds it, but only if one note has most words of the answer."""
+    words = set(tokenize(text))
+    if not words or not sources or "[" in text:
+        return text
+    shares = [len(words & set(tokenize(f"{s.heading} {s.text}"))) / len(words) for s in sources]
+    best = max(range(len(shares)), key=shares.__getitem__)
+    return f"{text} [{sources[best].number}]" if shares[best] >= _SAME_CONTENT else text
+
 
 class ModelWriter:
     """``languages`` lists what the model writes well. Other languages go to the templates.
 
-    A 7B model on a laptop writes good English, but its Hindi contains invented words. No check would notice that.
+    A small model writes good English, but in Hindi and Tamil it mixes up who pays and uses words of other languages. No
+    check would notice that.
     """
 
-    def __init__(
-        self, model: BaseChatModel, languages: frozenset[Language] = frozenset({"en", "hi"})
-    ) -> None:
+    def __init__(self, model: BaseChatModel, languages: frozenset[Language] = EVERY_LANGUAGE) -> None:
         self._model = model
-        self._languages = languages
+        self.languages = languages
 
     async def write(self, material: Material) -> AsyncIterator[str]:
-        if material.language not in self._languages:
-            async for word in TemplateWriter().write(material):
-                yield word
-            return
         message = writer_message(
             material.question,
             language=material.language,
             results=material.results,
             sources=material.sources,
             history=material.history,
-            asks_for_product=material.asks_for_product,
+            case=case_words(material.case),
             problems=material.problems,
         )
         reason = ""
@@ -81,73 +124,89 @@ class ModelWriter:
             raise AnswerCutOffError
 
 
-_TEXT = {
-    "en": {
-        "more": "What this means",
-        "not_found": (
-            "I could not find this in my notes. Please ask in other words, or name a product. For a binding answer, ask a"
-            " customs broker or the DGFT."
-        ),
-        "ask_product": "Which product do you sell? Give me its name or HS code, and I can calculate this for you.",
-        "estimate": "These results are estimates until customs confirms them.",
-    },
-    "hi": {
-        "more": "इसका मतलब (विवरण अंग्रेज़ी में)",
-        "not_found": (
-            "मुझे अपने नोट्स में इसका उत्तर नहीं मिला। कृपया दूसरे शब्दों में पूछें या उत्पाद का नाम लिखें। पक्के उत्तर के लिए कस्टम ब्रोकर या DGFT से पूछें।"
-        ),
-        "ask_product": "आप कौन सा उत्पाद बेचते हैं? नाम या HS कोड लिखें, मैं आपके लिए गणना कर दूँगा।",
-        "estimate": "ये परिणाम अनुमान हैं, जब तक कस्टम इनकी पुष्टि नहीं करता।",
-    },
-}
+# --- templates ----------------------------------------------------------------------------------------------------------
+
+_MAX_NOTE = 420
+#: The most useful results first. The rest is on the cards.
+_SPOKEN = (
+    "check_origin",
+    "duty_savings",
+    "landed_cost",
+    "eu_requirements",
+    "market_position",
+    "best_opportunities",
+    "origin_rule",
+    "service_offer",
+)
 
 
-def _shorten(text: str, limit: int) -> str:
-    """Whole sentences up to a limit."""
-    if len(text) <= limit:
-        return text
-    kept = ""
-    for sentence in re.split(r"(?<=[.!?।])\s+", text):
-        if kept and len(kept) + len(sentence) > limit:
-            break
-        kept = f"{kept} {sentence}".strip()
-    return kept
+def _best_sentences(text: str, question: str, limit: int) -> str:
+    """The first sentence of a note and those that share most words with the question, in the order of the note."""
+    sentences = _SENTENCE.split(text.strip())
+    wanted = set(tokenize(question))
+    ranked = sorted(range(1, len(sentences)), key=lambda i: (-len(wanted & set(tokenize(sentences[i]))), i))
+    chosen, length = {0}, len(sentences[0])
+    for index in ranked[: limit - 1]:
+        if length + len(sentences[index]) <= _MAX_NOTE:
+            chosen.add(index)
+            length += len(sentences[index])
+    return " ".join(sentences[i] for i in sorted(chosen))
+
+
+def _summary(result: ToolResult) -> Text:
+    return Text(en=result.summary, hi=result.summary_hi, ta=result.summary_ta)
 
 
 class TemplateWriter:
-    """Prints checked facts and the best matching notes. It cannot invent anything, so it is also the safety net."""
+    """Checked sentences only. It cannot invent anything, so it is also the safety net."""
+
+    languages = EVERY_LANGUAGE
 
     async def write(self, material: Material) -> AsyncIterator[str]:
         for word in re.findall(r"\S+\s*", self.compose(material)):
             yield word
 
     def compose(self, material: Material) -> str:
-        words = _TEXT[material.language]
-        blocks = [self._result(result, material.language) for result in material.results]
-        notes = material.sources[: 1 if material.results else 2]
-        if notes:
-            limit = 420 if material.results else 900
-            # The heading is the question that a note answers. Without it, "No. There is no exemption." makes no sense.
-            text = "\n\n".join(f"**{n.heading}**\n{_shorten(n.text, limit)} [{n.number}]" for n in notes)
-            in_english_only = material.language == "hi" and not material.results
-            blocks.append(f"**{words['more']}**\n\n{text}" if material.results or in_english_only else text)
-        if not blocks:
-            blocks.append(words["not_found"])
-        if material.asks_for_product:
-            blocks.append(words["ask_product"])
-        elif any(result.tool in ("duty_savings", "origin_rule") for result in material.results):
-            blocks.append(words["estimate"])
-        return "\n\n".join(blocks)
+        language = material.language
+        parts = [self._results(material), self._note(material)]
+        if material.remark and not material.has_content:
+            parts.insert(0, ANSWERS[material.remark].to(language))
+        if material.failed:
+            parts.append(failed_parts(material.failed).to(language))
+        if assumed := assumptions(material.case, material.assumed):
+            parts.append(assumed.to(language))
+        return "\n\n".join(filter(None, parts)) or ANSWERS["not_found"].to(language)
 
     @staticmethod
-    def _result(result: ToolResult, language: Language) -> str:
-        title = result.title_hi if language == "hi" else result.title
-        if language == "hi":
-            lines = [
-                f"- {fact.label_hi or fact.label}: {fact.value_hi or fact.value}" for fact in result.facts
-            ]
-        else:
-            lines = [f"- {fact.label}: {fact.value}" for fact in result.facts]
-        summary = result.summary_hi if language == "hi" else result.summary
-        head = [summary, ""] if summary else [f"**{title}**", ""]
-        return "\n".join([*head, *lines])
+    def _results(material: Material) -> str:
+        """At most three sentences: the first two results, and what a verdict on origin means."""
+        by_tool = {result.tool: result for result in material.results}
+        if TemplateWriter._note(material):
+            # The note answers the question better than one general sentence.
+            by_tool.pop("origin_rule", None)
+            by_tool.pop("service_offer", None)
+        spoken = [by_tool[tool] for tool in _SPOKEN if tool in by_tool][:2]
+        sentences = []
+        for result in spoken:
+            sentences.append(_summary(result))
+            if result.tool == "check_origin":
+                sentences.append(VERDICTS[result.data["verdict"]])
+        proof = {note for result in spoken for note in result.data.get("based_on", [])}
+        cited = "".join(f"[{source.number}]" for source in material.sources if source.passage_id in proof)
+        return " ".join(filter(None, [*(sentence.to(material.language) for sentence in sentences), cited]))
+
+    @staticmethod
+    def _note(material: Material) -> str:
+        """The note that fits best. Our notes are in English, so other languages quote it and say so."""
+        only_the_rule = all(result.tool in ("origin_rule", "service_offer") for result in material.results)
+        if not material.sources or (material.results and material.language != "en"):
+            return ""
+        is_service = any(result.tool == "service_offer" for result in material.results)
+        if (is_service or not only_the_rule) and not material.note_is_clear:
+            return ""  # the results are the answer
+        note = material.sources[0]
+        text = _best_sentences(note.text, material.question, 2 if material.results else 4)
+        # The heading is the question that a note answers. Without it, "No. There is no exemption." makes no sense.
+        if material.language == "en":
+            return f"**{note.heading}** {text} [{note.number}]"
+        return f"{ANSWERS['in_english'].to(material.language)} “{note.heading} {text}” [{note.number}]"

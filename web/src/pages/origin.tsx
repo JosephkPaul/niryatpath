@@ -15,7 +15,7 @@ import {
 } from "~/components/common";
 import { Icon } from "~/components/icons";
 import { ProductSearch } from "~/components/product-search";
-import { nameOf, useLanguage } from "~/i18n";
+import { nameOf, sayField, useLanguage } from "~/i18n";
 import { hsCode } from "~/lib/format";
 import { emptyMaterial, type MaterialRow, type OriginForm, startForm, toRequest } from "~/lib/origin";
 
@@ -112,7 +112,7 @@ function Checker({ rules, saved, onChangeProduct }: CheckerProps) {
                 key={operation.code}
                 label={
                   <>
-                    {language === "hi" ? operation.label_hi : operation.label}
+                    {sayField(operation, "label", language)}
                     <small>{operation.help}</small>
                   </>
                 }

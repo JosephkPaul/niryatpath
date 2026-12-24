@@ -20,7 +20,7 @@ from fastapi import FastAPI
 from niryat_api import housekeeping, jobs
 from niryat_api.assistant import service
 from niryat_api.assistant.checkpoints import libpq_address
-from niryat_api.assistant.writer import ModelWriter
+from niryat_api.assistant.writer import EVERY_LANGUAGE, ModelWriter
 from niryat_api.cloud import events, queue, snapstart
 from niryat_api.cloud.parameters import FOLDER, ParameterStore
 from niryat_api.cloud.sigv4 import SigV4Auth
@@ -352,7 +352,7 @@ async def test_a_silent_model_does_not_cost_the_visitor_the_answer(
     async with asyncio.timeout(20):
         answer = await ask(asha, "How much duty on cotton t-shirts, silent test?")
     assert answer["outcome"] == "fallback"
-    assert "9.6 %" in answer["text"]
+    assert "EUR 960" in answer["text"] and "9.6 %" in json.dumps(answer["results"])
 
 
 def _spoken(*pieces: str, stop: str | None) -> str:
@@ -401,7 +401,9 @@ async def test_an_answer_without_its_end_is_written_again(
     half, rest = "Today your buyer pays 9.6 % for cotton t-shirts, and", " under the agreement nothing."
     speak(_spoken(half, stop="max_tokens"), _spoken(half, rest, stop="end_turn"))
     answer = await ask(asha, "How much duty on cotton t-shirts, long test?")
-    assert (answer["outcome"], answer["text"]) == ("answered", half + rest)
+    assert answer["outcome"] == "answered"
+    # The program adds what it assumed, because nobody should rely on a model for that.
+    assert answer["text"].startswith(f"{half}{rest}\n\nI assumed")
     assert "its end is missing" in answer["checks"][0]
 
 
@@ -411,7 +413,7 @@ async def test_an_answer_that_breaks_off_is_replaced(
     speak(_spoken("Today your buyer pays 9.6 % for cotton t-shirts, and", stop=None))
     answer = await ask(asha, "How much duty on cotton t-shirts, broken test?")
     assert answer["outcome"] == "fallback"
-    assert "Duty-free from the first day" in answer["text"]
+    assert "EUR 960" in answer["text"] and "Today your buyer pays" not in answer["text"]
 
 
 # --- cost ---------------------------------------------------------------------------------------------------------------
@@ -438,7 +440,8 @@ async def test_a_spent_budget_switches_the_models_off(
         await session.flush()
         assert await spent_today(session) >= 1.01
     question = f"How much duty on cotton t-shirts, budget test {uuid.uuid4().hex[:6]}?"
-    assert "%" in (await ask(asha, question))["text"]
+    answer = await ask(asha, question)
+    assert (answer["outcome"], "EUR 960" in answer["text"]) == ("answered", True)
     async with services.database.session() as session:
         await session.delete(await session.get_one(UsageEvent, spent.id))
 
@@ -470,6 +473,8 @@ async def test_the_owner_hears_that_the_model_is_out_of_reach(
     """Users still get a correct answer from a template. So without an alarm nobody would ever notice."""
 
     class OutOfReach:
+        languages = EVERY_LANGUAGE
+
         async def write(self, _: Any) -> Any:
             raise ConnectionError("no such address")
             yield

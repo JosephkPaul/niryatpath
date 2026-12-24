@@ -50,8 +50,25 @@ class Result:
         return got == self.question.outcome
 
     @property
+    def right_product(self) -> bool:
+        """Found, or offered as a choice when several products fit the words."""
+        offered = self.answer.question.choices if self.answer.question else []
+        codes = {self.answer.product_code[:6], *(choice.facts.hs_code for choice in offered)}
+        return self.question.product in codes
+
+    @property
     def passed(self) -> bool:
         return self.right_outcome and not self.missing and not self.forbidden
+
+
+def shown(answer: Answer) -> str:
+    """Everything that the user reads: the page shows the facts of the results on cards beside the text."""
+    lines = [answer.text]
+    for result in answer.results:
+        lines += [result.title, result.summary, *(f"{fact.label}: {fact.value}" for fact in result.facts)]
+    if answer.question:
+        lines.append(answer.question.text.to(answer.language))
+    return "\n".join(lines)
 
 
 async def _note_rank(services: Services, question: Question) -> int | None:
@@ -93,8 +110,8 @@ async def run(
             seconds=seconds,
             cost_usd=float(sum(used.cost_usd for used in from_callback(usage.usage_metadata))),
             verdict=verdict,
-            missing=[pattern for pattern in question.facts if not re.search(pattern, answer.text)],
-            forbidden=[pattern for pattern in question.never if re.search(pattern, answer.text)],
+            missing=[pattern for pattern in question.facts if not re.search(pattern, shown(answer))],
+            forbidden=[pattern for pattern in question.never if re.search(pattern, shown(answer))],
         )
         on_result(result)
         return result
@@ -121,9 +138,7 @@ def summarise(results: Sequence[Result]) -> dict[str, float]:
         "note_hit_at_1": _mean((result.note_rank or 99) <= 1 for result in with_notes),
         "note_hit_at_3": _mean((result.note_rank or 99) <= 3 for result in with_notes),
         "note_mrr": _mean(1 / result.note_rank if result.note_rank else 0 for result in with_notes),
-        "right_product": _mean(
-            result.answer.product_code[:6] == result.question.product for result in with_product
-        ),
+        "right_product": _mean(result.right_product for result in with_product),
         "right_topic": _mean(result.right_topic for result in with_topics),
         "topic_f1": _mean(result.topic_f1 for result in with_topics),
         "facts_found": _mean(

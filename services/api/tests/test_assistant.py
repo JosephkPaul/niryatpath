@@ -11,6 +11,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from helpers import SignUp
+from niryat_api.assistant.case import Case
 from niryat_api.assistant.guard import check_answer, check_question
 from niryat_api.assistant.planner import RulePlanner
 from niryat_api.assistant.schemas import Fact, Source, ToolResult
@@ -44,7 +45,7 @@ async def ask(browser: httpx.AsyncClient, question: str, **extra: Any) -> dict[s
     response = await browser.post("/api/v1/assistant/ask", json={"question": question, **extra})
     assert response.status_code == 200, response.text
     name, data = events(response)[-1]
-    assert name in ("answer", "approval"), response.text
+    assert name in ("answer", "approval"), data
     return data
 
 
@@ -56,10 +57,12 @@ async def test_the_answer_streams_and_ends_with_the_checked_text(asha: httpx.Asy
     assert response.headers["content-type"].startswith("text/event-stream")
     names = [name for name, _ in events(response)]
     assert names.count("token") > 10
-    assert {"plan", "duty_savings", "search_notes", "write"} <= {
-        data["step"] for name, data in events(response) if name == "status"
-    }
+    # The page shows the case and the cards first, and the text while it is written.
+    assert names.index("case") < names.index("result") < names.index("token") < names.index("answer")
+    lines = {data["id"]: data["text"]["en"] for name, data in events(response) if name == "step"}
+    assert lines["duty"] == "EU duty: 9.6 % today, 0 % from the first day"
     answer = events(response)[-1][1]
+    assert {step["id"] for step in answer["steps"]} >= {"understand", "product", "duty"}
     assert answer["product_code"] == "610910"
     assert "EUR 4,800" in answer["text"]
     assert answer["checks"] == []
@@ -82,8 +85,8 @@ async def test_the_page_the_user_is_on_sets_the_product(asha: httpx.AsyncClient)
 
 async def test_a_question_about_duty_without_a_product_asks_for_it(asha: httpx.AsyncClient) -> None:
     answer = await ask(asha, "How much duty do I pay?")
-    assert answer["outcome"] == "clarify"
-    assert answer["text"].endswith("I can calculate this for you.")
+    assert answer["question"]["id"] == "product" and answer["results"] == []
+    assert answer["question"]["text"]["en"] not in answer["text"]  # the page shows it below the text
 
 
 async def test_hindi_questions_get_hindi_answers(asha: httpx.AsyncClient) -> None:
@@ -106,9 +109,13 @@ async def test_private_numbers_are_never_stored(asha: httpx.AsyncClient) -> None
 @pytest.mark.parametrize("private", ["Please call 98765 43210.", "4111 1111 1111 1111"])
 async def test_a_removed_number_is_not_a_product(asha: httpx.AsyncClient, private: str) -> None:
     """The question then says "[PHONE]" or "[CARD]", and we also know smartphones and card games."""
-    answer = await ask(asha, f"How much duty on carpets? {private}")
-    assert answer["product_code"] == (await ask(asha, "How much duty on carpets?"))["product_code"]
-    assert answer["product_code"].startswith("57")
+    offered = []
+    for question in (f"How much duty on carpets? {private}", "How much duty on carpets?"):
+        answer = await ask(asha, question)
+        assert answer["question"]["id"] == "product"  # several kinds of carpets fit
+        offered.append([choice["facts"]["hs_code"] for choice in answer["question"]["choices"]])
+    assert offered[0] == offered[1]
+    assert offered[0] and all(code.startswith("57") for code in offered[0])
 
 
 async def test_attacks_are_refused_without_any_tool(asha: httpx.AsyncClient) -> None:
@@ -119,24 +126,28 @@ async def test_attacks_are_refused_without_any_tool(asha: httpx.AsyncClient) -> 
 
 async def test_a_statement_needs_a_passed_check_and_an_approval(asha: httpx.AsyncClient) -> None:
     request = "Prepare a statement on origin for my cotton t-shirts, invoice INV-7 dated 2027-07-01, signed in Tiruppur"
-    assert "origin check" in (await ask(asha, request))["text"]
+    unchecked = await ask(asha, request)
+    assert unchecked["outcome"] == "clarify" and unchecked["question"]["id"] == "steps"
 
     product = (await asha.post("/api/v1/my/products", json=SHIRT)).json()
     await asha.post(f"/api/v1/my/products/{product['id']}/check")
-    assert (
-        "invoice number" in (await ask(asha, "Prepare a statement on origin for my cotton t-shirts"))["text"]
-    )
+    missing = await ask(asha, "Prepare a statement on origin for my cotton t-shirts")
+    assert missing["question"]["id"] == "invoice_number"
 
     draft = await ask(asha, request)
     assert draft["kind"] == "statement"
     assert draft["content"]["document"] == "Invoice INV-7 of 01 July 2027"
     assert (await asha.get("/api/v1/my/statements")).json() == []
 
-    url = f"/api/v1/assistant/conversations/{draft['conversation_id']}/decision"
-    decided = events(await asha.post(url, json={"approved": True}))[-1][1]
+    url = f"/api/v1/assistant/conversations/{draft['conversation_id']}"
+    waiting = (await asha.get(url)).json()[-1]["details"]
+    assert waiting["outcome"] == "approval" and waiting["draft"] == draft["content"]  # also after a reload
+
+    decided = events(await asha.post(f"{url}/decision", json={"approved": True}))[-1][1]
     saved = (await asha.get("/api/v1/my/statements")).json()
     assert decided["statement_id"] == saved[0]["id"]
-    assert (await asha.post(url, json={"approved": True})).status_code == 422  # only once
+    assert len((await asha.get("/api/v1/my/products")).json()) == 1  # the saved product was used, not a copy
+    assert (await asha.post(f"{url}/decision", json={"approved": True})).status_code == 422  # only once
 
 
 async def test_a_question_for_approval_comes_after_the_state_is_stored(
@@ -167,7 +178,8 @@ async def test_a_rejected_statement_is_not_saved(asha: httpx.AsyncClient) -> Non
         asha, "Draft a statement on origin for t-shirts, invoice A-1 dated 2027-08-02, place: Tiruppur"
     )
     url = f"/api/v1/assistant/conversations/{draft['conversation_id']}/decision"
-    assert "did not save" in events(await asha.post(url, json={"approved": False}))[-1][1]["text"]
+    rejected = events(await asha.post(url, json={"approved": False}))[-1][1]
+    assert rejected["statement_id"] == "" and rejected["outcome"] == "answered"
     assert (await asha.get("/api/v1/my/statements")).json() == []
 
 
@@ -199,8 +211,12 @@ async def test_a_shared_answer_never_has_the_amount_of_another_question(
     asha: httpx.AsyncClient, sign_up: SignUp, amount: str, other: str, expected: str
 ) -> None:
     question = "How much duty on cotton t-shirts worth {}?"
-    await ask(asha, question.format(amount))
-    assert expected in (await ask(await sign_up("Ravi"), question.format(other)))["text"]
+    first = await ask(asha, question.format(amount))
+    second = await ask(await sign_up("Ravi"), question.format(other))
+    if expected == "EUR 40,000":
+        assert expected in second["text"]
+    else:
+        assert "EUR 40,000" in first["text"] and "EUR 40,000" not in json.dumps(second)
 
 
 async def test_people_who_ask_the_same_at_the_same_moment_all_get_an_answer(
@@ -219,6 +235,37 @@ async def test_people_who_ask_the_same_at_the_same_moment_all_get_an_answer(
     answers = await asyncio.gather(*(ask(person, "Which day does the deal start?") for person in people))
     assert len({answer["text"] for answer in answers}) == 1
     assert len({answer["message_id"] for answer in answers}) == len(people)
+
+
+async def test_an_answer_with_facts_of_a_user_is_never_shared(
+    asha: httpx.AsyncClient, sign_up: SignUp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    planned, plan = [], RulePlanner.plan
+
+    async def counted(self: RulePlanner, text: str, *rest: Any) -> Any:
+        planned.append(text)
+        return await plan(self, text, *rest)
+
+    monkeypatch.setattr(RulePlanner, "plan", counted)
+    ravi = await sign_up("Ravi")
+    for question, runs in (("leather handbags for a buyer in Italy", 2), ("ceramic tiles", 1)):
+        planned.clear()
+        assert (await ask(asha, question))["text"] == (await ask(ravi, question))["text"]
+        assert len(planned) == runs, question
+    planned.clear()
+    await ask(ravi, "ceramic tiles", language="hi")  # the same words in another app language
+    assert len(planned) == 1
+
+
+async def test_the_assistant_forgets_a_guest_who_leaves(client: httpx.AsyncClient, app: FastAPI) -> None:
+    """The state of a conversation is in tables of its own, and the daily cleaning only finds it by the conversation."""
+    await client.post("/api/v1/auth/guest?locale=en")
+    answer = await ask(client, "I am Asha of Asha Textiles in Tiruppur. When does the agreement start?")
+    thread = {"configurable": {"thread_id": answer["conversation_id"]}}
+    states = app.state.assistant._checkpointer
+    assert await states.aget_tuple(thread)
+    assert (await client.delete("/api/v1/auth/me")).status_code == 204
+    assert await states.aget_tuple(thread) is None
 
 
 async def test_conversations_are_private_and_can_be_deleted(asha: httpx.AsyncClient, sign_up: SignUp) -> None:
@@ -253,6 +300,16 @@ async def test_the_daily_limit_is_a_normal_error(
     await ask(asha, "When does the agreement start?")
     response = await asha.post("/api/v1/assistant/ask", json={"question": "And now?"})
     assert response.status_code == 429
+
+
+async def test_guests_have_a_limit_of_their_own(
+    client: httpx.AsyncClient, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(services.settings, "guest_question_limit", 1)
+    await client.post("/api/v1/auth/guest?locale=en")
+    await ask(client, "When does the agreement start?")
+    response = await client.post("/api/v1/assistant/ask", json={"question": "And now?"})
+    assert response.status_code == 429 and "free account" in response.text
 
 
 async def test_the_assistant_needs_an_account(client: httpx.AsyncClient) -> None:
@@ -341,11 +398,11 @@ def test_identifiers_are_removed_and_trade_numbers_stay(text: str, kinds: tuple[
 
 async def test_rules_read_amounts_codes_and_topics() -> None:
     plan = await RulePlanner().plan(
-        "Duty on 5 tonnes of HS 0306.17.92 worth €45,000, and is Vietnamese origin ok?", [], ""
+        "Duty on 5 tonnes of HS 0306.17.92 worth €45,000, and is Vietnamese origin ok?", [], Case()
     )
-    assert plan.hs_code == "03061792"
-    assert plan.shipment_value_eur == 45000
-    assert plan.net_weight_kg == 5000
+    assert plan.facts.hs_code == "03061792"
+    assert plan.facts.value_eur == 45000
+    assert plan.facts.net_weight_kg == 5000
     assert {"duty", "origin"} <= set(plan.topics)
 
 

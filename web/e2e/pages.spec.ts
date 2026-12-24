@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const PAGES = {
-  start: { path: "/", ready: "Textiles and clothing" },
+  start: { path: "/", ready: "Tell me what you sell. I do the rest." },
+  tools: { path: "/tools", ready: "Here you can open them yourself." },
   product: { path: "/products/160521", ready: "Duty rate per year" },
   origin: { path: "/origin?code=610910", ready: "What do you do in India?" },
   cost: { path: "/landed-cost?code=610910", ready: "Goods value (EUR)" },
@@ -31,4 +32,33 @@ for (const [name, { path, ready }] of Object.entries(PAGES)) {
 test("pages that do not exist say so", async ({ page }) => {
   await page.goto("/nothing-here");
   await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+});
+
+test("the old address of the assistant fills in the words, but does not send them", async ({ page }) => {
+  await page.goto("/assistant?ask=Can%20I%20use%20Chinese%20fabric%3F");
+  await expect(page.getByRole("textbox")).toHaveValue("Can I use Chinese fabric?");
+  await expect(page.getByRole("log")).toBeHidden();
+});
+
+test("the start page has only the assistant, and one link leads to every other page", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("banner").getByRole("link")).toHaveText([
+    "NiryatPath",
+    "More tools",
+    "Sign in",
+  ]);
+  await page.getByRole("link", { name: "More tools" }).click();
+  const tools = page.locator(".tools a");
+  await expect(tools).toHaveText([
+    "Markets",
+    "Origin check",
+    "Landed cost",
+    "My products",
+    "My documents",
+    "Export plans",
+  ]);
+  await tools.first().click();
+  await expect(page.getByText("25 of")).toBeVisible();
+  await page.getByRole("link", { name: "Assistant" }).click();
+  await expect(page.getByRole("textbox")).toBeVisible();
 });

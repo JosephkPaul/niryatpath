@@ -145,6 +145,7 @@ def ask(
     async def run() -> None:
         from niryat_api.assistant.agent import ask_agent, mcp_tools, toolbox_tools
         from niryat_api.assistant.graph import Context, build_graph
+        from niryat_api.assistant.schemas import Answer
         from niryat_api.assistant.service import Assistant
         from niryat_api.assistant.toolbox import Toolbox
         from niryat_api.llm.provider import create_chat_model
@@ -169,9 +170,15 @@ def ask(
             planner, writer = Assistant.brains(services.settings)
             context = Context(services=services, toolbox=Toolbox(services), planner=planner, writer=writer)
             state = await build_graph().ainvoke({"question": question}, context=context)
-            typer.echo(state["answer"]["text"])
-            for source in state["answer"]["sources"]:
-                typer.echo(f"[{source['number']}] {source['title']}: {source['heading']} ({source['url']})")
+            answer = Answer.model_validate(state["answer"])
+            for line in answer.steps:
+                typer.echo(f"- {line.text.to(answer.language)}")
+            typer.echo(f"\n{answer.text}")
+            if answer.question:
+                choices = " / ".join(choice.label.to(answer.language) for choice in answer.question.choices)
+                typer.echo(f"\n{answer.question.text.to(answer.language)} {choices}".rstrip())
+            for source in answer.sources:
+                typer.echo(f"[{source.number}] {source.title}: {source.heading} ({source.url})")
 
     _wait(run())
 

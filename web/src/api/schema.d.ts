@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Visit
+         * @description Lets a visitor talk to the assistant at once. Registering later keeps everything they did.
+         */
+        post: operations["visit_api_v1_auth_guest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -459,7 +479,7 @@ export interface paths {
         put?: never;
         /**
          * Ask
-         * @description Events: status, token, restart, notice, approval, error, and at the end answer with the checked text.
+         * @description Events: step, case, result, token, restart, notice, approval, error, and at the end the complete answer.
          */
         post: operations["ask_api_v1_assistant_ask_post"];
         delete?: never;
@@ -540,10 +560,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/abilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Abilities
+         * @description What this installation can hear and read.
+         */
+        get: operations["abilities_api_v1_assistant_abilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/listen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Listen
+         * @description Writes down speech: WAV, 16 bit, mono, 16 kHz, at most 60 seconds. The recording is not kept.
+         */
+        post: operations["listen_api_v1_assistant_listen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read
+         * @description Finds the facts in a PDF, a scan or a photo. The file is not kept.
+         */
+        post: operations["read_api_v1_assistant_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Documents
+         * @description Every official document behind the answers.
+         */
+        get: operations["documents_api_v1_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document
+         * @description Our copy of one document. Add #page=64 (PDF) or #art_38 (web page) to open it at a cited place.
+         */
+        get: operations["document_api_v1_library__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Abilities
+         * @description What this installation can do, so that the web app never shows a button that does not work.
+         */
+        Abilities: {
+            /**
+             * Voice
+             * @description Speech can be written down
+             */
+            voice: boolean;
+            /**
+             * Photos
+             * @description Photos and scans can be read, also handwriting
+             */
+            photos: boolean;
+            /**
+             * Documents
+             * @description PDF files with real text can be read
+             */
+            documents: boolean;
+            /**
+             * Model
+             * @description A language model writes the answers
+             */
+            model: boolean;
+        };
         /** Account */
         Account: {
             /**
@@ -559,6 +705,11 @@ export interface components {
             locale: string;
             /** Is Staff */
             is_staff: boolean;
+            /**
+             * Is Guest
+             * @description A visitor who has not chosen an email and a password yet
+             */
+            is_guest: boolean;
             business: components["schemas"]["BusinessProfile"] | null;
         };
         /** Agreement */
@@ -607,9 +758,9 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            language?: "en" | "hi";
+            language?: "en" | "hi" | "ta";
             /** Topics */
-            topics?: ("duty" | "origin" | "requirements" | "market" | "statement" | "general")[];
+            topics?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "services" | "general")[];
             /**
              * Product Code
              * @default
@@ -634,6 +785,26 @@ export interface components {
              * @default
              */
             statement_id?: string;
+            /** @description With the outcome 'approval': the statement that waits for a yes or a no */
+            draft?: components["schemas"]["StatementContent"] | null;
+            case?: components["schemas"]["Case"] | null;
+            /**
+             * Steps
+             * @description What the assistant did, in order
+             */
+            steps?: components["schemas"]["Step"][];
+            /** @description What it needs to know next */
+            question?: components["schemas"]["NextQuestion"] | null;
+            /** Suggestions */
+            suggestions?: components["schemas"]["Suggestion"][];
+        };
+        /** Body_read_api_v1_assistant_read_post */
+        Body_read_api_v1_assistant_read_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** BusinessProfile */
         BusinessProfile: {
@@ -659,6 +830,248 @@ export interface components {
              * @default
              */
             sector?: string;
+        };
+        /**
+         * Case
+         * @description All facts so far, with a note where each one comes from.
+         */
+        Case: {
+            /**
+             * Product
+             * @description In plain English words
+             * @default
+             */
+            product?: string;
+            /**
+             * Hs Code
+             * @default
+             */
+            hs_code?: string;
+            /**
+             * Service
+             * @description What the user sells, if it is a service and no product
+             * @default
+             * @enum {string}
+             */
+            service?: "" | "it" | "other";
+            /**
+             * Destination
+             * @description ISO code of the EU country
+             * @default
+             */
+            destination?: string;
+            /**
+             * Value Eur
+             * @description Value of the shipment
+             */
+            value_eur?: number | null;
+            /** Net Weight Kg */
+            net_weight_kg?: number | null;
+            /** Materials */
+            materials?: components["schemas"]["Material"][];
+            /**
+             * All Indian
+             * @description False if any material comes from abroad
+             */
+            all_indian?: boolean | null;
+            /**
+             * Foreign Share Pct
+             * @description All foreign materials together, as a share of the ex-works price. After a tap it is the highest share that the answer allows, so that a check with it stays on the safe side.
+             */
+            foreign_share_pct?: number | null;
+            /**
+             * Operations
+             * @description Production steps done in India (codes of data/reference/operations.json). An empty list means: none
+             */
+            operations?: string[] | null;
+            /**
+             * Wholly Obtained
+             * @description Grown, caught, farmed or mined in India
+             */
+            wholly_obtained?: boolean | null;
+            /**
+             * Rule Id
+             * @description If the product has several origin rules
+             * @default
+             */
+            rule_id?: string;
+            /**
+             * Business Name
+             * @default
+             */
+            business_name?: string;
+            /**
+             * Business Address
+             * @default
+             */
+            business_address?: string;
+            /**
+             * Iec
+             * @default
+             */
+            iec?: string;
+            /**
+             * Importer Name
+             * @default
+             */
+            importer_name?: string;
+            /**
+             * Importer Address
+             * @default
+             */
+            importer_address?: string;
+            /**
+             * Invoice Number
+             * @default
+             */
+            invoice_number?: string;
+            /** Invoice Date */
+            invoice_date?: string | null;
+            /**
+             * Place
+             * @default
+             */
+            place?: string;
+            /**
+             * Unsure
+             * @description Questions that the user could not answer. They are not asked again.
+             */
+            unsure?: string[];
+            /**
+             * @default {
+             *       "en": "",
+             *       "hi": "",
+             *       "ta": ""
+             *     }
+             */
+            product_name?: components["schemas"]["Text"];
+            /**
+             * Known From
+             * @description For each filled field: said, tapped, shown in a document, found by us, or assumed
+             */
+            known_from?: {
+                [key: string]: "said" | "tapped" | "shown" | "found" | "assumed";
+            };
+            /**
+             * Verdict
+             * @description Result of the last origin check with these facts
+             * @default
+             * @enum {string}
+             */
+            verdict?: "" | "QUALIFIES" | "NEEDS_REVIEW" | "DOES_NOT_QUALIFY";
+            /**
+             * Criterion
+             * @default
+             * @enum {string}
+             */
+            criterion?: "" | "WO" | "PSR";
+        };
+        /**
+         * CaseFacts
+         * @description What one message, one tap or one document adds. An empty field means: nothing said about it.
+         */
+        CaseFacts: {
+            /**
+             * Product
+             * @description In plain English words
+             * @default
+             */
+            product?: string;
+            /**
+             * Hs Code
+             * @default
+             */
+            hs_code?: string;
+            /**
+             * Service
+             * @description What the user sells, if it is a service and no product
+             * @default
+             * @enum {string}
+             */
+            service?: "" | "it" | "other";
+            /**
+             * Destination
+             * @description ISO code of the EU country
+             * @default
+             */
+            destination?: string;
+            /**
+             * Value Eur
+             * @description Value of the shipment
+             */
+            value_eur?: number | null;
+            /** Net Weight Kg */
+            net_weight_kg?: number | null;
+            /** Materials */
+            materials?: components["schemas"]["Material"][];
+            /**
+             * All Indian
+             * @description False if any material comes from abroad
+             */
+            all_indian?: boolean | null;
+            /**
+             * Foreign Share Pct
+             * @description All foreign materials together, as a share of the ex-works price. After a tap it is the highest share that the answer allows, so that a check with it stays on the safe side.
+             */
+            foreign_share_pct?: number | null;
+            /**
+             * Operations
+             * @description Production steps done in India (codes of data/reference/operations.json). An empty list means: none
+             */
+            operations?: string[] | null;
+            /**
+             * Wholly Obtained
+             * @description Grown, caught, farmed or mined in India
+             */
+            wholly_obtained?: boolean | null;
+            /**
+             * Rule Id
+             * @description If the product has several origin rules
+             * @default
+             */
+            rule_id?: string;
+            /**
+             * Business Name
+             * @default
+             */
+            business_name?: string;
+            /**
+             * Business Address
+             * @default
+             */
+            business_address?: string;
+            /**
+             * Iec
+             * @default
+             */
+            iec?: string;
+            /**
+             * Importer Name
+             * @default
+             */
+            importer_name?: string;
+            /**
+             * Importer Address
+             * @default
+             */
+            importer_address?: string;
+            /**
+             * Invoice Number
+             * @default
+             */
+            invoice_number?: string;
+            /** Invoice Date */
+            invoice_date?: string | null;
+            /**
+             * Place
+             * @default
+             */
+            place?: string;
+            /**
+             * Unsure
+             * @description Questions that the user could not answer. They are not asked again.
+             */
+            unsure?: string[];
         };
         /** Check */
         Check: {
@@ -687,6 +1100,32 @@ export interface components {
         CheckedProduct: {
             product: components["schemas"]["SavedProduct"];
             result: components["schemas"]["OriginCheckResponse"];
+        };
+        /**
+         * Choice
+         * @description An answer that the user can give with one tap.
+         */
+        Choice: {
+            label: components["schemas"]["Text"];
+            /**
+             * @default {
+             *       "product": "",
+             *       "hs_code": "",
+             *       "service": "",
+             *       "destination": "",
+             *       "materials": [],
+             *       "rule_id": "",
+             *       "business_name": "",
+             *       "business_address": "",
+             *       "iec": "",
+             *       "importer_name": "",
+             *       "importer_address": "",
+             *       "invoice_number": "",
+             *       "place": "",
+             *       "unsure": []
+             *     }
+             */
+            facts?: components["schemas"]["CaseFacts"];
         };
         /** ConversationInfo */
         ConversationInfo: {
@@ -735,6 +1174,36 @@ export interface components {
             approved: boolean;
         };
         /**
+         * DocumentReading
+         * @description The facts in a document or a photo. Nothing of the file itself is kept.
+         */
+        DocumentReading: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invoice" | "packing_list" | "order" | "certificate" | "bill_of_materials" | "product_photo" | "note" | "other";
+            /** @description One line for the user, for example 'Invoice INV-7 for Müller GmbH' */
+            title: components["schemas"]["Text"];
+            /**
+             * Text
+             * @description The text in the document, for the user to compare
+             * @default
+             */
+            text?: string;
+            /**
+             * Is Handwritten
+             * @default false
+             */
+            is_handwritten?: boolean;
+            facts: components["schemas"]["CaseFacts"];
+            /**
+             * To Confirm
+             * @description Names of the facts that a person should check, because they were hard to read
+             */
+            to_confirm?: string[];
+        };
+        /**
          * DutySummary
          * @description The spread over the 8-digit lines of a product group.
          */
@@ -770,7 +1239,7 @@ export interface components {
             summary: string;
             /**
              * Market
-             * @description Size of the market, India's position and the strongest rival, in 2 to 4 sentences
+             * @description Size of the market, India's position and the strongest of the five countries we compare, in 2 to 4 sentences
              */
             market: string;
             /**
@@ -819,6 +1288,17 @@ export interface components {
              * @default
              */
             value_hi?: string;
+            /**
+             * Label Ta
+             * @default
+             */
+            label_ta?: string;
+            /**
+             * Value Ta
+             * @description Only if the value contains words
+             * @default
+             */
+            value_ta?: string;
         };
         /** Feedback */
         Feedback: {
@@ -846,6 +1326,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Heard */
+        Heard: {
+            /** Text */
+            text: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi" | "ta";
         };
         /** LandedCostRequest */
         LandedCostRequest: {
@@ -915,6 +1405,29 @@ export interface components {
             agreement_duty_text: string;
             country: components["schemas"]["Country"];
         };
+        /** LibraryDocument */
+        LibraryDocument: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Publisher */
+            publisher: string;
+            /**
+             * Url
+             * @description The official page
+             */
+            url: string;
+            /** Version */
+            version: string;
+            /** Licence */
+            licence: string;
+            /**
+             * Is Available
+             * @description We have a copy that GET /library/{document_id} returns
+             */
+            is_available: boolean;
+        };
         /**
          * LineInfo
          * @description One 8-digit line of the EU tariff.
@@ -945,6 +1458,39 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * Material
+         * @description Something the product is made from.
+         */
+        Material: {
+            /**
+             * Name
+             * @description In plain English words, for example 'cotton yarn'
+             */
+            name: string;
+            /**
+             * Hs Code
+             * @default
+             */
+            hs_code?: string;
+            /**
+             * Origin
+             * @default unknown
+             * @enum {string}
+             */
+            origin?: "india" | "eu" | "other" | "unknown";
+            /**
+             * Country
+             * @description ISO code, if the user named one
+             * @default
+             */
+            country?: string;
+            /**
+             * Share Pct
+             * @description Its share of the ex-works price of the product
+             */
+            share_pct?: number | null;
         };
         /** MaterialInput */
         "MaterialInput-Input": {
@@ -1020,7 +1566,20 @@ export interface components {
             role: "user" | "assistant";
             /** Text */
             text: string;
+            /** @description Only for answers */
             details: components["schemas"]["AnswerDetails"] | null;
+            /**
+             * Spoken
+             * @description The user dictated the message
+             * @default false
+             */
+            spoken?: boolean;
+            /**
+             * Document
+             * @description Name of the file that the user showed
+             * @default
+             */
+            document?: string;
             /** Rating */
             rating: number | null;
             /**
@@ -1044,6 +1603,25 @@ export interface components {
             published_on: string | null;
             /** Comment */
             comment: string;
+        };
+        /**
+         * NextQuestion
+         * @description The one fact that would change the answer most. People can also answer in their own words or with a document.
+         */
+        NextQuestion: {
+            /** Id */
+            id: string;
+            text: components["schemas"]["Text"];
+            /**
+             * @default {
+             *       "en": "",
+             *       "hi": "",
+             *       "ta": ""
+             *     }
+             */
+            why?: components["schemas"]["Text"];
+            /** Choices */
+            choices?: components["schemas"]["Choice"][];
         };
         /** NextStep */
         NextStep: {
@@ -1337,10 +1915,42 @@ export interface components {
             /** Is Common */
             is_common: boolean;
         };
-        /** Question */
+        /**
+         * Question
+         * @description What the user said, tapped or showed. Words and facts can come together or alone.
+         */
         Question: {
-            /** Question */
-            question: string;
+            /**
+             * Question
+             * @default
+             */
+            question?: string;
+            /**
+             * Language
+             * @description Of the app. The script of the question wins over it
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "hi" | "ta";
+            /** @description From a tap on an answer, or from a document that the user confirmed */
+            facts?: components["schemas"]["CaseFacts"] | null;
+            /**
+             * Topic
+             * @description From a tap on a suggestion
+             */
+            topic?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "services" | "general") | null;
+            /**
+             * Spoken
+             * @description The question was dictated
+             * @default false
+             */
+            spoken?: boolean;
+            /**
+             * Document
+             * @description Name of the file that the facts come from
+             * @default
+             */
+            document?: string;
             /** Conversation Id */
             conversation_id?: string | null;
             /**
@@ -1396,7 +2006,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            locale?: "en" | "hi";
+            locale?: "en" | "hi" | "ta";
         };
         /** RequirementInfo */
         RequirementInfo: {
@@ -1567,7 +2177,7 @@ export interface components {
         };
         /**
          * Source
-         * @description A passage of a curated note that an answer can cite as [number].
+         * @description A passage that an answer can cite as [number]: one of our notes, or the official text itself.
          */
         Source: {
             /** Number */
@@ -1586,6 +2196,24 @@ export interface components {
             url: string;
             /** Publisher */
             publisher: string;
+            /**
+             * Kind
+             * @default note
+             * @enum {string}
+             */
+            kind?: "note" | "law";
+            /**
+             * Place
+             * @description Where it stands in the document, such as 'Article 3.22, page 64'
+             * @default
+             */
+            place?: string;
+            /**
+             * File Url
+             * @description Our copy of the document, opened at the right place
+             * @default
+             */
+            file_url?: string;
         };
         /** StagingInfo */
         StagingInfo: {
@@ -1709,14 +2337,50 @@ export interface components {
             product_id?: string | null;
         };
         /**
+         * Step
+         * @description One visible piece of work, for example "Found your product: cotton T-shirts (HS 6109 10)".
+         */
+        Step: {
+            /** Id */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "done" | "failed";
+            text: components["schemas"]["Text"];
+        };
+        /**
+         * Suggestion
+         * @description Something the assistant offers to do next: a new message about ``topic``, or a page of the app.
+         */
+        Suggestion: {
+            label: components["schemas"]["Text"];
+            /** Topic */
+            topic?: ("overview" | "duty" | "origin" | "requirements" | "market" | "cost" | "statement" | "plan" | "services" | "general") | null;
+            /**
+             * Link
+             * @default
+             */
+            link?: string;
+        };
+        /**
          * Text
-         * @description The same sentence in both languages of the app.
+         * @description The same sentence in every language of the app. A missing translation falls back to English.
          */
         Text: {
             /** En */
             en: string;
-            /** Hi */
-            hi: string;
+            /**
+             * Hi
+             * @default
+             */
+            hi?: string;
+            /**
+             * Ta
+             * @default
+             */
+            ta?: string;
         };
         /**
          * ToolResult
@@ -1738,6 +2402,11 @@ export interface components {
              * @default
              */
             summary_hi?: string;
+            /**
+             * Summary Ta
+             * @default
+             */
+            summary_ta?: string;
             /** Facts */
             facts: components["schemas"]["Fact"][];
             /**
@@ -1752,6 +2421,8 @@ export interface components {
             };
             /** Title Hi */
             readonly title_hi: string;
+            /** Title Ta */
+            readonly title_ta: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1852,6 +2523,37 @@ export interface operations {
                 "application/json": components["schemas"]["RegisterRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    visit_api_v1_auth_guest_post: {
+        parameters: {
+            query?: {
+                locale?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             201: {
@@ -2799,6 +3501,144 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abilities_api_v1_assistant_abilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Abilities"];
+                };
+            };
+        };
+    };
+    listen_api_v1_assistant_listen_post: {
+        parameters: {
+            query?: {
+                /** @description Of the app. It is a hint, not a limit */
+                language?: "en" | "hi" | "ta";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/wav": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Heard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_v1_assistant_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_api_v1_assistant_read_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReading"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    documents_api_v1_library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocument"][];
+                };
+            };
+        };
+    };
+    document_api_v1_library__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -16,15 +16,23 @@ type PathWith<M extends Method> = {
 }[keyof paths];
 
 type JsonOf<T> = T extends { content: { "application/json": infer Body } } ? Body : undefined;
+/** Recordings and files travel as they are, everything else as JSON. */
+type BodyOf<Content> = Content extends { "application/json": infer Body }
+  ? Body
+  : Content extends { "multipart/form-data": unknown }
+    ? FormData
+    : Blob;
 type Output<Op> = Op extends { responses: infer R } ? JsonOf<R[keyof R & (200 | 201 | 202 | 204)]> : never;
 
-type Input<Op> = (Op extends { parameters: { path: infer Path } } ? { path: Path } : unknown) &
+type Input<Op> = { signal?: AbortSignal } & (Op extends { parameters: { path: infer Path } }
+  ? { path: Path }
+  : unknown) &
   (Op extends { parameters: { query: infer Query } }
     ? { query: Query }
     : Op extends { parameters: { query?: infer Query } }
       ? { query?: Query }
       : unknown) &
-  (Op extends { requestBody: { content: { "application/json": infer Body } } } ? { body: Body } : unknown);
+  (Op extends { requestBody: { content: infer Content } } ? { body: BodyOf<Content> } : unknown);
 
 /** The input may only be left out if nothing in it is required. */
 type Arguments<I> = Record<never, never> extends I ? [input?: I] : [input: I];
@@ -61,11 +69,24 @@ export class ApiError extends Error {
  * CloudFront signs its requests to our function in AWS and has to know the hash of the content for that. Browsers offer
  * the calculation only on https and on localhost, and nobody needs it anywhere else.
  */
-async function contentHash(content: string): Promise<Record<string, string>> {
+async function contentHash(content: string | Blob): Promise<Record<string, string>> {
   if (!globalThis.crypto?.subtle) return {};
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
+  const bytes = typeof content === "string" ? new TextEncoder().encode(content) : await content.arrayBuffer();
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
   const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return { "x-amz-content-sha256": hex };
+}
+
+/**
+ * The content and its type. The browser knows the type of a recording. It also chooses the boundary between the parts of
+ * a form, but too late for the hash. So behind CloudFront, which only speaks https, the form is packed here.
+ */
+async function packed(body: unknown): Promise<{ content: string | Blob | FormData; type?: string | null }> {
+  if (body instanceof Blob) return { content: body };
+  if (!(body instanceof FormData)) return { content: JSON.stringify(body), type: "application/json" };
+  if (location.protocol !== "https:") return { content: body };
+  const form = new Response(body);
+  return { type: form.headers.get("content-type"), content: await form.blob() };
 }
 
 export async function send(
@@ -74,7 +95,9 @@ export async function send(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const content = body === undefined ? null : JSON.stringify(body);
+  const sent = body === undefined ? null : await packed(body);
+  const hash =
+    method === "get" || sent?.content instanceof FormData ? {} : await contentHash(sent?.content ?? "");
   let response: Response;
   try {
     response = await fetch(url, {
@@ -82,10 +105,10 @@ export async function send(
       // The API refuses changes without this header, which protects the session cookie against other websites.
       headers: {
         "x-niryat-client": "web",
-        ...(content === null ? {} : { "content-type": "application/json" }),
-        ...(method === "get" ? {} : await contentHash(content ?? "")),
+        ...(sent?.type ? { "content-type": sent.type } : {}),
+        ...hash,
       },
-      body: content,
+      body: sent?.content ?? null,
       signal: signal ?? null,
     });
   } catch (error) {
@@ -100,6 +123,7 @@ interface AnyInput {
   path?: Record<string, unknown>;
   query?: Record<string, unknown>;
   body?: unknown;
+  signal?: AbortSignal;
 }
 
 export function buildUrl(template: string, { path = {}, query = {} }: AnyInput): string {
@@ -116,8 +140,8 @@ function caller<M extends Method>(method: M) {
     path: P,
     ...[input]: Arguments<Input<Operation<P, M>>>
   ): Promise<Output<Operation<P, M>>> => {
-    const { body, ...rest } = (input ?? {}) as AnyInput;
-    const response = await send(method, buildUrl(path, rest), body);
+    const { body, signal, ...rest } = (input ?? {}) as AnyInput;
+    const response = await send(method, buildUrl(path, rest), body, signal);
     return (response.status === 204 ? undefined : await response.json()) as Output<Operation<P, M>>;
   };
 }

@@ -16,11 +16,17 @@ TIMEOUT_S = 60
 #: first word of a name on Bedrock says where AWS may calculate: "global" anywhere, "in" only in India (from Mumbai).
 DEFAULT_MODELS: dict[LlmProvider, str] = {
     "offline": "offline-rules",
-    "ollama": "qwen2.5:7b-instruct",
+    "ollama": "gemma4:e4b-it-qat",
     "anthropic": "claude-opus-5-5",
     "bedrock": "global.anthropic.claude-haiku-5-5",
     "databricks": "databricks-claude-haiku-5-5",
 }
+
+#: Ollama loads a model again when the size of its window changes. One size for every call avoids that.
+OLLAMA_WINDOW = 8192
+OLLAMA_KEEP_ALIVE = "30m"
+#: A laptop without a graphics card needs a while to read a long prompt, but no answer may hang for ever.
+OLLAMA_TIMEOUT_S = 180
 
 
 def model_name(settings: Settings, job: Job = "write") -> str:
@@ -60,10 +66,13 @@ def create_chat_model(settings: Settings, job: Job = "write") -> BaseChatModel |
             return ChatOllama(
                 model=name,
                 base_url=settings.ollama_url,
+                # Thinking makes a small model ten times slower, and its facts come from the evidence anyway.
+                reasoning=False if job != "judge" else None,
                 temperature=0,
-                num_ctx=8192,
+                num_ctx=OLLAMA_WINDOW,
                 num_predict=settings.max_answer_tokens,
-                keep_alive="30m",
+                keep_alive=OLLAMA_KEEP_ALIVE,
+                client_kwargs={"timeout": OLLAMA_TIMEOUT_S},
             )
         case "anthropic":
             from langchain_anthropic import ChatAnthropic

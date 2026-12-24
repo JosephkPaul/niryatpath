@@ -1,3 +1,6 @@
+// First, so that the styles of a page win over the common ones.
+import "./styles.css";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -5,7 +8,6 @@ import { RouterProvider } from "react-router/dom";
 import { ApiError } from "./api/client";
 import { router } from "./app";
 import { LanguageProvider } from "./i18n";
-import "./styles.css";
 
 const client = new QueryClient({
   defaultOptions: {

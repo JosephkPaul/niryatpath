@@ -1,12 +1,16 @@
 import { createContext, type ReactNode, use, useEffect, useMemo, useState } from "react";
 import { en } from "./en";
 import { hi } from "./hi";
+import { ta } from "./ta";
 
-/** The shape of the English texts. A missing Hindi text is a compile error. */
+/** Each language under its own name, because people look for the script that they can read. */
+export const LANGUAGES = { en: "English", hi: "हिन्दी", ta: "தமிழ்" } as const;
+export type Language = keyof typeof LANGUAGES;
+
+/** The shape of the English texts. A missing translation is a compile error. */
 export type Texts = typeof en;
-export type Language = "en" | "hi";
 
-const TEXTS: Record<Language, Texts> = { en, hi };
+const TEXTS: Record<Language, Texts> = { en, hi, ta };
 const KEY = "niryat-language";
 
 interface LanguageState {
@@ -17,10 +21,16 @@ interface LanguageState {
 
 const LanguageContext = createContext<LanguageState | null>(null);
 
+function isLanguage(value: string | null | undefined): value is Language {
+  return typeof value === "string" && Object.hasOwn(LANGUAGES, value);
+}
+
+/** The choice of the last visit, else the language of the browser ("ta-IN" is Tamil), else English. */
 function firstLanguage(): Language {
   const saved = localStorage.getItem(KEY);
-  if (saved === "en" || saved === "hi") return saved;
-  return navigator.language.startsWith("hi") ? "hi" : "en";
+  if (isLanguage(saved)) return saved;
+  const [browser] = navigator.language.toLowerCase().split("-");
+  return isLanguage(browser) ? browser : "en";
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
@@ -39,7 +49,26 @@ export function useLanguage(): LanguageState {
   return state;
 }
 
-/** Product names exist in both languages for everyday products, and only in English for the rest. */
-export function nameOf(product: { name: string; name_hi: string }, language: Language): string {
-  return (language === "hi" && product.name_hi) || product.name;
+/** A text of the API in the language of the page. Until somebody has translated it, people get the English one. */
+export function say(text: { en: string; hi?: string; ta?: string }, language: Language): string {
+  return text[language] || text.en;
+}
+
+type WithTranslations<K extends string> = Record<K, string> & {
+  [Field in `${K}_${"hi" | "ta"}`]?: string | null;
+};
+
+/** Many objects of the API carry the translations beside the English field: `label`, `label_hi`, `label_ta`. */
+export function sayField<K extends string>(
+  item: WithTranslations<NoInfer<K>>,
+  field: K,
+  language: Language,
+): string {
+  const texts = item as Record<string, string | null | undefined>;
+  return texts[`${field}_${language}`] || item[field];
+}
+
+/** Everyday products have a name in every language. The rest of the tariff exists only in English. */
+export function nameOf(product: WithTranslations<"name">, language: Language): string {
+  return sayField(product, "name", language);
 }

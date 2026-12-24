@@ -1,15 +1,22 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, type LoaderFunctionArgs, redirect } from "react-router";
 import { ErrorPage, Layout } from "./components/layout";
-import { Home } from "./pages/home";
+import { AssistantPage } from "./pages/assistant";
 
-/** Each page is loaded when it is opened, so the first visit stays small on a slow mobile connection. */
+/** The assistant had its own address before it became the start page. */
+function toStart({ request }: LoaderFunctionArgs) {
+  return redirect(`/${new URL(request.url).search}`);
+}
+
+/** Each other page is loaded when it is opened, so the first visit stays small on a slow mobile connection. */
 export const routes = [
   {
     path: "/",
     Component: Layout,
     ErrorBoundary: ErrorPage,
     children: [
-      { index: true, Component: Home },
+      { index: true, Component: AssistantPage },
+      { path: "assistant", loader: toStart },
+      { path: "tools", lazy: async () => ({ Component: (await import("./pages/tools")).ToolsPage }) },
       {
         path: "products/:code",
         lazy: async () => ({ Component: (await import("./pages/product")).ProductPage }),
@@ -22,10 +29,6 @@ export const routes = [
       {
         path: "opportunities",
         lazy: async () => ({ Component: (await import("./pages/markets")).MarketsPage }),
-      },
-      {
-        path: "assistant",
-        lazy: async () => ({ Component: (await import("./pages/assistant")).AssistantPage }),
       },
       { path: "sign-in", lazy: async () => ({ Component: (await import("./pages/sign-in")).SignInPage }) },
       {

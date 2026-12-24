@@ -15,9 +15,10 @@ follow [Semantic Versioning](https://semver.org/).
 - REST API with accounts, saved products, Statements on Origin and export plans.
 - Assistant in English and Hindi that checks its own numbers and asks before it saves a legal document.
 - Export plans by a CrewAI crew, an MCP server and an agent loop, all with the same tools.
-- Evaluation with 48 questions and a quality gate.
+- Evaluation with 75 questions and a quality gate.
 - Web app in English and Hindi, tested in a browser for journeys and accessibility.
-- One command that builds and starts everything: `scripts/dev.ps1`.
+- One command that builds and starts everything: `run.cmd`.
+- One command for the checks of the local version: `check.cmd`.
 - Container images and an open-source stack with one command: `scripts/stack.ps1`.
 - Search inside PostgreSQL: BM25 in SQL, vectors with `pgvector`, and repair of typing mistakes before every search.
 - A daily look at official sources. Staff decide which news exporters see.
@@ -34,12 +35,23 @@ follow [Semantic Versioning](https://semver.org/).
   monthly budget. It runs on a laptop in Amazon's emulator, and CI does that too.
 - A release workflow for AWS without stored keys: plan first, change only when a person says so, go back if the smoke test fails.
 - A daily budget for language models over all users. After that, rules and templates answer.
+- The conversation is the start page and needs no account. The assistant shows its work, keeps the facts of the case, and asks
+  one question at a time, with answers to tap, only when the answer can change the result.
+- The assistant in Tamil, next to English and Hindi.
+- Answers for people who sell services: no customs duty, what the agreement offers IT services, staff at a client in the EU,
+  VAT and personal data, with the articles of the agreement.
+- Notes for beginners: first steps, finding buyers, getting paid, the papers of a shipment, and importing from the EU.
+- The interfaces for voice, documents and the library of official texts. They answer "not yet" in this version.
 - Claude on Bedrock and on Databricks, with sign-ins that renew themselves.
 - A load test with 100 exporters, and a cost guide.
 - Old limits, cached answers and states of the assistant are deleted once a day.
 
 ### Changed
 
+- The app opens as one screen with the assistant. All other pages, and the official news, are behind one link, "More tools".
+- Words that nobody understands are no longer called off topic, and words that fit several products say so.
+- The local model for answers is Gemma 4 E4B instead of Qwen 2.5 7B. A model on a laptop no longer writes export plans.
+- `scripts/dev.ps1` finds Ollama and its models by itself.
 - Limits for signing in are counted in the database, so all instances share them, and behind a proxy they use the address of
   the visitor.
 - The lakehouse release continues to production only when a person asks for it.
@@ -60,6 +72,9 @@ follow [Semantic Versioning](https://semver.org/).
 - The release for AWS knows its region, can go back to an older version after a change of the database, keeps the images that
   are in use, and goes back when somebody stops it. `SNAP_START` costs the same after every release.
 - A busy rules engine is asked again, and its alarm sees errors.
+- The start script no longer rebuilds the rules engine at every start.
+- An invoice number or a PAN that looks like a personal identifier only becomes an invoice number if we asked for one, or if
+  the message says "invoice". Visitors without an account do not share one limit for signing in.
 - Today's GSP duties: 427 tariff lines keep an older, lower rate (Article 7(3) of Regulation 978/2012), and rates up to 1 %
   are not charged. For 381 more lines the older rate is uncertain, so the app asks the user to check TARIC.
 - Averages that end in 5 are now rounded the same way by every engine. Some duties of products changed by 0.01 points.

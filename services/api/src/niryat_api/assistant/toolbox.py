@@ -14,51 +14,43 @@ from pydantic import Field
 from tradecore.reference import load_partners
 
 from niryat_api.assistant.schemas import Fact, ToolResult
+from niryat_api.assistant.summaries import (
+    cost_summary,
+    duty_summary,
+    euro,
+    group_summary,
+    has_rival,
+    large_amount,
+    market_summary,
+    month,
+    not_included,
+    opportunities_summary,
+    pretty_code,
+    requirements_summary,
+)
 from niryat_api.database.models import TariffLine
 from niryat_api.domain import landed_cost, markets, origin, requirements, tariffs
 from niryat_api.errors import NotFound, Unprocessable
+from niryat_api.language import Text
 from niryat_api.services import Services
 
 Code = Annotated[str, Field(description="HS code with 6 or 8 digits, for example 610910")]
 EXAMPLE_VALUE = 10_000
 
 
-def euro(amount: float) -> str:
-    return f"EUR {amount:,.0f}" if amount >= 100 or amount == int(amount) else f"EUR {amount:,.2f}"
-
-
 def percent(value: float | None) -> str:
     return "unknown" if value is None else f"{value:g} %"
 
 
-def pretty_code(code: str) -> str:
-    """6109 10 00, the way tariffs print it."""
-    return " ".join(part for part in (code[:4], code[4:6], code[6:8], code[8:]) if part)
+def _summary(text: Text) -> dict[str, str]:
+    return {"summary": text.en, "summary_hi": text.hi, "summary_ta": text.ta}
 
 
-def _big(amount: float) -> str:
-    if amount >= 1e9:
-        return f"EUR {amount / 1e9:.1f} billion"
-    return (
-        f"EUR {amount / 1e6:.1f} million"
-        if amount >= 1e6
-        else euro(round(amount, -3) if amount >= 1e4 else amount)
-    )
-
-
-def _big_hi(amount: float) -> str:
-    """Large amounts in crore (10 million) and lakh (100 thousand), the units Indian readers use."""
-    if amount >= 1e7:
-        crore = amount / 1e7
-        return f"EUR {crore:,.0f} करोड़" if crore >= 100 else f"EUR {crore:.1f} करोड़"
-    return f"EUR {amount / 1e5:.1f} लाख" if amount >= 1e5 else _big(amount)
-
-
-_MONTHS_HI = "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
-
-
-def _month_hi(day: date) -> str:
-    return f"{_MONTHS_HI[day.month - 1]} {day.year}"
+_ORIGIN_RULE = Text(
+    en="Each option on its own is enough. Foreign materials are allowed as far as the option says.",
+    hi="कोई भी एक विकल्प काफ़ी है। विदेशी सामग्री उतनी ही चलेगी जितनी विकल्प में लिखी है।",
+    ta="ஒரே ஒரு வழி போதும். அந்த வழி அனுமதிக்கும் அளவுக்கு வெளிநாட்டு மூலப்பொருட்களைப் பயன்படுத்தலாம்.",
+)
 
 
 class Toolbox:
@@ -99,6 +91,7 @@ class Toolbox:
         value = value_eur or EXAMPLE_VALUE
         async with self._services.database.session() as session:
             product, lines = await tariffs.product_group(session, code)
+            name = Text(en=product.name, hi=product.name_hi)
             facts = [
                 Fact(
                     label="Product",
@@ -118,24 +111,19 @@ class Toolbox:
             except Unprocessable as error:
                 facts += _group_facts(lines)
                 facts.append(Fact(label="Note", label_hi="ध्यान दें", value=error.detail))
-                summary, summary_hi = _group_summary(
-                    lines, product.name, product.name_hi or product.name, self._start
-                )
                 return ToolResult(
                     tool="duty_savings",
                     title="EU duty today and under the agreement",
-                    summary=summary,
-                    summary_hi=summary_hi,
+                    **_summary(group_summary(lines, name, self._start)),
                     facts=facts,
                     link=f"/products/{product.hs6}",
+                    data=error.extra,
                 )
         facts += _duty_facts(report, is_example=value_eur is None)
-        summary, summary_hi = _duty_summary(report, product.name, product.name_hi or product.name)
         return ToolResult(
             tool="duty_savings",
             title="EU duty today and under the agreement",
-            summary=summary,
-            summary_hi=summary_hi,
+            **_summary(duty_summary(report, name)),
             facts=facts,
             link=f"/products/{product.hs6}",
             data=report.model_dump(mode="json"),
@@ -163,8 +151,7 @@ class Toolbox:
         return ToolResult(
             tool="origin_rule",
             title="Origin rule",
-            summary="Each option on its own is enough. Foreign materials are allowed as far as the option says.",
-            summary_hi="कोई भी एक विकल्प काफ़ी है। विदेशी सामग्री उतनी ही चलेगी जितनी विकल्प में लिखी है।",
+            **_summary(_ORIGIN_RULE),
             facts=facts,
             link=f"/origin?code={code[:6]}",
             data=rules.model_dump(mode="json", exclude={"simple_operations"}),
@@ -208,13 +195,14 @@ class Toolbox:
         return ToolResult(
             tool="eu_requirements",
             title="EU rules for this product",
+            **_summary(requirements_summary([rule.title for rule in rules])),
             facts=facts,
             link=f"/products/{code[:6]}#rules",
             data={"requirements": [rule.model_dump(mode="json") for rule in rules]},
         )
 
     async def market_position(self, code: Code) -> ToolResult:
-        """EU imports of a product, India's share, the strongest rival country and the yearly duty saving."""
+        """EU imports of a product, India's share, the biggest seller of five other countries, and the duty saving."""
         async with self._services.database.session() as session:
             product, _ = await tariffs.product_group(session, code)
             row = await tariffs.opportunity(session, code)
@@ -225,25 +213,29 @@ class Toolbox:
             Fact(
                 label="EU imports from outside the EU",
                 label_hi="EU का आयात",
-                value=f"{_big(info.eu_import_eur)} in {info.trade_year}",
-                value_hi=f"{info.trade_year} में {_big_hi(info.eu_import_eur)}",
+                value=f"{large_amount(info.eu_import_eur).en} in {info.trade_year}",
+                value_hi=f"{info.trade_year} में {large_amount(info.eu_import_eur).hi}",
             ),
             Fact(
                 label="Imports from India",
                 label_hi="भारत से आयात",
-                value=f"{_big(info.india_eur)}, {info.india_share:.1%} of the total",
-                value_hi=f"{_big_hi(info.india_eur)}, कुल का {info.india_share:.1%}",
+                value=f"{large_amount(info.india_eur).en}, {info.india_share:.1%} of the total",
+                value_hi=f"{large_amount(info.india_eur).hi}, कुल का {info.india_share:.1%}",
             ),
         ]
-        if info.top_rival and info.rival_share is not None:
+        if info.top_rival and has_rival(info):
             rivals = load_partners()
             compared = ", ".join(name for code, (name, _) in rivals.items() if code != "IN")
+            compared_hi = ", ".join(name for code, (_, name) in rivals.items() if code != "IN")
+            # Plans look for the start of this label, see ``plans/checks.py``.
             facts.append(
                 Fact(
-                    label=f"Strongest rival among {compared}",
-                    label_hi="सबसे बड़ा प्रतिस्पर्धी",
-                    value=f"{rivals[info.top_rival][0]} with {info.rival_share:.1%}",
-                    value_hi=f"{rivals[info.top_rival][0]}: {info.rival_share:.1%}",
+                    label="Strongest rival among the five countries we compare",
+                    label_hi="जिन पाँच देशों से तुलना की, उनमें सबसे आगे",
+                    value=f"{rivals[info.top_rival][0]} with {info.rival_share:.1%}"
+                    f" (compared: {compared}. Other countries can sell more)",
+                    value_hi=f"{rivals[info.top_rival][1]}: {info.rival_share:.1%}"
+                    f" (तुलना: {compared_hi}। दूसरे देश इससे ज़्यादा बेच सकते हैं)",
                 )
             )
         if info.india_growth is not None:
@@ -257,14 +249,14 @@ class Toolbox:
             )
         facts += [
             Fact(
-                label="Duty that buyers would save per year",
-                label_hi="प्रति वर्ष शुल्क बचत",
-                value=_big(info.yearly_saving_eur),
-                value_hi=_big_hi(info.yearly_saving_eur),
+                label="Duty that buyers would save in the first year, on what India sells there today",
+                label_hi="भारत की आज की बिक्री पर पहले वर्ष की शुल्क बचत",
+                value=large_amount(info.yearly_saving_eur).en,
+                value_hi=large_amount(info.yearly_saving_eur).hi,
             ),
             Fact(
-                label="Opportunity rank",
-                label_hi="अवसर क्रम",
+                label="Place in our ranking of chances",
+                label_hi="अवसरों की हमारी सूची में स्थान",
                 value=f"{info.rank} of all products",
                 value_hi=f"सभी उत्पादों में {info.rank}",
             ),
@@ -275,6 +267,7 @@ class Toolbox:
         return ToolResult(
             tool="market_position",
             title=f"EU market for {product.name}",
+            **_summary(market_summary(info)),
             facts=facts,
             link=f"/products/{product.hs6}#market",
             data=info.model_dump(mode="json"),
@@ -293,6 +286,7 @@ class Toolbox:
         return ToolResult(
             tool="best_opportunities",
             title=f"Best opportunities{f' in {sector}' if sector else ''}",
+            **_summary(opportunities_summary(page.items)),
             facts=[
                 Fact(
                     label=f"{item.name} (HS {pretty_code(item.hs6)})",
@@ -300,12 +294,13 @@ class Toolbox:
                     value=(
                         f"duty {percent(item.today_pct)} today, {percent(item.agreement_pct)} in year 1,"
                         f" {percent(item.agreement_year5_pct)} in year 5;"
-                        f" EU imports {_big(item.eu_import_eur)}; buyers would save {_big(item.yearly_saving_eur)} per year"
+                        f" EU imports {large_amount(item.eu_import_eur).en}; buyers would save {large_amount(item.yearly_saving_eur).en}"
+                        " in the first year, on what India sells there today"
                     ),
                     value_hi=(
                         f"शुल्क आज {percent(item.today_pct)}, वर्ष 1 में {percent(item.agreement_pct)},"
-                        f" वर्ष 5 में {percent(item.agreement_year5_pct)}; EU का आयात {_big_hi(item.eu_import_eur)};"
-                        f" खरीदारों की सालाना बचत {_big_hi(item.yearly_saving_eur)}"
+                        f" वर्ष 5 में {percent(item.agreement_year5_pct)}; EU का आयात {large_amount(item.eu_import_eur).hi};"
+                        f" खरीदारों की सालाना बचत {large_amount(item.yearly_saving_eur).hi}"
                     ),
                 )
                 for item in page.items
@@ -318,9 +313,11 @@ class Toolbox:
         """What an EU buyer pays at the door for a shipment, today and under the agreement."""
         async with self._services.database.session() as session:
             result = await landed_cost.compare(session, self._services.engine, shipment, self._start)
+        missing = not_included(shipment)
         return ToolResult(
             tool="landed_cost",
             title=f"Landed cost in {result.country.name}",
+            **_summary(cost_summary(result, shipment)),
             facts=[
                 Fact(
                     label="Today",
@@ -340,6 +337,7 @@ class Toolbox:
                     label_hi="कीमत बढ़ाने की गुंजाइश",
                     value=percent(result.price_room_percent),
                 ),
+                Fact(label="Not included", label_hi="शामिल नहीं", value=missing.en, value_hi=missing.hi),
             ],
             link="/landed-cost",
             data=result.model_dump(mode="json"),
@@ -392,55 +390,6 @@ def _group_facts(lines: Sequence[TariffLine]) -> list[Fact]:
             )
         )
     return facts
-
-
-def _group_summary(lines: Sequence[TariffLine], name: str, name_hi: str, start: date) -> tuple[str, str]:
-    """One sentence for a product group whose lines have different duties."""
-    spread = tariffs.summarise(lines)
-    month, month_hi = f"{start:%B %Y}", _month_hi(start)
-    if spread.treatment == "excluded":
-        return (
-            f"{name}: left out of the agreement, so today's EU duty stays.",
-            f"{name_hi}: यह समझौते से बाहर है, इसलिए EU का आज का शुल्क बना रहेगा।",
-        )
-    if spread.treatment == "duty_free":
-        return (
-            f"{name}: free of EU duty from the first day of the agreement, which is expected to start in {month}.",
-            f"{name_hi}: समझौते के पहले दिन से EU में कोई शुल्क नहीं। शुरुआत {month_hi} में अपेक्षित है।",
-        )
-    return (
-        f"{name}: the duty depends on the exact 8-digit code. {spread.free_on_day_one} of {spread.lines} lines become"
-        f" duty-free on the first day of the agreement, which is expected to start in {month}.",
-        f"{name_hi}: शुल्क 8 अंकों के कोड पर निर्भर है। {spread.lines} में से {spread.free_on_day_one} लाइनें समझौते के पहले दिन"
-        f" से शुल्क-मुक्त होंगी। शुरुआत {month_hi} में अपेक्षित है।",
-    )
-
-
-def _duty_summary(report: tariffs.SavingsResponse, name: str, name_hi: str) -> tuple[str, str]:
-    start = f"{report.entry_into_force:%B %Y}"
-    if report.today_eur == 0:
-        return (
-            f"{name}: already free of EU duty today, so the agreement does not change the duty.",
-            f"{name_hi}: आज भी EU में कोई शुल्क नहीं है, इसलिए समझौते से शुल्क में बदलाव नहीं होगा।",
-        )
-    if report.total_saving_eur == 0:
-        return (
-            f"{name}: the agreement does not lower the EU duty.",
-            f"{name_hi}: समझौते से EU शुल्क कम नहीं होगा।",
-        )
-    amount, value = euro(report.first_year_saving_eur), euro(report.value_eur)
-    if report.first_year_saving_eur == 0:
-        year = next(y.year for y in report.years if y.saving > 0)
-        return (
-            f"{name}: the duty falls below today's level from year {year} of the agreement.",
-            f"{name_hi}: समझौते के वर्ष {year} से शुल्क आज के स्तर से कम होगा।",
-        )
-    return (
-        f"{name}: your buyer would save {amount} of duty on a shipment of {value} in the first year of the agreement,"
-        f" which is expected to start in {start}.",
-        f"{name_hi}: समझौते के पहले वर्ष में {value} के माल पर आपके खरीदार का {amount} शुल्क बचेगा।"
-        f" शुरुआत {_month_hi(report.entry_into_force)} में अपेक्षित है।",
-    )
 
 
 def _today_fact(report: tariffs.SavingsResponse) -> Fact:
@@ -498,7 +447,7 @@ def _duty_facts(report: tariffs.SavingsResponse, *, is_example: bool) -> list[Fa
             label="Expected start of the agreement",
             label_hi="समझौते की अपेक्षित शुरुआत",
             value=f"{report.entry_into_force:%d %B %Y} (forecast, not a legal date)",
-            value_hi=f"{report.entry_into_force.day} {_month_hi(report.entry_into_force)} (अनुमान, कानूनी तारीख नहीं)",
+            value_hi=f"{report.entry_into_force.day} {month(report.entry_into_force).hi} (अनुमान, कानूनी तारीख नहीं)",
         ),
     ]
     facts += [Fact(label="Note", label_hi="ध्यान दें", value=note.en, value_hi=note.hi) for note in report.notes]

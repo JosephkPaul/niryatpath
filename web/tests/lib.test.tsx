@@ -1,14 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Schema } from "~/api/client";
-import type { FinalAnswer } from "~/api/stream";
+import { ASSISTANT_TEXTS } from "~/i18n/assistant";
 import { en } from "~/i18n/en";
 import { hi } from "~/i18n/hi";
-import { chatReducer, EMPTY_CHAT } from "~/lib/chat";
 import { periods, rangeOf, shortDescription } from "~/lib/duty";
 import { euro, euroShort, hsCode, percent, share, toNumber } from "~/lib/format";
 import { Markdown } from "~/lib/markdown";
 import { emptyMaterial, startForm, toRequest } from "~/lib/origin";
+import { ToolsPage } from "~/pages/tools";
+import { fakeApi, open } from "./helpers";
 
 describe("format", () => {
   it("writes numbers the way people read them", () => {
@@ -30,6 +31,23 @@ describe("format", () => {
   });
 });
 
+describe("tools page", () => {
+  it("shows the news that the staff has published", async () => {
+    const item = {
+      title: "Council adopts the decision",
+      url: "https://example.eu/news",
+      source: "European Council",
+      published_on: "2026-12-16",
+      comment: "Nothing changes for you yet.",
+    };
+    fakeApi({ "GET /api/v1/agreement": { in_force: false, start: "2027-06-01", news: [item] } });
+    open("/tools", [{ path: "/tools", Component: ToolsPage }]);
+    expect((await screen.findByRole("link", { name: item.title })).getAttribute("href")).toBe(item.url);
+    screen.getByRole("heading", { name: "Official news" });
+    screen.getByText(item.comment);
+  });
+});
+
 describe("texts", () => {
   it("translates every text", () => {
     const same: string[] = [];
@@ -39,7 +57,10 @@ describe("texts", () => {
         for (const [key, value] of Object.entries(a))
           compare(value, (b as Record<string, unknown>)[key], `${path}.${key}`);
     };
-    compare(en, hi, "");
+    compare(en, hi, "hi");
+    // The conversation page has its own texts.
+    compare(ASSISTANT_TEXTS.en, ASSISTANT_TEXTS.hi, "assistant.hi");
+    compare(ASSISTANT_TEXTS.en, ASSISTANT_TEXTS.ta, "assistant.ta");
     expect(same).toEqual([]);
   });
 });
@@ -91,38 +112,6 @@ describe("origin form", () => {
       fob_price: null,
       materials: [{ name: "Material 1", hs_code: "520524", value: 2.1, proof_of_origin: false }],
     });
-  });
-});
-
-const ANSWER: FinalAnswer = {
-  text: "Done [1]",
-  conversation_id: "c",
-  message_id: "m",
-  outcome: "answered",
-};
-
-describe("chat", () => {
-  it("shows a draft while it is written and keeps only the checked answer", () => {
-    const asked = chatReducer(EMPTY_CHAT, { event: "ask", question: "Why?", id: "q" });
-    const drafted = chatReducer(asked, { event: "token", data: { text: "Wrong" } });
-    expect(drafted).toMatchObject({ step: "plan", draft: "Wrong" });
-    const restarted = chatReducer(drafted, { event: "restart", data: {} });
-    expect(restarted.draft).toBe("");
-    const done = chatReducer(restarted, { event: "answer", data: ANSWER });
-    expect(done).toMatchObject({ step: "", draft: "", conversationId: "c" });
-    expect(done.messages.map((message) => message.text)).toEqual(["Why?", "Done [1]"]);
-    const rated = chatReducer(done, { event: "rate", id: "m", rating: 1 });
-    expect(rated.messages[1]).toMatchObject({ rating: 1 });
-  });
-
-  it("waits for the user when a document needs approval", () => {
-    const content = { number: "NP-1" } as Schema["StatementContent"];
-    const state = chatReducer(EMPTY_CHAT, {
-      event: "approval",
-      data: { conversation_id: "c", kind: "statement", content },
-    });
-    expect(state).toMatchObject({ step: "", conversationId: "c", approval: { number: "NP-1" } });
-    expect(chatReducer(state, { event: "decide" }).approval).toBeNull();
   });
 });
 

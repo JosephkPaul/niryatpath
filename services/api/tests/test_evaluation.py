@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from niryat_api.assistant.schemas import Answer
 from niryat_api.evaluation.dataset import Question, load_questions
-from niryat_api.evaluation.runner import Result, below, run, summarise
+from niryat_api.evaluation.runner import Result, below, run, shown, summarise
 from niryat_api.search.text import tokenize
 from niryat_api.services import Services
 
@@ -23,7 +23,7 @@ def result(got: str = "answered", text: str = "You save EUR 4,800.", **expected:
 
 def test_the_questions_only_name_notes_that_exist(services: Services) -> None:
     questions = load_questions(QUESTIONS)
-    assert len(questions) >= 45
+    assert len(questions) >= 68
     unknown = {note for q in questions for note in q.notes if services.knowledge.get(note) is None}
     assert unknown == set()
     assert {q.product for q in questions if q.product and services.products.get(q.product) is None} == set()
@@ -46,6 +46,23 @@ def test_the_numbers_are_calculated_correctly() -> None:
     assert numbers["used_fallback"] == pytest.approx(1 / 3, abs=1e-3)
     assert numbers["topic_f1"] == pytest.approx(2 / 3, abs=1e-3)
     assert numbers["refused_correctly"] == 1
+
+
+def test_facts_on_the_cards_and_offered_products_count() -> None:
+    choices = [{"label": {"en": "Leather handbags"}, "facts": {"hs_code": "420221"}}]
+    answer = Answer.model_validate(
+        {
+            "text": "It is worth it.",
+            "outcome": "answered",
+            "results": [
+                {"tool": "duty_savings", "title": "EU duty", "facts": [{"label": "Today", "value": "9.6 %"}]}
+            ],
+            "question": {"id": "product", "text": {"en": "Which one?"}, "choices": choices},
+        }
+    )
+    assert "Today: 9.6 %" in shown(answer) and "Which one?" in shown(answer)
+    question = Question(id="q", question="bags?", product="420221")
+    assert Result(question, answer, note_rank=None, seconds=1, cost_usd=0).right_product
 
 
 def test_the_gate_names_what_is_too_low() -> None:

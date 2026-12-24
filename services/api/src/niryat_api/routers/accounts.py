@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -12,9 +13,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from niryat_api.compute import compute
-from niryat_api.database.models import Business, User
+from niryat_api.database.models import GUEST_DOMAIN, Business, User
 from niryat_api.deps import ServicesDep, SessionDep, UserDep
 from niryat_api.errors import Conflict, Forbidden, LimitReached, Unauthorized
+from niryat_api.language import Language
 from niryat_api.limits import client_address
 from niryat_api.routers.assistant import AssistantDep
 from niryat_api.security import COOKIE, create_token, hash_password, verify_password
@@ -30,7 +32,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=10, max_length=128)
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     business_name: Text = ""
-    locale: Literal["en", "hi"] = "en"
+    locale: Language = "en"
 
 
 class LoginRequest(BaseModel):
@@ -56,6 +58,7 @@ class Account(BaseModel):
     name: str
     locale: str
     is_staff: bool
+    is_guest: bool = Field(description="A visitor who has not chosen an email and a password yet")
     business: BusinessProfile | None
 
 
@@ -67,6 +70,7 @@ async def _account(session: AsyncSession, user: User) -> Account:
         name=user.name,
         locale=user.locale,
         is_staff=user.is_staff,
+        is_guest=user.is_guest,
         business=BusinessProfile.model_validate(business) if business else None,
     )
 
@@ -83,13 +87,13 @@ def _sign_in(response: Response, user: User, settings: Settings) -> None:
     )
 
 
-async def _brake(request: Request, services: Services, email: str) -> None:
+async def _brake(request: Request, services: Services, email: str = "") -> None:
+    """Visitors have no email. A shared counter for all of them would lock everybody out after a few."""
     settings = services.settings
     address = client_address(request, settings.client_ip_header)
-    limits = {
-        f"email:{email.lower()}": settings.sign_in_limit_email,
-        f"ip:{address}": settings.sign_in_limit_address,
-    }
+    limits = {f"ip:{address}": settings.sign_in_limit_address}
+    if email:
+        limits[f"email:{email.lower()}"] = settings.sign_in_limit_email
     # Both counters go up every time, so nobody can use one to hide from the other.
     allowed = [await services.limiter.allow(key, limit=limit) for key, limit in limits.items()]
     if not all(allowed):
@@ -116,6 +120,25 @@ async def register(
     except IntegrityError as error:
         raise Conflict("An account with this email already exists.") from error
     session.add(Business(owner_id=user.id, name=body.business_name or body.name))
+    await session.flush()
+    _sign_in(response, user, services.settings)
+    return await _account(session, user)
+
+
+@router.post("/guest", status_code=201)
+async def visit(
+    request: Request, response: Response, services: ServicesDep, session: SessionDep, locale: Language = "en"
+) -> Account:
+    """Lets a visitor talk to the assistant at once. Registering later keeps everything they did."""
+    await _brake(request, services)
+    password_hash = await compute(hash_password, secrets.token_urlsafe(32))
+    user = User(
+        email=f"{uuid.uuid4().hex}@{GUEST_DOMAIN}",
+        password_hash=password_hash,
+        name="Guest",
+        locale=locale,
+    )
+    session.add(user)
     await session.flush()
     _sign_in(response, user, services.settings)
     return await _account(session, user)
