@@ -5,6 +5,7 @@ import {
   type FileConversation,
   type FileSource,
   LIMITS,
+  NOT_DIRECTLY,
   NOT_IN_FILES,
   NOTHING_FOUND,
   type Outcome,
@@ -18,6 +19,7 @@ import {
   embeddingUnits,
   LONGEST_ANSWER,
   LONGEST_SEARCH,
+  type Message,
   type Models,
   OutOfUnits,
   readStream,
@@ -25,7 +27,7 @@ import {
   tokens,
   writingUnits,
 } from "./models.ts";
-import { messagesFor, searchMessages, type Turn, today } from "./prompt.ts";
+import { messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
 import { BEST, type Hit, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
@@ -166,14 +168,14 @@ async function save(
   };
 }
 
-/** NOTHING_FOUND says this already. */
+/** NOT_DIRECTLY says this already. */
 const SAID_ALREADY = /\bthe (?:passages|texts|documents|files) do not [^.\n]*\./gi;
 /** Up to the end of the last sentence. */
 const whole = (text: string) => /^[\s\S]*[.!?।](?:["”’)*]|\s?\[\d{1,2}\])*/.exec(text)?.[0] ?? "";
 
-/** The written answer after its check, and what it really cost. */
+/** The written answer after its check. */
 function judge(raw: string, { question, hits, before }: Asked) {
-  const { text, isComplete, usage } = readStream(raw);
+  const { text, isComplete } = readStream(raw);
   const passages = hits.map(({ heading, text, next }) => [heading, text, next ?? ""].join("\n"));
   const context = [
     question,
@@ -195,19 +197,42 @@ function judge(raw: string, { question, hits, before }: Asked) {
   // Without a source there is no answer. The closest passages may still help.
   if (checked.used.length === 0) {
     const reason = isFound ? UNPROVEN : NOTHING_FOUND;
-    const answer = { text: reason, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
-    return { usage, answer };
+    return { text: reason, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
   }
-  const parts = [isFound ? "" : NOTHING_FOUND, checked.text, isComplete ? "" : CUT_OFF];
+  const parts = [isFound ? "" : NOT_DIRECTLY, checked.text, isComplete ? "" : CUT_OFF];
   return {
-    usage,
-    answer: {
-      text: parts.filter(Boolean).join("\n\n"),
-      outcome: isFound ? ("answered" as const) : ("not_found" as const),
-      sources: sources.filter(({ number }) => checked.used.includes(number)),
-      removed: checked.removed,
-    },
+    text: parts.filter(Boolean).join("\n\n"),
+    outcome: isFound ? ("answered" as const) : ("not_found" as const),
+    sources: sources.filter(({ number }) => checked.used.includes(number)),
+    removed: checked.removed,
   };
+}
+
+/** What a written text really cost. */
+function costOf(messages: Message[], raw: string): number {
+  const { text, usage } = readStream(raw);
+  const read = usage?.prompt_tokens ?? tokens(messages.reduce((sum, { content }) => sum + content.length, 0));
+  return writingUnits(read, usage?.completion_tokens ?? tokens(text.length));
+}
+
+/** Sends the words of the model to the person as they come, and returns them when they are complete. */
+async function passOn(
+  stream: ReadableStream<Uint8Array>,
+  writable: WritableStream<Uint8Array>,
+): Promise<string> {
+  const [forPerson, forCheck] = stream.tee();
+  const stop = new AbortController();
+  const passing = forPerson
+    .pipeTo(writable, { preventClose: true, preventAbort: true, signal: stop.signal })
+    .catch(() => {});
+  try {
+    return await within(PATIENCE, new Response(forCheck).text(), "The writer");
+  } catch (error) {
+    stop.abort();
+    throw error;
+  } finally {
+    await passing; // only then is the way to the person free again
+  }
 }
 
 const encoder = new TextEncoder();
@@ -282,32 +307,25 @@ async function respond(
 
   await send(event("sources", sources));
   const messages = messagesFor(asked.question, asked.hits, asked.before);
-  let stream: ReadableStream<Uint8Array>;
+  let raw: string;
   try {
-    stream = await models.write(messages);
+    raw = await passOn(await models.write(messages), writable);
   } catch (error) {
     if (error instanceof OutOfUnits) return finish(onlyPassages);
     throw error;
   }
-  const [forPerson, forCheck] = stream.tee();
-  const stop = new AbortController();
-  const passing = forPerson
-    .pipeTo(writable, { preventClose: true, preventAbort: true, signal: stop.signal })
-    .catch(() => {});
-  let raw: string;
-  try {
-    raw = await within(PATIENCE, new Response(forCheck).text(), "The writer");
-    await passing;
-  } catch (error) {
-    // Only then is the way to the person free again for the message about the error.
-    stop.abort();
-    await passing;
-    throw error;
+  let spent = SEARCHING + costOf(messages, raw);
+  if (/^\W*NOT_IN_FILES\W*$/.test(readStream(raw).text)) {
+    const others = nearestMessages(asked.question, asked.hits);
+    try {
+      const nearest = await passOn(await models.write(others), writable);
+      raw += nearest;
+      spent += costOf(others, nearest);
+    } catch (error) {
+      console.warn("nearest_failed", String(error)); // "The texts do not answer this" is still true
+    }
   }
-  const { answer, usage } = judge(raw, asked);
-  const read = usage?.prompt_tokens ?? tokens(messages.reduce((sum, { content }) => sum + content.length, 0));
-  const written = usage?.completion_tokens ?? tokens(answer.text.length);
-  await finish(answer, SEARCHING + writingUnits(read, written));
+  await finish(judge(raw, asked), spent);
 }
 
 export function listConversations(db: Database, person: string): Promise<FileConversation[]> {

@@ -16,6 +16,8 @@ export const LIMITS = {
 export const NOT_IN_FILES = "NOT_IN_FILES";
 /** What people read instead of that word. */
 export const NOTHING_FOUND = "The texts that I searched do not answer this question.";
+/** The same, if they say something that helps. */
+export const NOT_DIRECTLY = "The texts do not answer this directly, but they say:";
 
 /** Left, top, width and height as parts of the page, so they fit every zoom. */
 export type Box = [left: number, top: number, width: number, height: number];

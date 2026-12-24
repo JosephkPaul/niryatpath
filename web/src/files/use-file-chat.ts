@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useReducer, useRef } from "react";
 import { ApiError } from "~/api/client";
 import { type AnswerEvent, askFiles, fileQueries, readConversation } from "./api";
-import { type FileAnswer, type FileSource, NOT_IN_FILES, NOTHING_FOUND } from "./contract";
+import { type FileAnswer, type FileSource, NOT_DIRECTLY, NOT_IN_FILES } from "./contract";
 import { texts } from "./texts";
 
 export interface Turn {
@@ -78,9 +78,9 @@ export function fileChatReducer(state: FileChat, action: FileChatAction): FileCh
 export function visibleDraft(draft: string): string {
   const text = draft.trimStart();
   if (NOT_IN_FILES.startsWith(text)) return "";
-  return text.startsWith(NOT_IN_FILES)
-    ? `${NOTHING_FOUND}\n\n${text.slice(NOT_IN_FILES.length).replace(/^[\s.:]+/, "")}`
-    : text;
+  if (!text.startsWith(NOT_IN_FILES)) return text;
+  const rest = text.replaceAll(NOT_IN_FILES, "").replace(/^[\s.:]+/, "");
+  return rest && !NOT_IN_FILES.startsWith(rest) ? `${NOT_DIRECTLY}\n\n${rest}` : "";
 }
 
 export interface Scope {

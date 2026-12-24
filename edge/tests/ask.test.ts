@@ -67,14 +67,16 @@ describe("an answer", () => {
   });
 
   test("says what the texts do say, when they do not answer the question", async () => {
-    app.model.current = scriptedModel(
-      () =>
-        "NOT_IN_FILES.\nThe passages do not name the best toys [1]. Toys need a mark first [1]. They sell best in 1999 [2].",
+    // The first call only says that there is no answer. The second one is asked for what comes close.
+    app.model.current = scriptedModel(([rules]) =>
+      rules?.content.includes("come closest")
+        ? "The passages do not name the best toys [1]. Toys need a mark first [1]. They sell best in 1999 [2]."
+        : "NOT_IN_FILES",
     );
     const { answer } = await ask(asha, "Which toys sell best?");
     expect(answer).toMatchObject({
       outcome: "not_found",
-      text: "The texts that I searched do not answer this question.\n\nToys need a mark first [1].",
+      text: "The texts do not answer this directly, but they say:\n\nToys need a mark first [1].",
       removed: 1,
     });
     expect(answer.sources.map(({ number }) => number)).toEqual([1]);
