@@ -1,9 +1,20 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 const LOCAL = "http://127.0.0.1:8799";
 
+type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
+/** One address gets five codes in a quarter of an hour. So a person signs in once, and later tests take the same session. */
+const sessions = new Map<string, Cookies>();
+
 export async function signIn(page: Page, email = "owner@example.com"): Promise<void> {
+  const known = sessions.get(email);
+  if (known) {
+    await page.context().addCookies(known);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Your documents" })).toBeVisible();
+    return;
+  }
   await page.goto("/");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
@@ -16,6 +27,7 @@ export async function signIn(page: Page, email = "owner@example.com"): Promise<v
   await page.getByLabel("Code from the email").fill(await mail());
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your documents" })).toBeVisible();
+  sessions.set(email, await page.context().cookies());
 }
 
 const FILLER = "The competent authorities exchange information about the application of these provisions. ";

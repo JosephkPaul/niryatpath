@@ -8,11 +8,15 @@ test("the tools of Python and Java work after one sign-in", async ({ page }) => 
   test.setTimeout(240_000);
   await signIn(page);
   await page.getByRole("link", { name: "Duty and origin tools" }).click();
-  await expect(page.getByRole("heading", { name: "The tools are starting" })).toBeHidden({ timeout: 180_000 });
+  await expect(page.getByRole("heading", { name: "The tools are starting" })).toBeHidden({
+    timeout: 180_000,
+  });
 
   // Duties come from Python and the database.
   await page.goto("/products/610910");
-  await expect(page.getByRole("heading", { level: 1, name: "Cotton T-shirts" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Cotton T-shirts" })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByText("9.6 %").first()).toBeVisible();
 
   // Origin comes from Java.
@@ -32,6 +36,8 @@ test("the tools of Python and Java work after one sign-in", async ({ page }) => 
 
   // The product belongs to the person who signed in at the Worker.
   await page.getByLabel("Your name for the product").fill("Round-neck T-shirt");
+  // Who is invited has no company yet, so the form asks for it once.
+  await page.getByLabel("Company name").fill("Rao Knitwear");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Round-neck T-shirt").first()).toBeVisible({ timeout: 30_000 });
 

@@ -87,6 +87,7 @@ test("the operator invites somebody, who sees only their own documents", async (
 });
 
 test("the tools say that they are starting", async ({ page }) => {
+  test.skip(Boolean(process.env.API_URL), "They are awake.");
   await signIn(page);
   await page.getByRole("link", { name: "Duty and origin tools" }).click();
   await expect(page.getByRole("heading", { name: "The tools are starting" })).toBeVisible();

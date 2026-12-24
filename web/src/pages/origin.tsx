@@ -317,8 +317,13 @@ function SaveProduct({ form, saved, defaultName }: SaveProps) {
   const navigate = useNavigate();
   const { data: account } = useQuery(queries.account());
   const [name, setName] = useState(saved?.name ?? defaultName);
+  const [company, setCompany] = useState("");
   const save = useMutation({
     mutationFn: async () => {
+      if (!account?.business) {
+        const updated = await api.put("/api/v1/auth/me/business", { body: { name: company } });
+        client.setQueryData(queries.account().queryKey, updated);
+      }
       const { hs_code, ...rest } = toRequest(form, t.origin.materialFallback);
       const body = { ...rest, name, code: hs_code };
       const product = saved
@@ -355,6 +360,18 @@ function SaveProduct({ form, saved, defaultName }: SaveProps) {
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
+      {/* People of the live version are invited with their name and email address only. */}
+      {!account.business && (
+        <Field
+          label={t.account.business}
+          hint={t.account.profileHint}
+          required
+          maxLength={200}
+          autoComplete="organization"
+          value={company}
+          onChange={(event) => setCompany(event.target.value)}
+        />
+      )}
       {save.error && <ErrorNote error={save.error} />}
       <button type="submit" disabled={save.isPending}>
         {t.save}

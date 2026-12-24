@@ -3,6 +3,9 @@ from datetime import date
 import httpx
 import pytest
 from helpers import SignUp
+from niryat_api.database.models import Business
+from niryat_api.services import Services
+from sqlalchemy import delete
 
 SHIRT = {
     "name": "Printed T-shirt",
@@ -85,3 +88,17 @@ async def test_statement_warns_before_it_can_be_used(
 async def test_private_pages_need_a_session(client: httpx.AsyncClient) -> None:
     for path in ("/api/v1/my/products", "/api/v1/my/statements"):
         assert (await client.get(path)).status_code == 401
+
+
+async def test_a_person_without_a_company_sees_empty_lists(
+    asha: httpx.AsyncClient, services: Services
+) -> None:
+    """People of the live version are invited with their name and email address only."""
+    async with services.database.session() as session:
+        await session.execute(delete(Business))
+    for path in ("/api/v1/my/products", "/api/v1/my/statements"):
+        response = await asha.get(path)
+        assert (response.status_code, response.json()) == (200, [])
+    assert (await asha.post("/api/v1/my/products", json=SHIRT)).status_code == 404
+    await asha.put("/api/v1/auth/me/business", json={"name": "Asha Exports"})
+    assert (await asha.post("/api/v1/my/products", json=SHIRT)).status_code == 201
