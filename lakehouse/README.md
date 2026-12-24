@@ -1,6 +1,6 @@
 # The lakehouse
 
-It turns the official files (tariff schedules of the agreement, EU trade statistics) and the events of the app into tables that people and programs can use. The same code
+It turns the official files (tariff schedules and text of the agreement, EU laws, EU trade statistics) and the events of the app into tables that people and programs can use. The same code
 runs in two places:
 
 | | Open-source Spark in Docker | Databricks |
@@ -24,7 +24,10 @@ flowchart LR
   gold --> dashboard[Dashboard, console, Genie]
   gold --> tools[Functions as tools for agents]
   gold --> pr[Pull request with new marts] --> app[The app]
-  silver --> index[AI Search index of the notes]
+  silver --> index[AI Search indexes of the notes<br/>and the official texts]
+  index --> tools
+  gold --> agent[Genie agent]
+  tools --> agent
 ```
 
 ## Folders
@@ -33,12 +36,21 @@ flowchart LR
 |---|---|
 | `src/niryat_lakehouse` | the logic: feeds, rules, transformations, history |
 | `pipelines` | the declarative pipeline: `bronze.py`, `silver.py`, `gold.py`, `assistant.sql` |
-| `databricks.yml`, `resources` | everything on Databricks as code: schemas, volumes, jobs, alert, dashboard, app |
-| `jobs` | small programs that a job runs: export, search index, evaluation, privacy |
+| `databricks.yml`, `resources` | everything on Databricks as code: schemas, volumes, jobs, alert, dashboard, app, Genie agent |
+| `jobs` | small programs that a job runs: export, search indexes, evaluation, privacy, rights of the console |
 | `sql` | quality check, functions, metric view, cost query |
 | `dashboards` | a script that writes the dashboard file |
 | `labs` | [twelve lessons with exercises](labs/README.md) |
 | `tests` | tests on Spark, and a pretend workspace that checks the bundle without an account |
+
+## The official texts
+
+The agreement and the EU laws arrive as a feed of their own, one file per document with its articles and annexes. Only documents that
+[data/library/india-eu.yaml](../data/library/india-eu.yaml) allows us to search are written. A list says what must arrive, and `silver.library_check` compares: every article and annex is there, every passage
+has a document, a place and a text, and none is there twice. If something is missing, the run stops. `gold.library` holds the result with a link to the official place of each passage.
+When a document changes, its old text disappears from this table.
+
+The PDF files themselves go to the volume `documents`, for people, and for Genie where a workspace lets it read volumes.
 
 ## Run it without Databricks
 

@@ -11,7 +11,6 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from conftest import official_passages
 from tradecore.library import load_documents
 from tradecore.reference import data_dir
 
@@ -59,7 +58,7 @@ def test_broken_rows_are_kept_with_the_reason(lake: Lake) -> None:
 def test_the_library_holds_exactly_the_official_texts(lake: Lake) -> None:
     rows = {row["id"]: row for row in lake.spark.table("gold.library").collect()}
     documents = {document.id: document for document in load_documents()}
-    expected = official_passages()
+    expected = lake.texts
     assert len(rows) == len(expected)
     for passage in expected:
         row, document = rows[passage.id], documents[passage.document_id]

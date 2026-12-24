@@ -56,7 +56,9 @@ for table in without_tag:
 owner = spark.sql("SELECT current_user()").first()[0]
 may_see = ", ".join(f"`{name}`" for name in (arguments.readers, owner) if name)
 if arguments.policy == "skip":
-    print(f"NO policy protects {schema}. The columns are marked, and everyone who may read the tables sees them.")
+    print(
+        f"NO policy protects {schema}. The columns are marked, and everyone who may read the tables sees them."
+    )
 else:
     spark.sql(f"""
         CREATE OR REPLACE POLICY hide_people ON SCHEMA {schema}

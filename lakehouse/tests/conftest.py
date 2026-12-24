@@ -18,6 +18,7 @@ class Lake:
     landing: Path
     warehouse: Path
     invented: dict[str, int]
+    texts: tuple[DocumentPassage, ...]
 
 
 def official_passages() -> tuple[DocumentPassage, ...]:
@@ -51,8 +52,9 @@ def lake(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Lake]:
 
     folder = tmp_path_factory.mktemp("lake")
     write_reference(folder / "landing")
-    write_library(folder / "landing", load_documents(), official_passages())
+    texts = official_passages()
+    write_library(folder / "landing", load_documents(), texts)
     invented = write_invented_events(folder / "landing", days=8)
     spark = open_source.run(folder / "landing", folder / "warehouse")
-    yield Lake(spark, folder / "landing", folder / "warehouse", invented)
+    yield Lake(spark, folder / "landing", folder / "warehouse", invented, texts)
     spark.stop()
