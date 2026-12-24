@@ -81,6 +81,8 @@ jobs:
         run: |
           status() { curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 5 --retry-delay 5 "$@"; }
           expect() { echo "$2 $3"; [ "$1" = "$2" ] || { echo "::error::$3 gave $2 and not $1"; exit 1; }; }
+          # A new address, or a new version, needs a moment until every place of Cloudflare knows it.
+          for _ in $(seq 12); do [ "$(status "$ADDRESS/")" = 200 ] && break; sleep 5; done
           expect 200 "$(status "$ADDRESS/")" "the start page"
           expect 401 "$(status "$ADDRESS/api/v1/auth/me")" "a visitor without an account"
           # Awake or not, nobody gets in without the key.

@@ -48,8 +48,16 @@ export class Storage {
 
   /** The size of the stored file, or null if it never arrived. */
   async size(owner: string, file: string): Promise<number | null> {
-    const answer = await this.#client.fetch(this.#address(owner, file), { method: "HEAD" });
-    return answer.ok ? Number(answer.headers.get("content-length")) : null;
+    // Cloudflare's cache keeps PDFs, and turns the first HEAD for a new one into a GET. Then the signature is wrong. So the
+    // cache is left out, and a refusal is not believed before the second time.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const answer = await this.#client.fetch(this.#address(owner, file), {
+        method: "HEAD",
+        cache: "no-store",
+      });
+      if (answer.ok) return Number(answer.headers.get("content-length"));
+    }
+    return null;
   }
 
   async remove(owner: string, file: string): Promise<void> {

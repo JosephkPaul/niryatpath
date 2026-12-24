@@ -105,6 +105,9 @@ const CORS = {
   "access-control-expose-headers": "content-length, content-range, accept-ranges",
 };
 
+/** Files whose size somebody has asked for. */
+const askedSizes = new Set<string>();
+
 /** As much of S3 as we use. A changed or missing signature is refused, but the signature itself is not calculated. */
 async function storage(request: IncomingMessage, response: ServerResponse, folder: string, url: URL) {
   if (request.method === "OPTIONS") return void response.writeHead(204, CORS).end();
@@ -113,6 +116,11 @@ async function storage(request: IncomingMessage, response: ServerResponse, folde
   const isSigned =
     url.searchParams.has("X-Amz-Signature") || request.headers.authorization?.startsWith("AWS4");
   if (!isSigned) return void response.writeHead(403, CORS).end();
+  // So it is in the live version: Cloudflare's cache turns the first HEAD for a new PDF into a GET, and then the signature is wrong.
+  if (request.method === "HEAD" && !askedSizes.has(path)) {
+    askedSizes.add(path);
+    return void response.writeHead(403, CORS).end();
+  }
   if (request.method === "PUT") {
     const signedHeaders = url.searchParams.get("X-Amz-SignedHeaders") ?? "";
     if (!signedHeaders.split(";").includes("content-length")) return void response.writeHead(403, CORS).end();
