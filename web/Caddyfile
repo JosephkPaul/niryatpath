@@ -1,0 +1,29 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	encode zstd gzip
+
+	@service path /api/* /mcp /mcp/* /docs /openapi.json /healthz /readyz
+	handle @service {
+		reverse_proxy api:8000 {
+			# Answers of the assistant arrive word by word.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+			Cache-Control no-cache
+		}
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}

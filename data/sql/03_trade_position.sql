@@ -27,10 +27,13 @@ SELECT
   partner,
   year,
   value_eur,
-  ROUND(share, 5) AS share,
-  ROUND(eur_per_kg, 2) AS eur_per_kg,
+  -- Rounded as a DECIMAL, as in product_duty.
+  CAST(ROUND(CAST(share AS DECIMAL(18, 9)), 5) AS DOUBLE) AS share,
+  CAST(ROUND(CAST(eur_per_kg AS DECIMAL(24, 8)), 2) AS DOUBLE) AS eur_per_kg,
   supplier_rank,
-  ROUND(share - LAG(share) OVER (PARTITION BY hs6, partner ORDER BY year), 5) AS share_change,
+  CAST(
+    ROUND(CAST(share - LAG(share) OVER (PARTITION BY hs6, partner ORDER BY year) AS DECIMAL(18, 9)), 5) AS DOUBLE
+  ) AS share_change,
   -- Compound yearly growth since the first year in the data.
   ROUND(
     POWER(

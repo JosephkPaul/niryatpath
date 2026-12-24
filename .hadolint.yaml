@@ -1,0 +1,3 @@
+failure-threshold: warning
+ignored:
+  - DL3008 # Debian removes old package versions, so a pinned version breaks the build a few weeks later

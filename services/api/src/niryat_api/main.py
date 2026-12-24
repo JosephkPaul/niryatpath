@@ -22,6 +22,7 @@ from niryat_api.observability import configure_logging
 from niryat_api.routers import accounts, assistant, health, plans, portfolio, trade
 from niryat_api.services import Services
 from niryat_api.settings import Settings, get_settings
+from niryat_api.tracing import enable_tracing
 
 log = structlog.get_logger()
 
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         services = await Services.start(config)
         app.state.services = services
+        await asyncio.to_thread(enable_tracing, config)
         mcp = create_mcp(services)
         mcp_endpoint.app = mcp.streamable_http_app()
         worker = asyncio.create_task(work_forever(services)) if config.run_worker else None

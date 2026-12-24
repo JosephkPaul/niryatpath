@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+  - name: PostgreSQL
+    uid: postgres
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: niryat
+    secureJsonData: {password: "${POSTGRES_PASSWORD}"}
+    jsonData: {database: niryat, sslmode: disable}

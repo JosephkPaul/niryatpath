@@ -35,7 +35,7 @@ class KnowledgeSearch:
         reranker: Reranker | None = None,
     ) -> None:
         self._passages = passages
-        self._source = source
+        self.source = source
         self._reranker = reranker
 
     def get(self, passage_id: str) -> KnowledgePassage | None:
@@ -45,8 +45,9 @@ class KnowledgeSearch:
         """Search with one or more phrasings of the same question and merge the results."""
         best: dict[str, float] = {}
         product = digits(code)
+        queries = [await self.source.corrected(query) for query in queries]
         for query in queries:
-            for candidate in await self._source.candidates(query, 24):
+            for candidate in await self.source.candidates(query, 24):
                 passage = self._passages.get(candidate.id)
                 if passage is None:
                     continue

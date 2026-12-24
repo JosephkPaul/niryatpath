@@ -30,6 +30,35 @@ Other ways in:
 - MCP server for Claude Desktop, Claude Code and other assistants: http://127.0.0.1:8000/mcp, or `niryat mcp` over stdio
 - Command line: `.\.venv\Scripts\niryat.exe ask "What duty do cotton T-shirts pay?"`
 
+## Start the open-source stack (Docker)
+
+```powershell
+.\scripts\stack.ps1 -With office,observe
+```
+
+| Address | What |
+| --- | --- |
+| http://localhost:8080 | The app |
+| http://localhost:8090 | Back office for the staff (Django) |
+| http://localhost:8501 | Console for analysts (Streamlit) |
+| http://localhost:3000 | Dashboards (Grafana). User `admin`, password in `infra/compose/.env` |
+| http://localhost:5000 | Traces of the assistant (MLflow) |
+
+Leave out `-With` to start only the app. Create the first member of staff yourself:
+
+```powershell
+docker compose --project-directory infra/compose --profile office exec office niryat-office createsuperuser
+```
+
+Build the lakehouse with Spark and Delta Lake, or run its tests (about 4 GB of memory, 3 minutes):
+
+```powershell
+docker compose --project-directory infra/compose --profile lakehouse run --rm --build spark
+```
+
+`.\scripts\stack.ps1 -Down` stops everything and keeps the data. Docker Desktop is free for personal use but not open source;
+Docker Engine inside WSL or Podman run the same files.
+
 ## Why it is built this way
 
 The numbers and the yes/no decisions never come from a language model. They come from the official tariff schedules
@@ -41,7 +70,7 @@ The language model only plans, explains and cites.
 | Stage | What it is | State |
 | --- | --- | --- |
 | 1 | Runs on one laptop, no Docker, no API keys | done |
-| 2 | Full stack from free, open-source tools in Docker | planned |
+| 2 | Full stack from free, open-source tools in Docker | done |
 | 3 | Serverless cloud version for 100+ users at low cost | planned |
 
 ## Where things are
@@ -51,7 +80,11 @@ The language model only plans, explains and cites.
 | `packages/tradecore` | Reads the treaty PDFs, calculates duties, builds the analytical tables | Python, SQL (DuckDB) |
 | `services/rules-engine` | Origin rules and landed cost | Java 17, Spring Boot |
 | `services/api` | REST API, assistant, export plans, MCP server, evaluation | Python, FastAPI, SQLAlchemy, LangGraph, CrewAI |
+| `services/backoffice` | Reviews, notes, news and cost, for the staff | Python, Django |
+| `services/console` | Markets, search laboratory and evaluation, for analysts | Python, Streamlit |
 | `web` | Web app in English and Hindi | TypeScript, React |
+| `lakehouse` | Bronze, silver and gold tables | PySpark, Delta Lake |
+| `infra/compose` | The stack in Docker with metrics and traces | Compose, PostgreSQL, Prometheus, Grafana, MLflow |
 | `data` | Parsed official data, curated notes, SQL | CSV, JSON, Markdown |
 | `evals` | Questions that measure the assistant | YAML |
 

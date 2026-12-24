@@ -1,0 +1,207 @@
+# The complete open-source stack. Start it with scripts/stack.ps1, which creates the passwords in .env first.
+#
+#   docker compose up -d --build                          database, rules engine, API, worker, web app
+#   docker compose --profile office up -d                 + Django back office and Streamlit console
+#   docker compose --profile observe up -d                + Prometheus, Grafana and MLflow
+#   docker compose --profile lakehouse run --rm spark …   Spark and Delta Lake jobs
+name: niryatpath
+
+x-api: &api
+  image: niryatpath/api:${RELEASE:-dev}
+  environment: &api-environment
+    NIRYAT_ENVIRONMENT: compose
+    NIRYAT_DATABASE_URL: postgresql://niryat:${POSTGRES_PASSWORD:?run scripts/stack.ps1}@db:5432/niryat
+    NIRYAT_INDEX_BACKEND: pgvector
+    NIRYAT_RULES_ENGINE_URL: http://engine:8081
+    NIRYAT_JWT_SECRET: ${JWT_SECRET:?run scripts/stack.ps1}
+    NIRYAT_ALLOWED_HOSTS: localhost:8080,127.0.0.1:8080
+    NIRYAT_MIGRATE_ON_START: "false"
+    NIRYAT_RUN_WORKER: "false"
+    NIRYAT_WATCH_DAILY: "true"
+    NIRYAT_LOG_JSON: "true"
+    # Answers come from rules and templates unless you name a model, for example LLM_PROVIDER=ollama.
+    NIRYAT_LLM_PROVIDER: ${LLM_PROVIDER:-offline}
+    NIRYAT_LLM_MODEL: ${LLM_MODEL:-}
+    NIRYAT_OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    NIRYAT_MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp", "/var/lib/niryat:uid=10001"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: niryat
+      POSTGRES_DB: niryat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/stack.ps1}
+    volumes: ["db:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U niryat -d niryat"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  engine:
+    image: niryatpath/rules-engine:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: services/rules-engine/Dockerfile
+    mem_limit: 512m
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Runs once: creates the tables, loads the tariff data and builds the search index. Then the API may start.
+  prepare:
+    <<: *api
+    command: ["niryat", "prepare"]
+    pull_policy: never  # "api" builds this image
+    environment:
+      <<: *api-environment
+      NIRYAT_MIGRATE_ON_START: "true"
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    <<: *api
+    # "prepare" and "worker" run the same image. If they built it too, the three builds would get in each other's way.
+    build:
+      context: ../..
+      dockerfile: services/python.Dockerfile
+      target: api
+      args:
+        RELEASE: ${RELEASE:-dev}
+        EXTRAS: ${API_EXTRAS:---extra postgres --extra ollama --extra mlflow}
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+      engine: {condition: service_healthy}
+
+  worker:
+    <<: *api
+    command: ["niryat", "worker"]
+    pull_policy: never
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+      engine: {condition: service_healthy}
+    healthcheck: {disable: true}
+
+  web:
+    image: niryatpath/web:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: web/Dockerfile
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+  # --- profile "office": tools for the staff -------------------------------------------------------------------------
+  office:
+    profiles: [office]
+    image: niryatpath/office:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: services/python.Dockerfile
+      target: office
+      args: {PACKAGE: niryat-office, EXTRAS: ""}
+    environment:
+      OFFICE_DATABASE_URL: postgresql://niryat:${POSTGRES_PASSWORD:?run scripts/stack.ps1}@db:5432/niryat
+      OFFICE_SECRET_KEY: ${DJANGO_SECRET_KEY:?run scripts/stack.ps1}
+    ports: ["127.0.0.1:${OFFICE_PORT:-8090}:8090"]
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  console:
+    <<: *api
+    profiles: [office]
+    image: niryatpath/console:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: services/python.Dockerfile
+      target: console
+      args: {PACKAGE: niryat-console, EXTRAS: "", RELEASE: "${RELEASE:-dev}"}
+    ports: ["127.0.0.1:${CONSOLE_PORT:-8501}:8501"]
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+
+  # --- profile "observe": metrics, dashboards and traces of the assistant ---------------------------------------------
+  prometheus:
+    profiles: [observe]
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    restart: unless-stopped
+
+  grafana:
+    profiles: [observe]
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?run scripts/stack.ps1}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/service.json
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/stack.ps1}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+  mlflow:
+    profiles: [observe]
+    image: niryatpath/mlflow:3.19.0
+    build: {context: ., dockerfile: mlflow.Dockerfile}
+    volumes: ["mlflow:/data"]
+    ports: ["127.0.0.1:${MLFLOW_PORT:-5000}:5000"]
+    restart: unless-stopped
+
+  # --- profile "lakehouse": Spark and Delta Lake on demand ------------------------------------------------------------
+  spark: &spark
+    profiles: [lakehouse]
+    image: niryatpath/spark:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: lakehouse/Dockerfile
+      target: spark
+    entrypoint: ["sh", "-c", "niryat-lakehouse landing /lake/landing && niryat-lakehouse run --landing /lake/landing --warehouse /lake/warehouse"]
+    volumes: ["lake:/lake"]
+    mem_limit: 4g
+
+  spark-tests:
+    <<: *spark
+    image: niryatpath/spark-tests:${RELEASE:-dev}
+    build:
+      context: ../..
+      dockerfile: lakehouse/Dockerfile
+      target: tests
+    entrypoint: ["python", "-m", "pytest", "-p", "no:cacheprovider", "lakehouse/tests"]
+    volumes: []
+
+volumes:
+  db:
+  lake:
+  prometheus:
+  grafana:
+  mlflow:

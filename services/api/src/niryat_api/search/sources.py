@@ -21,6 +21,10 @@ class Candidate:
 
 
 class CandidateSource(Protocol):
+    async def corrected(self, query: str) -> str:
+        """The query without typing mistakes."""
+        ...
+
     async def candidates(self, query: str, limit: int) -> list[Candidate]: ...
 
 
@@ -51,6 +55,9 @@ class LocalSource:
         self._bm25 = bm25
         self._vectors = vectors
         self._embedder = embedder
+
+    async def corrected(self, query: str) -> str:
+        return self._bm25.vocabulary.repair(query)
 
     async def candidates(self, query: str, limit: int) -> list[Candidate]:
         # Both searches are CPU work, so they run in a thread and the event loop stays free.

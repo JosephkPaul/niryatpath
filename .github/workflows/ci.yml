@@ -17,16 +17,28 @@ jobs:
     name: Python
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      - run: uv sync --all-packages --all-extras --locked
+      # The extra "local" is Spark. It has its own job, in Docker.
+      - run: uv sync --all-packages --all-extras --no-extra local --locked
       - run: uv run ruff format --check .
       - run: uv run ruff check .
-      - run: uv run mypy packages services/api
+      - run: uv run mypy packages services/api services/console lakehouse/src
       - run: uv run pytest -n auto --cov --cov-report=term
+      - name: The API tests again, on PostgreSQL
+        run: uv run pytest -n auto services/api
+        env:
+          NIRYAT_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
       - name: The committed API description is current
         run: uv run niryat openapi web/openapi.json && git diff --exit-code web/openapi.json
 
@@ -109,7 +121,7 @@ jobs:
         with:
           path: var/models
           key: search-models-${{ hashFiles('services/api/src/niryat_api/search/embedding.py') }}
-      - run: uv sync --all-packages --all-extras --locked
+      - run: uv sync --all-packages --all-extras --no-extra local --locked
       - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
         working-directory: web
       - name: Start the rules engine
@@ -134,6 +146,78 @@ jobs:
             web/playwright-report
             web/test-results
           retention-days: 14
+
+  containers:
+    name: Containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Check the Dockerfiles
+        run: |
+          for file in $(git ls-files '*Dockerfile'); do
+            echo "$file"
+            docker run --rm -i -v "$PWD/.hadolint.yaml:/.hadolint.yaml:ro" hadolint/hadolint:v2.17.0-alpine \
+              hadolint --config /.hadolint.yaml - < "$file"
+          done
+      - name: Make room for our images (the runner brings toolchains that we never use)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Build and start everything
+        shell: pwsh
+        run: ./scripts/stack.ps1 -With office,observe
+      - name: Known holes in our images
+        run: |
+          docker builder prune --all --force > /dev/null
+          release=$(git rev-parse --short HEAD)
+          for image in api office console rules-engine web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP/trivy:/root/.cache" \
+              aquasec/trivy:0.77.0 image --quiet --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 \
+              --table-mode detailed "niryatpath/$image:$release"
+          done
+          sudo rm -rf "$RUNNER_TEMP/trivy"
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Journeys of exporters and staff in a browser
+        working-directory: web
+        env:
+          NIRYAT_URL: http://localhost:8080
+        run: |
+          OFFICE_PASSWORD=$(openssl rand -hex 16)
+          GRAFANA_PASSWORD=$(grep ^GRAFANA_PASSWORD= ../infra/compose/.env | cut -d= -f2)
+          export OFFICE_PASSWORD GRAFANA_PASSWORD
+          docker compose --project-directory ../infra/compose exec -T worker niryat watch --days 60
+          docker compose --project-directory ../infra/compose --profile office exec -T -e DJANGO_SUPERUSER_PASSWORD="$OFFICE_PASSWORD" \
+            office niryat-office createsuperuser --noinput --username e2e --email e2e@example.com
+          npx playwright test journeys staff
+      - name: Logs of the containers
+        if: ${{ failure() }}
+        run: docker compose --project-directory infra/compose --profile office --profile observe logs --tail 80
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: containers-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 14
+
+  lakehouse:
+    name: Lakehouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build Spark with Delta Lake
+        run: docker build -f lakehouse/Dockerfile --target tests -t spark-tests .
+      - name: Spark and DuckDB come to the same numbers
+        run: docker run --rm --memory 6g spark-tests -q
 
   secrets:
     name: Secret scan

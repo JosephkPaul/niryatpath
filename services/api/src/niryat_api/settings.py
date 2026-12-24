@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     log_json: bool = False
     #: Where a local installation keeps its database, indexes and generated secret.
     state_dir: Path = Path("var")
+    #: Search models. Container images bring them along. Empty means a folder inside ``state_dir``.
+    models_dir: Path | None = None
     #: Built web app to serve from the API. Empty in the cloud, where a CDN serves it.
     web_dist: Path | None = None
 
@@ -42,6 +44,8 @@ class Settings(BaseSettings):
     allowed_hosts: str = ""
     #: Run background jobs inside the API process. Turn it off when a separate worker does that.
     run_worker: bool = True
+    #: Let the worker look for official news once a day. Off by default, so a local copy does not call other sites.
+    watch_daily: bool = False
 
     jwt_secret: SecretStr = SecretStr("")
     session_minutes: int = 720
@@ -74,6 +78,10 @@ class Settings(BaseSettings):
 
     mlflow_tracking_uri: str = ""
     mlflow_experiment: str = "niryatpath-assistant"
+
+    @property
+    def model_folder(self) -> Path:
+        return self.models_dir or self.state_dir / "models"
 
     @property
     def sqlalchemy_url(self) -> str:

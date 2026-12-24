@@ -101,14 +101,21 @@ class Assistant:
                 conversation = await self._own(session, user.id, conversation_id)
                 history = await _history(session, conversation.id)
                 conversation.updated_at = datetime.now(UTC)
-            clean = check_question(question).text  # identifiers are removed before anything is stored
+            # Personal identifiers go no further than this line: not into the database, a trace or a model.
+            checked = check_question(question)
+            clean = checked.text
             session.add(ChatMessage(conversation_id=conversation.id, role="user", text=clean))
             session.add(self._usage(user.id, "question", "-"))
             cache_key = "" if history or page_product else await self._cache_key(session, clean)
         return Run(
             user_id=user.id,
             conversation_id=conversation.id,
-            input={"question": question, "history": history, "page_product": page_product},
+            input={
+                "question": clean,
+                "removed": list(checked.removed),
+                "history": history,
+                "page_product": page_product,
+            },
             cache_key=cache_key,
         )
 

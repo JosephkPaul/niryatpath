@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 
 #: ``\w`` alone would split Hindi words at vowel signs, so the Devanagari block is listed too.
 _TOKEN = re.compile(r"[\w\u0900-\u097F]+")
@@ -111,6 +112,13 @@ def tokenize(text: str) -> list[str]:
         if token in HINDI_TERMS:
             tokens.extend(HINDI_TERMS[token].split())
     return tokens
+
+
+def replace_words(text: str, replacements: Mapping[str, str]) -> str:
+    """Exchange words by their stem and leave the rest of the text as it is."""
+    if not replacements:
+        return text
+    return _TOKEN.sub(lambda match: replacements.get(_stem(match[0].lower()), match[0]), text)
 
 
 def english_keywords(text: str) -> str:

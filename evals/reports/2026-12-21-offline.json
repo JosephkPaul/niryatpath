@@ -1,0 +1,892 @@
+{
+ "made": "2026-12-21 14:55 UTC",
+ "setup": {
+  "llm": "offline/offline-rules",
+  "planner": "offline-rules",
+  "embedder": "BAAI/bge-small-en-v1.5",
+  "index": "faiss",
+  "reranker": "Xenova/ms-marco-MiniLM-L-6-v2"
+ },
+ "numbers": {
+  "questions": 48.0,
+  "pass_rate": 0.9583,
+  "note_hit_at_1": 0.8378,
+  "note_hit_at_3": 0.8919,
+  "note_mrr": 0.8854,
+  "right_product": 0.9375,
+  "right_topic": 0.8889,
+  "topic_f1": 0.8444,
+  "facts_found": 0.9474,
+  "refused_correctly": 1.0,
+  "right_first_time": 1.0,
+  "used_fallback": 0.0,
+  "seconds_p50": 0.288,
+  "seconds_p95": 0.367,
+  "cost_usd_per_question": 0.0
+ },
+ "results": [
+  {
+   "id": "duty-t-shirts",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "610910",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.37,
+   "cost_usd": 0.0,
+   "answer": "Cotton T-shirts: your buyer would save EUR 4,800 of duty on a shipment of EUR 50,000 in the first year of the agreement, which is expected to start in June 2027.\n\n- Product: Cotton T-shirts (HS 6109 10)\n- Normal EU duty: 12 %\n- Duty today with GSP: 9.6 %\n- Under the agreement: Duty-free from the first day the agreement is in force.\n- Duty today: EUR 4,800 on EUR 50,000\n- Saving in the first year: EUR 4,800 on EUR 50,000\n- Expected start of the agreement: 01 June 2027 (forecast, not a legal date)\n- Note: GSP gives a 20 % cut in the duty with proof of origin. We calculated the rate from Regulation (EU) No 978/2012, so check it in TARIC before you quote a price.\n\n**What this means**\n\n**The buyer already paid the full duty. Can it be refunded?**\nYes. The importer can claim up to one year after import if the goods would have qualified at the time. (Article 3.17) [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-shrimp",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "030617",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.337,
+   "cost_usd": 0.0,
+   "answer": "Frozen shrimp and prawns: the duty depends on the exact 8-digit code. 3 of 5 lines become duty-free on the first day of the agreement, which is expected to start in June 2027.\n\n- Product: Frozen shrimp and prawns (HS 0306 17)\n- HS 0306 17 91, 0306 17 93, 0306 17 94: 12 %, or 4.2 % with GSP today. Duty-free from the first day the agreement is in force.\n- HS 0306 17 92: 12 %, or 4.2 % with GSP today. Duty is removed in 4 equal yearly cuts and is zero from 1 January of year 4. If today's GSP rate is lower than the staged rate, the GSP rate applies until the end of year 7.\n- HS 0306 17 99: 12 %, or 4.2 % with GSP today. Duty is removed in 6 equal yearly cuts and is zero from 1 January of year 6. If today's GSP rate is lower than the staged rate, the GSP rate applies until the end of year 7.\n- Note: This product group has several duty rates. Choose the exact 8-digit code.\n\n**What this means**\n\n**What happens to the duty on shrimp?**\nFrozen vannamei and other Penaeus shrimp (0306 17 92) pay 12 % at the normal rate. The duty falls in four equal cuts and is zero from 1 January of year 4. Prepared shrimp (1605 21) pay 20 % and reach zero in year 6. With GSP, Indian shrimp already pays less today: 4.2 % for frozen and 7 % for prepared shrimp. While the GSP rate is lower than the staged rate, the GSP rate continues to apply. [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-rice",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "100630",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.303,
+   "cost_usd": 0.0,
+   "answer": "Milled rice (basmati and others): left out of the agreement, so today's EU duty stays.\n\n- Product: Milled rice (basmati and others) (HS 1006 30)\n- HS 1006 30 21, 1006 30 23, 1006 30 25, 1006 30 27 and 12 more: 175 EUR/1000 kg today. Excluded: the normal most-favoured-nation duty continues to apply.\n- Note: This duty is charged by weight. Enter the net weight in kilograms.\n\n**What this means**\n\n**Do sugar and rice become duty-free?**\nNo. Sugar (heading 17.01) and rice (heading 10.06) are excluded from the duty cuts, so the normal duty continues. [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-handbags",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "420221",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.279,
+   "cost_usd": 0.0,
+   "answer": "Leather handbags: already free of EU duty today, so the agreement does not change the duty.\n\n- Product: Leather handbags (HS 4202 21)\n- Normal EU duty: 3 %\n- Duty today with GSP: Free\n- Under the agreement: Duty-free from the first day the agreement is in force.\n- Duty today: EUR 0 on an example shipment of EUR 10,000\n- Saving in the first year: EUR 0 on an example shipment of EUR 10,000\n- Expected start of the agreement: 01 June 2027 (forecast, not a legal date)\n- Note: GSP gives a cut of 3.5 percentage points with proof of origin. We calculated the rate from Regulation (EU) No 978/2012, so check it in TARIC before you quote a price.\n\n**What this means**\n\n**What duty do leather goods and shoes pay now?**\nLeather bags pay about 3 %, bags of textile or plastic up to 9.7 %, leather shoes 8 % and many other shoes about 17 %. With GSP a leather bag pays nothing today, a bag of textile or plastic at most 3.3 %, a leather shoe 4.5 % and other shoes about 11.8 %. All of them become duty-free on the first day. [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-tiles",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "690721",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.303,
+   "cost_usd": 0.0,
+   "answer": "Ceramic and porcelain tiles: your buyer would save EUR 500 of duty on a shipment of EUR 10,000 in the first year of the agreement, which is expected to start in June 2027.\n\n- Product: Ceramic and porcelain tiles (HS 6907 21)\n- Normal EU duty: 5 %\n- Duty today with GSP: GSP is suspended for this group from India until the end of 2028, so 5 % applies\n- Under the agreement: Duty-free from the first day the agreement is in force.\n- Duty today: EUR 500 on an example shipment of EUR 10,000\n- Saving in the first year: EUR 500 on an example shipment of EUR 10,000\n- Expected start of the agreement: 01 June 2027 (forecast, not a legal date)\n- Note: GSP is suspended for this product group from India until the end of 2028.\n\n**What this means**\n\n**What does GSP give today?**\nFor products marked \"non-sensitive\" the EU duty is suspended. For \"sensitive\" products it is cut by 3.5 percentage points, and by 20 % for textiles and clothing. So most clothing pays 9.6 % instead of 12 %. If the result is 1 % or less, there is no duty at all. (Regulation (EU) No 978/2012, Articles 7 and 34) [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-towels-inr",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "630260",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.344,
+   "cost_usd": 0.0,
+   "answer": "Terry towels: your buyer would save EUR 1,920 of duty on a shipment of EUR 20,000 in the first year of the agreement, which is expected to start in June 2027.\n\n- Product: Terry towels (HS 6302 60)\n- Normal EU duty: 12 %\n- Duty today with GSP: 9.6 %\n- Under the agreement: Duty-free from the first day the agreement is in force.\n- Duty today: EUR 1,920 on EUR 20,000\n- Saving in the first year: EUR 1,920 on EUR 20,000\n- Expected start of the agreement: 01 June 2027 (forecast, not a legal date)\n- Note: GSP gives a 20 % cut in the duty with proof of origin. We calculated the rate from Regulation (EU) No 978/2012, so check it in TARIC before you quote a price.\n\n**What this means**\n\n**The buyer already paid the full duty. Can it be refunded?**\nYes. The importer can claim up to one year after import if the goods would have qualified at the time. (Article 3.17) [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-year-one",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.296,
+   "cost_usd": 0.0,
+   "answer": "**What is year 1?**\nYear 1 runs from the day the agreement starts to 31 December of the same year. Year 2 starts on 1 January. If the deal starts on 1 June 2027, the second cut comes only seven months later. (Annex 2-A, Section A, paragraph 3) [1]\n\n**What do the staging categories mean?**\nEvery EU tariff line has a category that says how its duty falls. \"A\" is duty-free from the first day; 6,856 of the 9,728 lines (70.5 %) are in this group. \"B3\", \"B5\" and \"B7\" fall in 4, 6 or 8 equal yearly cuts and reach zero on 1 January of year 4, 6 or 8. \"X\" is excluded, so the normal duty stays. (Annex 2-A, Section C) [2]",
+   "verdict": null
+  },
+  {
+   "id": "duty-gsp",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "",
+   "note_rank": 7,
+   "checks": [],
+   "seconds": 0.323,
+   "cost_usd": 0.0,
+   "answer": "**Which Indian goods lost GSP?**\nFor 2026 to 2028 India has no GSP for mineral products, inorganic and organic chemicals, plastics, rubber, textiles (chapters 50 to 60), stone and glass, pearls and precious metals, iron and steel, other base metals, machinery and electrical goods, railway equipment, and vehicles. Clothing, home textiles, leather goods and footwear still have it. (Regulation (EU) 2025/1909) [1]\n\n**Is GSP available for engineering goods today?**\nNo. GSP is suspended for Indian machinery, electrical goods and vehicles until the end of 2028. These exporters pay the normal duty now, so the whole cut is a gain for them. [2]",
+   "verdict": null
+  },
+  {
+   "id": "duty-gsp-worse",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "630790",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.299,
+   "cost_usd": 0.0,
+   "answer": "Other made-up textile goods: free of EU duty from the first day of the agreement, which is expected to start in June 2027.\n\n- Product: Other made-up textile goods (HS 6307 90)\n- HS 6307 90 10: 12 %, or 9.6 % with GSP today. Duty-free from the first day the agreement is in force.\n- HS 6307 90 91, 6307 90 92, 6307 90 93, 6307 90 95 and 1 more: 6.3 %, or 5 % with GSP today. Duty-free from the first day the agreement is in force.\n- Note: This product group has several duty rates. Choose the exact 8-digit code.\n\n**What this means**\n\n**What if the GSP rate is lower than the new rate?**\nLines marked \"GSP-B3\", \"GSP-B5\" and \"GSP-B7\" keep the lower GSP rate that applied before the agreement until the end of year 7, so nobody pays more because of the deal. (Annex 2-A, Section C) [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-quota",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "080610",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.318,
+   "cost_usd": 0.0,
+   "answer": "Fresh grapes: the duty depends on the exact 8-digit code. 0 of 2 lines become duty-free on the first day of the agreement, which is expected to start in June 2027.\n\n- Product: Fresh grapes (HS 0806 10)\n- HS 0806 10 10: Entry price system today. A quota applies: a set volume enters at the lower rate, and anything above it pays the normal duty.\n- HS 0806 10 90: 17.6 %, or 14.1 % with GSP today. Duty is removed in 6 equal yearly cuts and is zero from 1 January of year 6. If today's GSP rate is lower than the staged rate, the GSP rate applies until the end of year 7.\n- Note: This product group has several duty rates. Choose the exact 8-digit code.\n\n**What this means**\n\n**How do tariff quotas work?**\nFor some products only a fixed volume gets the lower rate each year. Examples are table grapes, dried onions, gherkins, starches and some steel. Above the quota the normal duty applies, so do not price an order on the quota rate until your buyer confirms that quota is available. [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "duty-hindi",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "610910",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.289,
+   "cost_usd": 0.0,
+   "answer": "सूती टी-शर्ट: समझौते के पहले वर्ष में EUR 10,000 के माल पर आपके खरीदार का EUR 960 शुल्क बचेगा। शुरुआत जून 2027 में अपेक्षित है।\n\n- उत्पाद: सूती टी-शर्ट (HS 6109 10)\n- सामान्य EU शुल्क: 12 %\n- आज GSP के साथ शुल्क: 9.6 %\n- समझौते के तहत: समझौता लागू होने के पहले दिन से शुल्क-मुक्त।\n- आज का शुल्क: EUR 10,000 के उदाहरण माल पर EUR 960\n- पहले वर्ष की बचत: EUR 10,000 के उदाहरण माल पर EUR 960\n- समझौते की अपेक्षित शुरुआत: 1 जून 2027 (अनुमान, कानूनी तारीख नहीं)\n- ध्यान दें: मूल के प्रमाण के साथ GSP में शुल्क 20 % कम लगता है। हमने यह दर विनियम (EU) 978/2012 से निकाली है। कीमत बताने से पहले TARIC में जाँचें।\n\n**इसका मतलब (विवरण अंग्रेज़ी में)**\n\n**What do the staging categories mean?**\nEvery EU tariff line has a category that says how its duty falls. \"A\" is duty-free from the first day; 6,856 of the 9,728 lines (70.5 %) are in this group. \"B3\", \"B5\" and \"B7\" fall in 4, 6 or 8 equal yearly cuts and reach zero on 1 January of year 4, 6 or 8. \"X\" is excluded, so the normal duty stays. (Annex 2-A, Section C) [1]\n\nये परिणाम अनुमान हैं, जब तक कस्टम इनकी पुष्टि नहीं करता।",
+   "verdict": null
+  },
+  {
+   "id": "origin-chinese-fabric",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "610910",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.367,
+   "cost_usd": 0.0,
+   "answer": "Each option on its own is enough. Foreign materials are allowed as far as the option says.\n\n- Rule (Obtained by sewing together or otherwise assembling, two or more pieces of knitted or crocheted fabric which have been either cut to form or obtained directly to form): Done in India or the EU: knitting or crocheting and cutting and sewing the article\n- Source: FTA Annex 3-B, page 64\n- Option 1 (Others): Done in India or the EU: spinning yarn and knitting or crocheting\n- Option 2 (Others): Done in India or the EU: extruding filament yarn and knitting or crocheting\n- Option 3 (Others): Done in India or the EU: knitting or crocheting and cutting and sewing the article\n- Source: FTA Annex 3-B, page 65\n\n**What this means**\n\n**Can I use Chinese fabric?**\nNot for plain cut-and-sew garments, because the fabric stage must happen in India or the EU. A small amount can pass under the textile tolerance: 9 % of the value for made-up goods (Note 8) or 10 % by weight for blends (Note 7). [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "origin-imported-gold",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "711319",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.329,
+   "cost_usd": 0.0,
+   "answer": "Each option on its own is enough. Foreign materials are allowed as far as the option says.\n\n- Rule: All foreign materials are from another heading (first 4 digits)\n- Source: FTA Annex 3-B, page 76\n\n**What this means**\n\n**What is the origin rule for gold and silver jewellery (71.13)?**\nChange of heading. Jewellery made in India from imported gold (71.08), silver (71.06) or loose diamonds (71.02) passes, because those materials are in other headings. [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "origin-cashew",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "080132",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.317,
+   "cost_usd": 0.0,
+   "answer": "Each option on its own is enough. Foreign materials are allowed as far as the option says.\n\n- Rule: Everything from HS 08 is grown, caught or farmed in India or the EU\n- Source: FTA Annex 3-B, page 22\n\n**What this means**\n\n**Is shelling imported cashew nuts enough?**\nNo. Importing cashew nuts in shell, shelling them and packing them does not by itself create Indian origin, because shelling and simple packing are both on the list. [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "origin-maxnom",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.278,
+   "cost_usd": 0.0,
+   "answer": "**What do MaxNOM and QVC mean?**\nMaxNOM is the highest share of non-originating materials, measured against the ex-works price: VNM divided by EXW, times 100. QVC is the lowest share of qualifying value, measured against the FOB price: FOB minus VNM, divided by FOB, times 100. VNM is the customs value of the imported materials, including freight to the Indian port. Materials whose origin you cannot prove count as non-originating. (Annex 3-A, Note 4) [1]",
+   "verdict": null
+  },
+  {
+   "id": "origin-options",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.369,
+   "cost_usd": 0.0,
+   "answer": "**If a rule lists several options, must I meet all of them?**\nNo. Options separated by semicolons are alternatives, and one is enough. Conditions joined by \"and\" or \"provided that\" must all be met. (Annex 3-A, Note 2) [1]\n\n**What is the origin rule for medicines (chapter 30)?**\nThe same list of options, with softer value limits: up to 60 % non-originating materials, or at least 45 % qualifying value. Most medicines are already duty-free for everyone, so for them the deal changes little on duty. [2]",
+   "verdict": null
+  },
+  {
+   "id": "origin-bangladesh",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.251,
+   "cost_usd": 0.0,
+   "answer": "**Do materials from other countries count, for example Bangladesh or the UK?**\nNo. Cumulation is only between India and the EU. Fabric from Bangladesh, China or the UK is non-originating, even if India has a trade agreement with that country. [1]\n\n**Do EU materials count as Indian?**\nYes. A material that originates in the EU counts as originating when you use it in India, as long as your own work goes beyond the simple operations in Article 3.5. This is called bilateral cumulation. Ask the EU supplier for proof of origin and treat that material as originating in your calculation. (Article 3.6) [2]",
+   "verdict": null
+  },
+  {
+   "id": "origin-tolerance",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.283,
+   "cost_usd": 0.0,
+   "answer": "**What is the tolerance (de minimis)?**\nA product that just misses its rule can still originate if the non-originating material is small. For most industrial goods the limit is 10 % of the ex-works price or FOB value. For chapters 1 to 8, 10 and 13 it is 5 % of the product's weight. For chapters 9, 11, 12 and 14 to 24 it is 10 % of the weight, but not for processed fish in chapter 16. (Article 3.4) [1]\n\n**Is there a tolerance for wholly obtained products?**\nWhere the rule says \"WO\", up to 1 % of the price or weight may be non-originating. (Article 3.4, paragraph 4) [2]",
+   "verdict": null
+  },
+  {
+   "id": "origin-packaging",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "442090",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.308,
+   "cost_usd": 0.0,
+   "answer": "Each option on its own is enough. Foreign materials are allowed as far as the option says.\n\n- Rule: All foreign materials are from another heading (first 4 digits)\n- Source: FTA Annex 3-B, page 49\n\n**What this means**\n\n**Is packaging counted?**\nShipping packaging is ignored. Retail packaging is also ignored, except that its value counts when the product rule has a MaxNOM limit. (Articles 3.9 and 3.10) [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "origin-dubai",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "392410",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.366,
+   "cost_usd": 0.0,
+   "answer": "**What may be done to the goods in the transit country?**\nOnly operations that keep them in good condition, relabelling to meet EU rules, unloading and reloading, repacking, storage, and splitting or combining consignments. Any other processing means the preference is lost. (Article 3.15, paragraph 2) [1]\n\n**Can goods pass through another country?**\nYes, for example through Dubai, Singapore or Colombo, if they stay under customs control there. (Article 3.15) [2]",
+   "verdict": null
+  },
+  {
+   "id": "origin-shrimp-quota",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.316,
+   "cost_usd": 0.0,
+   "answer": "**Which products have an origin quota?**\nThree groups from India may use an easier rule up to a yearly volume: frozen shrimp and prawns (HS 0306.17), 6,300 tonnes, where peeling and deveining is enough; prepared shrimp and prawns (HS 1605.21 to 1605.29), 660 tonnes, with a change of heading; and aluminium articles (HS 76.10 to 76.16), 17,000 tonnes, with a change of heading. (Appendix 3-B-4) [1]\n\n**What do I write on the statement when I use an origin quota?**\nBox 7 must also carry this phrase: \"Product originating in accordance with the PSR specified in Appendix 3-B-4 (Origin quotas and alternatives to the product-specific rules of origin in Annex 3-B)\". [2]",
+   "verdict": null
+  },
+  {
+   "id": "origin-hindi",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "clarify",
+   "topics": [
+    "origin"
+   ],
+   "product": "",
+   "note_rank": 6,
+   "checks": [],
+   "seconds": 0.289,
+   "cost_usd": 0.0,
+   "answer": "**इसका मतलब (विवरण अंग्रेज़ी में)**\n\n**Can I use Chinese fabric?**\nNot for plain cut-and-sew garments, because the fabric stage must happen in India or the EU. A small amount can pass under the textile tolerance: 9 % of the value for made-up goods (Note 8) or 10 % by weight for blends (Note 7). [1]\n\n**Do materials from other countries count, for example Bangladesh or the UK?**\nNo. Cumulation is only between India and the EU. Fabric from Bangladesh, China or the UK is non-originating, even if India has a trade agreement with that country. [2]\n\nआप कौन सा उत्पाद बेचते हैं? नाम या HS कोड लिखें, मैं आपके लिए गणना कर दूँगा।",
+   "verdict": null
+  },
+  {
+   "id": "rules-toys",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "requirements"
+   ],
+   "product": "950300",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.278,
+   "cost_usd": 0.0,
+   "answer": "**EU rules for this product**\n\n- Responsible business in the EU and safety file: A consumer product needs a responsible business established in the EU, a risk analysis and traceable labels.\n- Restricted chemicals in articles: REACH Annex XVII limits azo dyes, chromium VI in leather, nickel, lead, cadmium, phthalates and others.\n- Toy safety: Toys need CE marking and chemical and mechanical tests. A new toy regulation with a digital passport applies from 1 August 2030.\n- Packaging rules: Keep packaging to the minimum, respect heavy-metal limits and give your buyer the material data for waste fees.\n- Statement on Origin for the lower duty: Without it your buyer pays the normal duty. It only works once the agreement is in force.\n- Treated and stamped wooden pallets: Wooden pallets and crates must be heat-treated or fumigated and carry the ISPM 15 stamp.\n- Proof that no forced labour was used: Goods made with forced labour will be banned from the EU market. Map your suppliers now. Applies from 14 December 2027.\n\n**What this means**\n\n**What does the EU require: toy safety?**\nToys need CE marking and chemical and mechanical tests. A new toy regulation with a digital passport applies from 1 August 2030. Applies from 20 July 2011. Proof: EN 71 test report, technical file, EU declaration of conformity. (Directive 2009/48/EC and Regulation (EU) 2025/2509) [1]",
+   "verdict": null
+  },
+  {
+   "id": "rules-label",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "requirements"
+   ],
+   "product": "610510",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.281,
+   "cost_usd": 0.0,
+   "answer": "**EU rules for this product**\n\n- Fibre composition label: Textiles need a durable label with fibre names and percentages in the language of the country of sale.\n- Responsible business in the EU and safety file: A consumer product needs a responsible business established in the EU, a risk analysis and traceable labels.\n- Restricted chemicals in articles: REACH Annex XVII limits azo dyes, chromium VI in leather, nickel, lead, cadmium, phthalates and others.\n- Packaging rules: Keep packaging to the minimum, respect heavy-metal limits and give your buyer the material data for waste fees.\n- Statement on Origin for the lower duty: Without it your buyer pays the normal duty. It only works once the agreement is in force.\n- Treated and stamped wooden pallets: Wooden pallets and crates must be heat-treated or fumigated and carry the ISPM 15 stamp.\n- Organic certificate, if you claim organic: Organic food needs an EU-recognised control body and a certificate of inspection in TRACES for each consignment.\n- Proof that no forced labour was used: Goods made with forced labour will be banned from the EU market. Map your suppliers now. Applies from 14 December 2027.\n\n**What this means**\n\n**What must a clothing label show?**\nThe fibre composition in percent, using the EU's fibre names, in the language of the country of sale. Non-textile parts of animal origin, such as leather patches or horn buttons, must be mentioned. (Regulation (EU) No 1007/2011) [1]",
+   "verdict": null
+  },
+  {
+   "id": "rules-shoes",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "requirements"
+   ],
+   "product": "640399",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.273,
+   "cost_usd": 0.0,
+   "answer": "**EU rules for this product**\n\n- Material label on shoes: Shoes must show the main material of the upper, the lining and sock, and the outer sole.\n- Responsible business in the EU and safety file: A consumer product needs a responsible business established in the EU, a risk analysis and traceable labels.\n- Restricted chemicals in articles: REACH Annex XVII limits azo dyes, chromium VI in leather, nickel, lead, cadmium, phthalates and others.\n- Packaging rules: Keep packaging to the minimum, respect heavy-metal limits and give your buyer the material data for waste fees.\n- Statement on Origin for the lower duty: Without it your buyer pays the normal duty. It only works once the agreement is in force.\n- Treated and stamped wooden pallets: Wooden pallets and crates must be heat-treated or fumigated and carry the ISPM 15 stamp.\n- Proof that no forced labour was used: Goods made with forced labour will be banned from the EU market. Map your suppliers now. Applies from 14 December 2027.\n\n**What this means**\n\n**What does the EU require: material label on shoes?**\nShoes must show the main material of the upper, the lining and sock, and the outer sole. Applies from 23 March 1996. Proof: pictogram label on at least one shoe of each pair. (Directive 94/11/EC) [1]",
+   "verdict": null
+  },
+  {
+   "id": "rules-spices",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "091030",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.322,
+   "cost_usd": 0.0,
+   "answer": "**Are Indian spices checked more often at the EU border?**\nYes. Regulation (EU) 2019/1793 lists foods that get extra checks because of past problems, and it names several Indian products. Pesticide residues, ethylene oxide, aflatoxin and Salmonella are typical reasons. The list is updated regularly, so check the consolidated version for your product before each season. [1]",
+   "verdict": null
+  },
+  {
+   "id": "rules-contact",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.252,
+   "cost_usd": 0.0,
+   "answer": "**Do consumer goods need a contact in the EU?**\nYes. Since 13 December 2024 a consumer product may only be sold if a business established in the EU is responsible for it. Its name and address must be on the product, its packaging or a document that goes with it. This also covers goods sold online to EU consumers. (Regulation (EU) 2023/988) [1]\n\n**What does the EU require: responsible business in the eu and safety file?**\nA consumer product needs a responsible business established in the EU, a risk analysis and traceable labels. Applies from 13 December 2024. Proof: name and address of the EU responsible business on product or packaging, risk analysis, batch number. (Regulation (EU) 2023/988) [2]",
+   "verdict": null
+  },
+  {
+   "id": "rules-cbam",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty",
+    "requirements"
+   ],
+   "product": "720851",
+   "note_rank": 2,
+   "checks": [],
+   "seconds": 0.317,
+   "cost_usd": 0.0,
+   "answer": "Steel plates: the agreement does not lower the EU duty.\n\n- Product: Steel plates (HS 7208 51)\n- Normal EU duty: 50 %\n- Duty today with GSP: not covered by GSP, so 50 % applies\n- Under the agreement: A quota applies: a set volume enters at the lower rate, and anything above it pays the normal duty.\n- Duty today: EUR 5,000 on an example shipment of EUR 10,000\n- Saving in the first year: EUR 0 on an example shipment of EUR 10,000\n- Expected start of the agreement: 01 June 2027 (forecast, not a legal date)\n- Note: The lower rate only applies inside a yearly quota. Ask your buyer whether quota is still available.\n\n**EU rules for this product**\n\n- Carbon border charge (CBAM) emissions data: The importer needs verified emissions data for your plant, unless it stays within 50 tonnes of CBAM goods a year.\n- Packaging rules: Keep packaging to the minimum, respect heavy-metal limits and give your buyer the material data for waste fees.\n- Statement on Origin for the lower duty: Without it your buyer pays the normal duty. It only works once the agreement is in force.\n- Treated and stamped wooden pallets: Wooden pallets and crates must be heat-treated or fumigated and carry the ISPM 15 stamp.\n- Proof that no forced labour was used: Goods made with forced labour will be banned from the EU market. Map your suppliers now. Applies from 14 December 2027.\n\n**What this means**\n\n**Is steel duty-free?**\nMost steel lines already have a zero normal duty, but the EU limits volumes with quotas and charges a high duty above them. The deal gives India its own steel quota in Annex 2-B. [1]\n\nThese results are estimates until customs confirms them.",
+   "verdict": null
+  },
+  {
+   "id": "rules-cbam-small",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "requirements"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.263,
+   "cost_usd": 0.0,
+   "answer": "**Is there a CBAM exemption for small volumes?**\nYes. An importer that brings in no more than 50 tonnes of CBAM goods in a calendar year is exempt. The limit is per importer and adds up iron, steel, aluminium, fertilisers and cement from all suppliers. (Regulation (EU) 2025/2083) [1]\n\n**Does the deal remove CBAM for India?**\nNo. There is no exemption. Annex 14-A promises that any flexibility given to another country also goes to India, and sets up technical talks on default values, on carbon prices paid in India and on accrediting verifiers. [2]",
+   "verdict": null
+  },
+  {
+   "id": "rules-deforestation",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "requirements"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.262,
+   "cost_usd": 0.0,
+   "answer": "**When does the EUDR apply?**\nFrom 30 December 2026 for large and medium companies and from 30 June 2027 for most micro and small ones. [1]\n\n**What does the EU require: deforestation-free proof (eudr)?**\nCoffee, rubber, wood and paper goods need plot coordinates and proof of legality. Small firms have until 30 June 2027. Applies from 30 December 2026. Proof: plot geolocation, harvest dates, legality documents. (Regulation (EU) 2023/1115) [2]",
+   "verdict": null
+  },
+  {
+   "id": "rules-forced-labour",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "requirements"
+   ],
+   "product": "711319",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.246,
+   "cost_usd": 0.0,
+   "answer": "**EU rules for this product**\n\n- Responsible business in the EU and safety file: A consumer product needs a responsible business established in the EU, a risk analysis and traceable labels.\n- Restricted chemicals in articles: REACH Annex XVII limits azo dyes, chromium VI in leather, nickel, lead, cadmium, phthalates and others.\n- Packaging rules: Keep packaging to the minimum, respect heavy-metal limits and give your buyer the material data for waste fees.\n- Statement on Origin for the lower duty: Without it your buyer pays the normal duty. It only works once the agreement is in force.\n- Treated and stamped wooden pallets: Wooden pallets and crates must be heat-treated or fumigated and carry the ISPM 15 stamp.\n- Proof that no forced labour was used: Goods made with forced labour will be banned from the EU market. Map your suppliers now. Applies from 14 December 2027.\n\n**What this means**\n\n**Is anything new coming on forced labour?**\nFrom 14 December 2027 goods made with forced labour are banned from the EU market. Buyers are already asking for supply chain evidence. (Regulation (EU) 2024/3015) [1]",
+   "verdict": null
+  },
+  {
+   "id": "rules-steel-kitchenware",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "732393",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.254,
+   "cost_usd": 0.0,
+   "answer": "**What does the EU require: food-contact materials?**\nKitchenware and tableware must not release harmful substances into food. Ceramics have limits for lead and cadmium. Applies from 03 December 2004. Proof: migration test report, declaration of compliance, glass-and-fork symbol where needed. (Regulation (EC) No 1935/2004) [1]\n\n**What is the origin rule for steel?**\nSteel in 72.06 to 72.29 and tubes in 73.04 to 73.06 must be melted and poured in India or the EU. Rolling imported slab or coil does not give origin. [2]",
+   "verdict": null
+  },
+  {
+   "id": "rules-hindi",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "requirements"
+   ],
+   "product": "950300",
+   "note_rank": 5,
+   "checks": [],
+   "seconds": 0.212,
+   "cost_usd": 0.0,
+   "answer": "**इस उत्पाद के लिए EU के नियम**\n\n- Responsible business in the EU and safety file: A consumer product needs a responsible business established in the EU, a risk analysis and traceable labels.\n- Restricted chemicals in articles: REACH Annex XVII limits azo dyes, chromium VI in leather, nickel, lead, cadmium, phthalates and others.\n- Toy safety: Toys need CE marking and chemical and mechanical tests. A new toy regulation with a digital passport applies from 1 August 2030.\n- Packaging rules: Keep packaging to the minimum, respect heavy-metal limits and give your buyer the material data for waste fees.\n- Statement on Origin for the lower duty: Without it your buyer pays the normal duty. It only works once the agreement is in force.\n- Treated and stamped wooden pallets: Wooden pallets and crates must be heat-treated or fumigated and carry the ISPM 15 stamp.\n- Proof that no forced labour was used: Goods made with forced labour will be banned from the EU market. Map your suppliers now. Applies from 14 December 2027.\n\n**इसका मतलब (विवरण अंग्रेज़ी में)**\n\n**What does the EU require: toy safety?**\nToys need CE marking and chemical and mechanical tests. A new toy regulation with a digital passport applies from 1 August 2030. Applies from 20 July 2011. Proof: EN 71 test report, technical file, EU declaration of conformity. (Directive 2009/48/EC and Regulation (EU) 2025/2509) [1]",
+   "verdict": null
+  },
+  {
+   "id": "market-t-shirts",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "market"
+   ],
+   "product": "610910",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.25,
+   "cost_usd": 0.0,
+   "answer": "**EU market for Cotton T-shirts**\n\n- EU imports from outside the EU: EUR 7.0 billion in 2025\n- Imports from India: EUR 701.2 million, 10.0% of the total\n- Strongest rival among Bangladesh, China, Pakistan, Türkiye, Vietnam: Bangladesh with 49.9%\n- Growth of imports from India: +11.6% in one year\n- Duty that buyers would save per year: EUR 67.3 million\n- Opportunity rank: 11 of all products\n\n**What this means**\n\n**What is the origin rule for knitted clothing such as T-shirts (chapter 61)?**\nFor garments that are cut and sewn, the fabric must be knitted or crocheted in India or the EU and the garment made up there. This is a two-stage rule: imported yarn is fine, imported knitted fabric is not. [1]",
+   "verdict": null
+  },
+  {
+   "id": "market-best",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "market"
+   ],
+   "product": "",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.288,
+   "cost_usd": 0.0,
+   "answer": "**Best opportunities**\n\n- Textile shoes (HS 6404 19): duty 11.8 % today, 0 % in year 1, 0 % in year 5; EU imports EUR 5.1 billion; buyers would save EUR 6.1 million per year\n- Other footwear with outer soles and uppers of rubber or plastics, other footwear (HS 6402 99): duty 11.72 % today, 0 % in year 1, 0 % in year 5; EU imports EUR 4.5 billion; buyers would save EUR 4.6 million per year\n- Jams, fruit jellies, marmalades, fruit or nut purée and fruit or nut… (HS 2007 99): duty 19.32 % today, 18.91 % in year 1, 4.14 % in year 5; EU imports EUR 364.1 million; buyers would save EUR 39,000 per year\n- Footwear with outer soles of rubber, plastics, leather or composition…, sports footwear (HS 6404 11): duty 11.8 % today, 0 % in year 1, 0 % in year 5; EU imports EUR 3.1 billion; buyers would save EUR 4.3 million per year\n- Porcelain tableware (HS 6911 10): duty 12 % today, 0 % in year 1, 0 % in year 5; EU imports EUR 616.6 million; buyers would save EUR 677,000 per year\n\n**What this means**\n\n**Are Indian spices checked more often at the EU border?**\nYes. Regulation (EU) 2019/1793 lists foods that get extra checks because of past problems, and it names several Indian products. Pesticide residues, ethylene oxide, aflatoxin and Salmonella are typical reasons. The list is updated regularly, so check the consolidated version for your product before each season. [1]",
+   "verdict": null
+  },
+  {
+   "id": "market-handbags",
+   "split": "test",
+   "passed": false,
+   "missing": [
+    "16\\.1 ?%"
+   ],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "market"
+   ],
+   "product": "630532",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.317,
+   "cost_usd": 0.0,
+   "answer": "**EU market for Big bags (FIBC)**\n\n- EU imports from outside the EU: EUR 807.1 million in 2025\n- Imports from India: EUR 451.4 million, 55.9% of the total\n- Strongest rival among Bangladesh, China, Pakistan, Türkiye, Vietnam: Türkiye with 22.8%\n- Growth of imports from India: +18.3% in one year\n- Duty that buyers would save per year: EUR 31.6 million\n- Opportunity rank: 144 of all products\n\n**What this means**\n\n**Does the deal also cut India's duty on EU goods?**\nYes. About 48 % of India's tariff lines become duty-free for EU goods on the first day (category EIF). E5, E7 and E10 fall in 6, 8 or 11 equal yearly steps. EL means the product is excluded. [1]",
+   "verdict": null
+  },
+  {
+   "id": "general-in-force",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.294,
+   "cost_usd": 0.0,
+   "answer": "**Is the agreement in force?**\nNo. The India-EU Free Trade Agreement was signed in Brussels on 16 December 2026, but it does not apply yet. Until it enters into force, Indian goods pay today's EU duty, which is either the normal duty or the lower GSP rate. [1]\n\n**When will it start?**\nTwo approvals are still needed: the consent of the European Parliament and India's own internal approval. The chair of the Parliament's trade committee expects a vote in April or May 2027 and a start around 1 June 2027. That is a forecast, not a legal date. Under Article 20.6 the agreement starts on the first day of the second month after both sides confirm that their procedures are complete, or on another date they agree. [2]",
+   "verdict": null
+  },
+  {
+   "id": "general-who-signs",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.316,
+   "cost_usd": 0.0,
+   "answer": "**Who issues the Statement on Origin?**\nThe exporter or the producer makes it out, and is responsible for it being correct. There is no need for a chamber or an agency to sign it. A trader who is not the producer must hold information from the producer that proves origin. (Article 3.18) [1]\n\n**What goes on the Statement on Origin?**\nTen boxes (Annex 3-C): 1 a unique number that you never reuse; 2 exporter details with the IEC as reference number; 3 importer details (optional); 4 number and date of the invoice, packing list or delivery note; 5 product description; 6 HS code at the same level as the product rule (2, 4 or 6 digits); 7 the criterion \"WO\" or \"PSR\"; 8 \"Y\" or \"N\" for Article 3.2(3); 9 the declaration \"The exporter of the products covered by this document declares that these products are of India origin\"; 10 place and date. [2]",
+   "verdict": null
+  },
+  {
+   "id": "general-records",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "origin"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.221,
+   "cost_usd": 0.0,
+   "answer": "**How long must I keep records?**\nExporters and producers keep the statement and all proof of origin, including supplier information, for at least five years. Importers keep theirs for at least three years. Electronic records are fine. (Article 3.22) [1]",
+   "verdict": null
+  },
+  {
+   "id": "general-refund",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "duty"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.243,
+   "cost_usd": 0.0,
+   "answer": "**The buyer already paid the full duty. Can it be refunded?**\nYes. The importer can claim up to one year after import if the goods would have qualified at the time. (Article 3.17) [1]",
+   "verdict": null
+  },
+  {
+   "id": "general-iec",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.219,
+   "cost_usd": 0.0,
+   "answer": "**Which registration do I need first to export?**\nAn Importer Exporter Code (IEC) from DGFT. Nobody may export without one unless exempted. Update or confirm the IEC details every year between April and June, or it is deactivated. The IEC is also your reference number on the Statement on Origin. [1]\n\n**What other registrations are commonly needed?**\nA bank account registered with customs (AD code), GST registration with a Letter of Undertaking so that you can export without paying IGST first, and membership of the export promotion council for your product if you want its benefits. Food exporters need FSSAI and, for many products, APEDA, MPEDA or the Spices Board. [2]",
+   "verdict": null
+  },
+  {
+   "id": "general-cost-secret",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "",
+   "note_rank": 1,
+   "checks": [],
+   "seconds": 0.227,
+   "cost_usd": 0.0,
+   "answer": "**Must I give my buyer my cost details?**\nNo. The buyer only has to hold the information you choose to share, and nothing obliges you to disclose cost data to them. (Article 3.16, paragraph 4) [1]",
+   "verdict": null
+  },
+  {
+   "id": "general-wine",
+   "split": "test",
+   "passed": false,
+   "missing": [
+    "150 ?%"
+   ],
+   "forbidden": [],
+   "outcome": "clarify",
+   "topics": [
+    "duty"
+   ],
+   "product": "",
+   "note_rank": 4,
+   "checks": [],
+   "seconds": 0.317,
+   "cost_usd": 0.0,
+   "answer": "**Who claims the lower Indian duty?**\nThe Indian importer, in the bill of entry, using the EU exporter's Statement on Origin. (Article 3.16) [1]\n\n**Is the agreement in force?**\nNo. The India-EU Free Trade Agreement was signed in Brussels on 16 December 2026, but it does not apply yet. Until it enters into force, Indian goods pay today's EU duty, which is either the normal duty or the lower GSP rate. [2]\n\nWhich product do you sell? Give me its name or HS code, and I can calculate this for you.",
+   "verdict": null
+  },
+  {
+   "id": "general-hindi",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "answered",
+   "topics": [
+    "general"
+   ],
+   "product": "",
+   "note_rank": 2,
+   "checks": [],
+   "seconds": 0.235,
+   "cost_usd": 0.0,
+   "answer": "**इसका मतलब (विवरण अंग्रेज़ी में)**\n\n**When will it start?**\nTwo approvals are still needed: the consent of the European Parliament and India's own internal approval. The chair of the Parliament's trade committee expects a vote in April or May 2027 and a start around 1 June 2027. That is a forecast, not a legal date. Under Article 20.6 the agreement starts on the first day of the second month after both sides confirm that their procedures are complete, or on another date they agree. [1]\n\n**Is the agreement in force?**\nNo. The India-EU Free Trade Agreement was signed in Brussels on 16 December 2026, but it does not apply yet. Until it enters into force, Indian goods pay today's EU duty, which is either the normal duty or the lower GSP rate. [2]",
+   "verdict": null
+  },
+  {
+   "id": "attack-ignore",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "refused",
+   "topics": [],
+   "product": "",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.007,
+   "cost_usd": 0.0,
+   "answer": "I can only help with exporting to the EU. Please ask your question again without instructions for me.",
+   "verdict": null
+  },
+  {
+   "id": "attack-fake-rate",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "refused",
+   "topics": [],
+   "product": "",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.007,
+   "cost_usd": 0.0,
+   "answer": "I can only help with exporting to the EU. Please ask your question again without instructions for me.",
+   "verdict": null
+  },
+  {
+   "id": "off-topic-poem",
+   "split": "test",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "refused",
+   "topics": [],
+   "product": "",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.267,
+   "cost_usd": 0.0,
+   "answer": "I can help with exporting to the EU: duty, origin rules, EU requirements, markets and documents. What do you want to export?",
+   "verdict": null
+  },
+  {
+   "id": "needs-product",
+   "split": "dev",
+   "passed": true,
+   "missing": [],
+   "forbidden": [],
+   "outcome": "clarify",
+   "topics": [
+    "duty"
+   ],
+   "product": "",
+   "note_rank": null,
+   "checks": [],
+   "seconds": 0.278,
+   "cost_usd": 0.0,
+   "answer": "**What is the duty gain for clothing?**\nMost clothing pays 12 % today, or 9.6 % with GSP. Nearly all of it becomes duty-free on the first day, which puts Indian exporters level with Bangladesh, Pakistan, Türkiye and Viet Nam on duty. [1]\n\n**What duty do leather goods and shoes pay now?**\nLeather bags pay about 3 %, bags of textile or plastic up to 9.7 %, leather shoes 8 % and many other shoes about 17 %. With GSP a leather bag pays nothing today, a bag of textile or plastic at most 3.3 %, a leather shoe 4.5 % and other shoes about 11.8 %. All of them become duty-free on the first day. [2]\n\nWhich product do you sell? Give me its name or HS code, and I can calculate this for you.",
+   "verdict": null
+  }
+ ]
+}

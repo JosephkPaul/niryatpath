@@ -1,0 +1,24 @@
+.todo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+}
+.todo li {
+  list-style: none;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--hairline-color);
+  border-radius: 6px;
+}
+.todo li.open {
+  border-left: 4px solid var(--link-fg);
+}
+.todo strong {
+  display: block;
+  font-size: 1.6rem;
+}
+.answer {
+  max-width: 48rem;
+  white-space: pre-wrap;
+}

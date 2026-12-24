@@ -1,0 +1,29 @@
+groups:
+  - name: niryatpath
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        annotations:
+          summary: "{{ $labels.job }} does not answer"
+      - alert: ManyErrors
+        expr: |
+          sum(rate(niryat_http_request_seconds_count{status=~"5.."}[5m]))
+            / sum(rate(niryat_http_request_seconds_count[5m])) > 0.02
+        for: 5m
+        annotations:
+          summary: "More than 2 % of the requests fail"
+      - alert: SlowPages
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(niryat_http_request_seconds_bucket{route!~".*/assistant/.*"}[5m]))) > 1
+        for: 10m
+        annotations:
+          summary: "5 % of the requests take longer than one second"
+      - alert: AnswersFallBack
+        expr: |
+          sum(rate(niryat_answers_total{outcome="fallback"}[30m]))
+            / sum(rate(niryat_answers_total[30m])) > 0.1
+        for: 15m
+        annotations:
+          summary: "More than 10 % of the answers come from the template, so the model often fails its checks"

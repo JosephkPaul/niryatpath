@@ -231,7 +231,7 @@
      "trade"
     ],
     "summary": "Agreement",
-    "description": "Whether the agreement applies, and since or from when.",
+    "description": "Whether the agreement applies, since or from when, and the latest official news.",
     "operationId": "agreement_api_v1_agreement_get",
     "responses": {
      "200": {
@@ -1474,13 +1474,21 @@
       "type": "string",
       "format": "date",
       "title": "Start"
+     },
+     "news": {
+      "items": {
+       "$ref": "#/components/schemas/News"
+      },
+      "type": "array",
+      "title": "News"
      }
     },
     "type": "object",
     "required": [
      "signed_on",
      "in_force",
-     "start"
+     "start",
+     "news"
     ],
     "title": "Agreement"
    },
@@ -2518,6 +2526,48 @@
      "created_at"
     ],
     "title": "MessageInfo"
+   },
+   "News": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "published_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published On"
+     },
+     "comment": {
+      "type": "string",
+      "title": "Comment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "url",
+     "title",
+     "published_on",
+     "comment"
+    ],
+    "title": "News",
+    "description": "An official publication that a person has checked."
    },
    "NextStep": {
     "properties": {

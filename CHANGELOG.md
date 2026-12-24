@@ -18,8 +18,18 @@ follow [Semantic Versioning](https://semver.org/).
 - Evaluation with 48 questions and a quality gate.
 - Web app in English and Hindi, tested in a browser for journeys and accessibility.
 - One command that builds and starts everything: `scripts/dev.ps1`.
+- Container images and an open-source stack with one command: `scripts/stack.ps1`.
+- Search inside PostgreSQL: BM25 in SQL, vectors with `pgvector`, and repair of typing mistakes before every search.
+- A daily look at official sources. Staff decide which news exporters see.
+- Back office (Django) with reviews that become evaluation questions, checks of notes, and a cost report.
+- Analyst console (Streamlit) with markets, a search laboratory and evaluation results.
+- Dashboards and alerts (Prometheus, Grafana) and traces of the assistant (MLflow).
+- Lakehouse on open-source Spark and Delta Lake: streaming ingestion, quarantine, history with `MERGE`, and gold tables from
+  the same SQL as DuckDB.
 
 ### Fixed
 
 - Today's GSP duties: 427 tariff lines keep an older, lower rate (Article 7(3) of Regulation 978/2012), and rates up to 1 %
   are not charged. For 381 more lines the older rate is uncertain, so the app asks the user to check TARIC.
+- Averages that end in 5 are now rounded the same way by every engine. Some duties of products changed by 0.01 points.
+- Personal identifiers are removed before the assistant starts, so they cannot reach a trace.

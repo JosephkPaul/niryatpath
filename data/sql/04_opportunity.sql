@@ -65,9 +65,15 @@ signals AS (
 scored AS (
   SELECT
     *,
-    ROUND(
-      35 * duty_score + 25 * size_score + 20 * presence_score + 10 * growth_score + 10 * headroom_score,
-      1
+    -- As in product_duty: rounded as a DECIMAL, so that every engine gives the same score and the same rank.
+    CAST(
+      ROUND(
+        CAST(
+          35 * duty_score + 25 * size_score + 20 * presence_score + 10 * growth_score + 10 * headroom_score
+          AS DECIMAL(18, 9)
+        ),
+        1
+      ) AS DOUBLE
     ) AS score
   FROM signals
 )
@@ -96,9 +102,9 @@ SELECT
   ROUND(yearly_saving_eur) AS yearly_saving_eur,
   quota_lines,
   is_simple,
-  ROUND(duty_score, 3) AS duty_score,
-  ROUND(size_score, 3) AS size_score,
-  ROUND(presence_score, 3) AS presence_score,
-  ROUND(growth_score, 3) AS growth_score,
-  ROUND(headroom_score, 3) AS headroom_score
+  CAST(ROUND(CAST(duty_score AS DECIMAL(18, 9)), 3) AS DOUBLE) AS duty_score,
+  CAST(ROUND(CAST(size_score AS DECIMAL(18, 9)), 3) AS DOUBLE) AS size_score,
+  CAST(ROUND(CAST(presence_score AS DECIMAL(18, 9)), 3) AS DOUBLE) AS presence_score,
+  CAST(ROUND(CAST(growth_score AS DECIMAL(18, 9)), 3) AS DOUBLE) AS growth_score,
+  CAST(ROUND(CAST(headroom_score AS DECIMAL(18, 9)), 3) AS DOUBLE) AS headroom_score
 FROM scored

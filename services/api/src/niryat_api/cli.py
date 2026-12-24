@@ -6,10 +6,10 @@ import asyncio
 import json
 import logging
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -29,37 +29,80 @@ async def _services() -> AsyncIterator[Services]:
         await services.close()
 
 
+def _needs_other_loop() -> bool:
+    """The PostgreSQL driver cannot use the default event loop of Windows."""
+    return sys.platform == "win32" and get_settings().is_postgres
+
+
+def _event_loop(use_subprocess: bool = False) -> asyncio.AbstractEventLoop:
+    return asyncio.SelectorEventLoop()
+
+
+def _wait[T](work: Coroutine[Any, Any, T]) -> T:
+    return asyncio.run(work, loop_factory=_event_loop if _needs_other_loop() else None)
+
+
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     """Run the API and, if it was built, the web app."""
     import uvicorn
 
-    uvicorn.run("niryat_api.main:create_app", factory=True, host=host, port=port, log_config=None)
+    loop = "niryat_api.cli:_event_loop" if _needs_other_loop() else "auto"
+    uvicorn.run("niryat_api.main:create_app", factory=True, host=host, port=port, log_config=None, loop=loop)
 
 
 @app.command()
 def prepare() -> None:
     """Create the database, load the data and build the search index. ``serve`` does the same on its first start."""
 
+    from niryat_api.assistant.checkpoints import open_checkpointer
+
     async def run() -> None:
-        async with _services():
+        async with _services() as services, open_checkpointer(services.settings):
             typer.echo("Database, data and search index are ready.")
 
-    asyncio.run(run())
+    _wait(run())
+
+
+@app.command()
+def download_models() -> None:
+    """Fetch the search models, so that a later start needs no internet. Used while building the container image."""
+    from niryat_api.search.embedding import create_embedder
+    from niryat_api.search.rerank import create_reranker
+
+    settings = get_settings()
+    create_embedder(settings).query("ready")
+    create_reranker(settings)
+    typer.echo(f"The models are in {settings.model_folder}.")
 
 
 @app.command()
 def worker() -> None:
     """Run background jobs until you stop it."""
     from niryat_api.jobs import work_forever
+    from niryat_api.watch import watch_forever
 
     configure_logging(as_json=get_settings().log_json)
 
     async def run() -> None:
-        async with _services() as services:
-            await work_forever(services)
+        async with _services() as services, asyncio.TaskGroup() as tasks:
+            tasks.create_task(work_forever(services))
+            if services.settings.watch_daily:
+                tasks.create_task(watch_forever(services.database))
 
-    asyncio.run(run())
+    _wait(run())
+
+
+@app.command()
+def watch(days: Annotated[int, typer.Option(help="How far to look back.")] = 30) -> None:
+    """Look for new EU acts and official news about trade with India. The back office shows what it finds."""
+    from niryat_api.watch import check_sources
+
+    async def run() -> int:
+        async with _services() as services:
+            return await check_sources(services.database, days)
+
+    typer.echo(f"{_wait(run())} new items.")
 
 
 @app.command()
@@ -77,7 +120,7 @@ def mcp() -> None:
         async with _services() as services:
             await create_mcp(services).run_stdio_async()
 
-    asyncio.run(run())
+    _wait(run())
 
 
 @app.command()
@@ -121,7 +164,7 @@ def ask(
             for source in state["answer"]["sources"]:
                 typer.echo(f"[{source['number']}] {source['title']}: {source['heading']} ({source['url']})")
 
-    asyncio.run(run())
+    _wait(run())
 
 
 @app.command()
@@ -161,7 +204,7 @@ def evaluate(
                 on_result=show,
             )
 
-    results = asyncio.run(run())
+    results = _wait(run())
     numbers = runner.summarise(results)
     path = report.write(out, name, settings, numbers, results)
     if settings.mlflow_tracking_uri:
@@ -200,7 +243,7 @@ def staff(email: str) -> None:
         await database.close()
         return int(getattr(result, "rowcount", 0))
 
-    typer.echo("Done." if asyncio.run(run()) else "There is no account with this email.")
+    typer.echo("Done." if _wait(run()) else "There is no account with this email.")
 
 
 if __name__ == "__main__":

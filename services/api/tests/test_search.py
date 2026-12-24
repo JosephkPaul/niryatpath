@@ -21,10 +21,10 @@ def test_tokenizer_handles_plurals_stop_words_and_hindi() -> None:
     assert "duty" in tokenize("टी-शर्ट पर शुल्क क्या है?")
 
 
-def test_bm25_prefers_rare_words_and_repairs_typing_mistakes() -> None:
+def test_bm25_prefers_rare_words_and_typing_mistakes_are_repaired() -> None:
     index = Bm25(DOCUMENTS)
     assert index.search("cotton yarn", 2) == [3, 1]
-    assert index.search("turmric", 1) == [0]
+    assert index.vocabulary.repair("Turmric powder") == "turmeric powder"
     assert index.search("rocket", 5) == []
 
 

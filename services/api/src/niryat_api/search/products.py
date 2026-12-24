@@ -69,6 +69,7 @@ class ProductSearch:
         text = query.strip()
         if re.fullmatch(r"[\d.\s]{2,14}", text) and len(digits(text)) >= 2:
             return self._by_prefix(digits(text), limit)
+        text = await self._source.corrected(text)
         wanted = set(tokenize(text))
         hits = []
         for candidate in await self._source.candidates(text, 40):

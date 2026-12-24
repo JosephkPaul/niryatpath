@@ -5,6 +5,8 @@
 - `main` is always releasable. Nobody pushes to it directly.
 - Work happens on short branches: `feat/...`, `fix/...`, `docs/...`, `chore/...`.
 - Every change goes through a pull request with green checks, and is merged by a person.
+- Small pull requests are squashed. The three stages build on each other, so their pull requests are merged in order with
+  "Create a merge commit". A squash would give the next stage conflicts with its own history.
 - Commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/), for example
   `feat(origin): evaluate bilateral cumulation`.
 - Releases are Git tags with semantic versions. Each one has an entry in [CHANGELOG.md](CHANGELOG.md).
@@ -24,11 +26,15 @@ Run the same checks as CI before you push:
 ```powershell
 uv run ruff format --check .
 uv run ruff check .
-uv run mypy packages services/api/src
+uv run mypy packages services/api services/console lakehouse/src
 uv run pytest -n auto
 ```
 
-`uv run pre-commit install` runs the quick ones on every commit.
+`uv run pre-commit install` runs the quick ones on every commit. The tests of the lakehouse need Spark and run in Docker:
+
+```powershell
+docker compose --project-directory infra/compose --profile lakehouse run --rm --build spark-tests
+```
 
 ## Definition of done
 

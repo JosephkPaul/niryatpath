@@ -50,6 +50,8 @@ class State(TypedDict, total=False):
     """Plain data only, so that a checkpoint written today can still be read after the next release."""
 
     question: str
+    #: Kinds of personal identifiers that were taken out of the question.
+    removed: list[str]
     history: list[Turn]
     page_product: str
     language: Language
@@ -139,8 +141,8 @@ async def guard(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
         "answer": {},
         "asks_for_product": False,
     }
-    if checked.removed:
-        _say("notice", removed=list(checked.removed))
+    if removed := [*state.get("removed", []), *checked.removed]:
+        _say("notice", removed=removed)
     if checked.is_attack:
         log.warning("prompt_injection_blocked")
         fresh |= _answer(_REFUSALS["attack"][checked.language], "refused", fresh)  # type: ignore[arg-type]

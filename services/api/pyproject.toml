@@ -30,7 +30,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-postgres = ["psycopg[binary,pool]>=3.3", "pgvector>=0.5", "langgraph-checkpoint-postgres>=3.3"]
+postgres = ["psycopg[binary,pool]>=3.3", "langgraph-checkpoint-postgres>=3.3"]
 chroma = ["chromadb>=1.5"]
 crew = ["crewai>=1.15"]
 anthropic = ["langchain-anthropic>=1.9"]
