@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -55,12 +57,12 @@ def test_everything_that_the_workflows_need_is_set(
 ) -> None:
     typed = {
         "1/7": "deploy-token",
-        "2/7": "ai-token",
-        "3/7": OWNER,
-        "4/7": "nak_live_1",
-        "5/7": "storage-secret-0123456789",
-        "6/7": "sender@gmail.com",
-        "7/7": "abcd efgh ijkl mnop",
+        "2/7": "nak_live_1",
+        "3/7": "storage-secret-0123456789",
+        "4/7": "sender@gmail.com",
+        "5/7": "abcd efgh ijkl mnop",
+        "6/7": "ai-token",
+        "7/7": OWNER,
         "1/4": "https://niryatpath-api.onrender.com/",
         "2/4": "https://niryatpath-engine.onrender.com",
         "3/4": "https://api.render.com/deploy/srv-1?key=one",
@@ -70,14 +72,18 @@ def test_everything_that_the_workflows_need_is_set(
     order: list[str] = []
     copied: list[str] = []
     roles: list[tuple[str, str]] = []
+    asked: list[str] = []
 
-    def github(kind: str, _: str, name: str, *body: str, value: str | None = None) -> str:
+    def github(kind: str, action: str, name: str, *body: str, value: str | None = None) -> str:
+        if action == "list":
+            return "\n".join(order)
         assert (kind == "secret") == (value is not None), "a secret never stands in the command itself"
         known[name] = value if value is not None else body[1]
         order.append(name)
         return ""
 
     def answer(question: str) -> str:
+        asked.append(question)
         return next((text for number, text in typed.items() if number in question), "")
 
     for check in ("check_deploy_token", "check_ai_token", "check_mail"):
@@ -85,6 +91,7 @@ def test_everything_that_the_workflows_need_is_set(
     monkeypatch.setattr(setup, "check_database", lambda _: None)
     monkeypatch.setattr(setup, "let_the_worker_in", lambda *values: roles.append(values))
     monkeypatch.setattr(setup, "github", github)
+    monkeypatch.setattr(setup, "sign_in_to_github", lambda: None)
     monkeypatch.setattr(setup, "copy", copied.append)
     monkeypatch.setattr(setup, "getpass", answer)
     monkeypatch.setattr("builtins.input", answer)
@@ -106,6 +113,51 @@ def test_everything_that_the_workflows_need_is_set(
     assert not [
         name for name, value in known.items() if value in printed and name.endswith(("KEY", "SECRET"))
     ]
+
+    # Started again, it does not ask for what is shown only once and is safe already.
+    asked.clear()
+    setup.main()
+    assert [question[1:4] for question in asked if "/7 " in question] == ["6/7", "7/7"]
+
+
+def test_a_refusal_does_not_lose_the_value(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sent: list[str] = []
+
+    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        sent.append(options["input"])
+        if len(sent) == 1:
+            raise subprocess.CalledProcessError(4, command, stderr="please run: gh auth login")
+        return subprocess.CompletedProcess(command, 0, stdout="done\n")
+
+    monkeypatch.setattr(setup.subprocess, "run", run)
+    monkeypatch.setattr("builtins.input", lambda _: "")
+    assert setup.github("secret", "set", "NAME", value="only-once") == "done"
+    assert sent == ["only-once"] * 2
+    printed = capsys.readouterr().out
+    assert "gh auth login" in printed
+    assert "only-once" not in printed
+
+
+def test_one_press_of_ctrl_c_does_not_stop(setup: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    presses: list[str | type[BaseException]] = [
+        KeyboardInterrupt,
+        "value",
+        KeyboardInterrupt,
+        KeyboardInterrupt,
+    ]
+
+    def typed(_: str) -> str:
+        press = presses.pop(0)
+        if isinstance(press, str):
+            return press
+        raise press()
+
+    monkeypatch.setattr("builtins.input", typed)
+    assert setup.read("?") == "value"
+    with pytest.raises(KeyboardInterrupt):
+        setup.read("?")
 
 
 def test_the_order_at_render_is_that_of_the_blueprint(setup: ModuleType) -> None:

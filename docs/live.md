@@ -32,8 +32,9 @@ Why it is built like this: [decision 18](adr/0018-live-on-free-plans.md).
 Do these steps yourself, because they need your passwords. If a page asks for a payment card, stop: nothing here needs one.
 Enter every value with the command beside it. The command asks for the value, so it does not stay in your history.
 
-**The short way.** `live-setup.cmd` asks for the values one after the other, checks them, makes our own keys and the role of the
-Worker, and sends everything to GitHub. For Render it copies each value for you. The steps below say what it does, and where the
+**The short way.** `live-setup.cmd` first signs you in to GitHub. Then it asks for the values one after the other, checks them,
+makes our own keys and the role of the Worker, and saves everything at GitHub. Started again, it leaves out what is saved, and
+`new` behind the account ID asks for everything. For Render it copies each value for you. The steps below say what it does, and where the
 pages are:
 
 ```powershell
