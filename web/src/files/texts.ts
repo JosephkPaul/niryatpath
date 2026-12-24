@@ -21,7 +21,7 @@ export const texts = {
     drop: "Drop the PDFs here",
     empty: "You have no documents yet.",
     hint: `Up to ${megabytes(LIMITS.bytes)} and ${LIMITS.pages.toLocaleString("en-IN")} pages for each PDF. Scans work too, but take longer.`,
-    private: "Only you can see your documents. They are never used to train a model.",
+    private: "Only you can see your documents. They are never used to train a model. Please keep your own copies.",
     pages,
     scanned: (count: number) => `${pages(count)} read from a scan`,
     unfinished: "Not complete. Add the same PDF again to go on.",

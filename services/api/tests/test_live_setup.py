@@ -68,7 +68,9 @@ def test_everything_that_the_workflows_need_is_set(
         "3/4": "https://api.render.com/deploy/srv-1?key=one",
         "4/4": "https://api.render.com/deploy/srv-2?key=two",
     }
-    known = {"LIVE_ADDRESS": "", "STORAGE_ENDPOINT": ""}  # public, and set by hand
+    typed["workers.dev"] = "https://niryatpath.somebody.workers.dev/"
+    typed["S3 endpoint"] = "https://br-1.storage.c-5.ap-southeast-1.aws.neon.tech"
+    known: dict[str, str] = {}
     order: list[str] = []
     copied: list[str] = []
     roles: list[tuple[str, str]] = []
@@ -114,10 +116,32 @@ def test_everything_that_the_workflows_need_is_set(
         name for name, value in known.items() if value in printed and name.endswith(("KEY", "SECRET"))
     ]
 
-    # Started again, it does not ask for what is shown only once and is safe already.
+    assert known["LIVE_ADDRESS"] == "https://niryatpath.somebody.workers.dev"
+
+    # Started again after an interruption, it does not ask for what is shown only once and is safe already.
+    order.remove("CLOUDFLARE_ACCOUNT_ID")
     asked.clear()
     setup.main()
     assert [question[1:4] for question in asked if "/7 " in question] == ["6/7", "7/7"]
+
+    # New keys would stop the running app, so they need a clear word.
+    before, roles[:] = dict(known), []
+    with pytest.raises(SystemExit, match="new"):
+        setup.main()
+    assert known == before
+    assert not roles
+    monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT, "new"])
+    setup.main()
+    assert known["JWT_SECRET"] != before["JWT_SECRET"]
+
+
+def test_a_lost_value_is_copied_again(setup: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    typed = ["again", "Again ", ""]
+    copied: list[str] = []
+    monkeypatch.setattr(setup, "copy", copied.append)
+    monkeypatch.setattr("builtins.input", lambda _: typed.pop(0))
+    setup.hand_over("key", "?")
+    assert copied == ["key"] * 3
 
 
 def test_a_refusal_does_not_lose_the_value(

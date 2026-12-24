@@ -168,11 +168,37 @@ def save(**values: str) -> None:
     print("  Saved at GitHub.")
 
 
+def hand_over(value: str, question: str) -> None:
+    copy(value)
+    while read(question).lower() == "again":
+        copy(value)
+
+
 def set_up(account: str, *, everything: bool = False) -> None:
     sign_in_to_github()
-    saved = set(github("secret", "list", "--json", "name", "--jq", ".[].name").split())
+    names = ("list", "--json", "name", "--jq", ".[].name")
+    saved = set(github("secret", *names).split())
+    variables = set(github("variable", *names).split())
+    is_running = "CLOUDFLARE_ACCOUNT_ID" in variables
+    if is_running and not everything:
+        sys.exit(
+            'Everything is saved already. "new" behind the account ID makes new keys. Then the app stops until Render has'
+            " them too and a release has run, everybody signs in again, and the older backups need the older password."
+        )
     if everything:
         saved.clear()
+    addresses = {
+        "LIVE_ADDRESS": (
+            "Address of the app: https://niryatpath.<your name at Cloudflare>.workers.dev",
+            r"workers\.dev",
+        ),
+        "STORAGE_ENDPOINT": ('Address of the storage: Neon, "Storage", "S3 endpoint"', r"neon\.tech"),
+    }
+    for variable, (question, domain) in addresses.items():
+        if variable not in variables:
+            check = matches(rf"https://[\w.-]+\.{domain}/?", "It does not look like that.")
+            address = ask(question, check, is_secret=False).rstrip("/")
+            github("variable", "set", variable, "--body", address)
     print(
         "GitHub is ready. This asks for 7 values, and later for 4 from Render. If a page wants a card, stop there."
     )
@@ -226,8 +252,16 @@ def set_up(account: str, *, everything: bool = False) -> None:
         BACKUP_PASSWORD=backup,
     )
 
-    print("\nNow Render: https://dashboard.render.com/blueprint/new")
-    print('Connect GitHub, only for "niryatpath", and choose the repository. Render then asks for 6 values.')
+    if is_running:
+        print(
+            '\nNow Render: https://dashboard.render.com. Replace these values under "Environment" of both services.'
+        )
+    else:
+        print("\nNow Render: https://dashboard.render.com/blueprint/new")
+        print(
+            'Connect GitHub, only for "niryatpath", and choose the repository. Render then asks for 6 values.'
+        )
+    print('If you lose a copied value, type "again" and press Enter.')
     fields = {
         "ENGINE_EDGE_KEY": edge,
         "NIRYAT_EDGE_KEY": edge,
@@ -238,10 +272,11 @@ def set_up(account: str, *, everything: bool = False) -> None:
     }
     try:
         for name, value in fields.items():
-            copy(value)
-            read(f"  {name} is copied. Paste it at Render, then press Enter here. ")
-        copy(backup)
-        read("  The password of the backups is copied. Keep it in your password manager, then press Enter. ")
+            hand_over(value, f"  {name} is copied. Paste it at Render, then press Enter here. ")
+        hand_over(
+            backup,
+            "  The password of the backups is copied. Keep it in your password manager, then press Enter. ",
+        )
     finally:
         copy(" ")
     render = matches(r"https://[\w-]+\.onrender\.com/?", "It looks like https://....onrender.com.")
@@ -259,7 +294,7 @@ def set_up(account: str, *, everything: bool = False) -> None:
     github("variable", "set", "ENGINE_URL", "--body", engine)
     # The last one, because the release and the nightly backup do nothing without it.
     github("variable", "set", "CLOUDFLARE_ACCOUNT_ID", "--body", account)
-    print('\nEverything is in place, and nothing is online yet. Tell Claude: "go live".')
+    print('\nEverything is in place. A release brings it online. Tell Claude: "go live".')
 
 
 def after_the_release(account: str) -> None:

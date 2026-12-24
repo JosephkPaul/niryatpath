@@ -1,9 +1,11 @@
 name: CI
 
+# A pull request is tested together with the newest main, so the same code is not tested again after the merge. A full run costs
+# about 50 of the 2,000 free minutes a month, and without minutes the nightly backup would stop too. "workflow_dispatch" tests
+# main by hand.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,8 +24,8 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      app: ${{ github.event_name == 'push' || steps.filter.outputs.app }}
-      lakehouse: ${{ github.event_name == 'push' || steps.filter.outputs.lakehouse }}
+      app: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.app }}
+      lakehouse: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.lakehouse }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -92,7 +94,7 @@ jobs:
         with:
           name: rules-engine
           path: services/rules-engine/target/rules-engine.jar
-          retention-days: 7
+          retention-days: 1
 
   web:
     name: Web app
@@ -120,7 +122,7 @@ jobs:
         with:
           name: web
           path: web/dist
-          retention-days: 7
+          retention-days: 1
 
   # The version on free plans: the Worker in Cloudflare's own runtime, and both programs of Render. It needs no account.
   live:
@@ -220,7 +222,7 @@ jobs:
             reports
             web/playwright-report
             web/test-results
-          retention-days: 14
+          retention-days: 3
 
   # Both functions in Amazon's Lambda emulator, with a pretend queue and Parameter Store. No AWS account is involved.
   cloud:
@@ -337,7 +339,7 @@ jobs:
           path: |
             web/playwright-report
             web/test-results
-          retention-days: 14
+          retention-days: 3
 
   lakehouse:
     name: Lakehouse (${{ matrix.part }})

@@ -109,7 +109,7 @@ def index_library() -> None:
 @app.command()
 def load_official() -> None:
     """Load the agreement and the EU laws for the live version, where people ask them together with their own PDFs."""
-    from tradecore.library import load_document_passages, load_documents
+    from tradecore.library import load_document_passages, load_documents, why_not_searchable
 
     from niryat_api.database.session import Database
     from niryat_api.search.cloudflare import FILES_MODEL, CloudflareEmbedder
@@ -121,6 +121,9 @@ def load_official() -> None:
     passages = load_document_passages(settings.shared)
     if not passages:
         raise typer.BadParameter(f"There are no passages in {settings.shared}. Run: tradecore library build")
+    # All official texts are replaced, so a missing one would disappear from the live version.
+    if missing := why_not_searchable(settings.shared):
+        raise typer.BadParameter("\n".join(f"{document}: {reason}" for document, reason in missing.items()))
 
     async def run() -> bool:
         database = Database(settings)

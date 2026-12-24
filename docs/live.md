@@ -3,9 +3,6 @@
 Ten people upload PDFs with trade rules and laws, ask questions about them, and see the cited page beside the answer. The
 duty, origin and landed cost tools are there too. Everything runs on free plans, and no provider gets a payment card.
 
-> Nobody has released this version to real accounts yet. It is tested on a laptop: the Worker in Cloudflare's own runtime,
-> the database on a real PostgreSQL, both tools in containers as small as Render's.
-
 | Part | Where | Sleeps? |
 |---|---|---|
 | Pages, sign-in, PDF chat (`edge/`, `web/`) | Cloudflare Worker, Workers AI | no |
@@ -26,6 +23,7 @@ Why it is built like this: [decision 18](adr/0018-live-on-free-plans.md).
 | Text in the database | 0.9 of 1 GB | the app refuses new PDFs |
 | Opened PDFs | 4 of 5 GB a month | the app shows the passage, but not the page |
 | People | 12 | remove somebody first |
+| GitHub Actions | 2,000 minutes a month. A pull request takes about 50, a release 8, a backup 1 | tests, releases and backups wait until the next month |
 
 ## Once: accounts and keys
 
@@ -33,9 +31,8 @@ Do these steps yourself, because they need your passwords. If a page asks for a 
 Enter every value with the command beside it. The command asks for the value, so it does not stay in your history.
 
 **The short way.** `live-setup.cmd` first signs you in to GitHub. Then it asks for the values one after the other, checks them,
-makes our own keys and the role of the Worker, and saves everything at GitHub. Started again, it leaves out what is saved, and
-`new` behind the account ID asks for everything. For Render it copies each value for you. The steps below say what it does, and where the
-pages are:
+makes our own keys and the role of the Worker, and saves everything at GitHub. Started again after an interruption,
+it leaves out what is saved. For Render it copies each value for you. The steps below say what it does, and where the pages are:
 
 ```powershell
 .\live-setup.cmd <account ID of Cloudflare>
@@ -193,19 +190,32 @@ After the first release:
 conversations and documents. It does not hold the PDFs and their text: people have to keep their originals, and the app says
 so. Neon itself can go back six hours ("Restore" in its console).
 
-Try this once before you need it. Download the newest copy, and bring it into a new, empty database:
+Try the first three steps once before you need them.
 
-```powershell
-gh run download --name niryatpath-backup
-```
+1. Create a new, empty database **in the same project at Neon** ("Databases", "New database"). The role of the Worker,
+   `niryat_edge`, exists there already. Never use the database of the running app: this is for a new one. If the whole project is
+   gone, create a new one with its bucket and credential, and run `CREATE ROLE niryat_edge LOGIN PASSWORD '...'` first.
+2. Download the newest copy and bring it in. The first command asks for BACKUP_PASSWORD:
 
-```bash
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in niryatpath.backup -out niryatpath.dump   # asks for BACKUP_PASSWORD
-docker run --rm -i postgres:17-alpine pg_restore --no-owner --clean --if-exists -d "<direct address>" < niryatpath.dump
-```
+   ```powershell
+   gh run download --name niryatpath-backup
+   ```
 
-Start a release after that. It fills the tables that the copy leaves out. People upload their PDFs again. Delete
-`niryatpath.dump`, because it is not encrypted.
+   ```bash
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in niryatpath.backup -out niryatpath.dump
+   docker run --rm -i postgres:17-alpine pg_restore --no-owner --exit-on-error -d "<direct address of the new database>" < niryatpath.dump
+   ```
+
+3. The text of the PDFs is not in the copy. So tell the app that they have to be added again. The answers keep their quotes:
+
+   ```sql
+   UPDATE files SET status = 'reading', created_at = now() WHERE owner_id IS NOT NULL;
+   ```
+
+4. Set `DATABASE_URL_DIRECT` and `DATABASE_URL_EDGE` at GitHub and `NIRYAT_DATABASE_URL` at Render to the new database, and start
+   a release. It fills the tables that the copy leaves out. Then run `load-official` again, see above.
+
+People add the same PDFs once more: the list shows them as "Not complete". Delete `niryatpath.dump`, because it is not encrypted.
 
 ## When something breaks
 
@@ -218,7 +228,8 @@ Start a release after that. It fills the tables that the copy leaves out. People
 | `sorting_failed` in the log | the sorting model did not answer. Answers still come, with the order of the search |
 
 **Change a key**: set it again with `gh secret set`, change it in Render if it is there too, and start a release. A new
-`JWT_SECRET` signs everybody out.
+`JWT_SECRET` signs everybody out. `live-setup.cmd <account ID> new` changes all keys. The app stands still from then until Render has
+the new values and a release has run, and older backups still need the older password.
 
 ## On a laptop
 
