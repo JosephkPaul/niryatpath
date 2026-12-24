@@ -40,8 +40,15 @@ choose the numbers of the search.
 | Official texts: the right place is first / among the first three | 54 % / 69 % | 39 % / 56 % |
 | Together: first of each / first three of each | 83 % / 91 % | 61 % / 78 % |
 
-Three of these questions (one and two) can only be answered from India's Handbook of Procedures, which is not in the index. They
+Three of the 53 questions (one of the first group, two test questions) can only be answered from India's Handbook of Procedures, which is not in the index. They
 count as not found.
+
+The 75 questions above, on the same day:
+
+| Questions passed | Notes alone | Notes and official texts |
+| --- | ---: | ---: |
+| Rules and templates | 92 % | 92 % |
+| Local model (`gemma4:e4b-it-qat`) | 88 % | 89 % |
 
 ## Limits of this measurement
 
