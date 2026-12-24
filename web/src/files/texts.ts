@@ -21,7 +21,8 @@ export const texts = {
     drop: "Drop the PDFs here",
     empty: "You have no documents yet.",
     hint: `Up to ${megabytes(LIMITS.bytes)} and ${LIMITS.pages.toLocaleString("en-IN")} pages for each PDF. Scans work too, but take longer.`,
-    private: "Only you can see your documents. They are never used to train a model. Please keep your own copies.",
+    private:
+      "Only you can see your documents. They are never used to train a model. Please keep your own copies.",
     pages,
     scanned: (count: number) => `${pages(count)} read from a scan`,
     unfinished: "Not complete. Add the same PDF again to go on.",
@@ -109,6 +110,7 @@ export const texts = {
     smaller: "Smaller",
     save: "Save the PDF",
     marked: "The marked part is the source of the answer.",
+    broken: "This page could not be loaded. Check your connection and open the PDF again.",
   },
 
   signIn: {

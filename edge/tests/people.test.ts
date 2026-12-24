@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { Person } from "../../web/src/files/contract.ts";
+import { storage_fails } from "../dev/local.ts";
 import { type App, ask, type Guest, ok, passage, refusal, startApp, upload } from "./app.ts";
 
 let app: App;
@@ -146,6 +147,22 @@ describe("people", () => {
     expect((await ravi.call("GET", "auth/me")).status).toBe(200);
   });
 
+  test("lose their access at once, even if the storage does not work", async () => {
+    const guest = await app.join("Ravi");
+    await upload(guest, "Law.pdf", [passage(1, "Keep the records for three years.")]);
+    storage_fails.now = true;
+    await ok(owner.call("DELETE", `people/${guest.id}`));
+    storage_fails.now = false;
+    expect((await guest.call("GET", "files")).status).toBe(401);
+  });
+
+  test("cannot leave the app without an operator", async () => {
+    expect(await refusal(owner.call("DELETE", "auth/me"))).toEqual([
+      409,
+      expect.stringContaining("only operator"),
+    ]);
+  });
+
   test("cannot be invited twice, and not more than twelve", async () => {
     const invite = (name: string) => owner.call("POST", "people", { email: `${name}@example.com`, name });
     expect((await invite("owner")).status).toBe(409);
@@ -173,7 +190,7 @@ describe("the tools on Render", () => {
   });
 
   test("do not open a second door to the accounts", async () => {
-    for (const path of ["auth/register", "auth/guest", "auth/login"]) {
+    for (const path of ["auth/register", "auth/guest", "auth/login", "auth%2Fguest", "%61uth/guest"]) {
       expect((await owner.call("POST", path, {})).status, path).toBe(404);
     }
     expect((await owner.call("PUT", "auth/me/business", { name: "Shop" })).status).toBe(200);

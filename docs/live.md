@@ -18,11 +18,12 @@ Why it is built like this: [decision 18](adr/0018-live-on-free-plans.md).
 |---|---|---|
 | Questions with a written answer | 20 a day for each person, about 100 a day for all together | the app shows the passages without a written answer, until 05:30 Indian time |
 | One PDF | 50 MB and 1,500 pages | the app refuses it |
-| PDFs of one person | 400 MB | the app refuses new ones |
+| PDFs of one person | 40 files, 400 MB and 13,000 passages, which are about 4,000 pages | the app refuses new ones |
 | New pages | 1,000 of the 10,000 units a day | reading goes on the next day |
 | Text in the database | 0.9 of 1 GB | the app refuses new PDFs |
-| Opened PDFs | 4 of 5 GB a month | the app shows the passage, but not the page |
+| Opened PDFs | 4 of 5 GB a month, about 1,300 times. Only the parts that are shown are loaded | the app shows the passage, but not the page |
 | People | 12 | remove somebody first |
+| Codes by email | 5 in a quarter of an hour and 20 a day for one address | wait |
 | GitHub Actions | 2,000 minutes a month. A pull request takes about 50, a release 8, a backup 1 | tests, releases and backups wait until the next month |
 
 ## Once: accounts and keys

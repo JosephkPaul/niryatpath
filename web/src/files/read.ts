@@ -14,14 +14,50 @@ const SCAN_PIXELS = 3200;
 
 export class UnreadablePdf extends Error {}
 
-/** `source` is a file of this device, or the address of a stored PDF, of which only the needed parts are loaded. */
-export async function openPdf(source: File | string): Promise<PDFDocumentProxy> {
+/** A PDF in the storage. Its address is valid for some minutes only, so a new one may be needed. */
+export interface Stored {
+  bytes: number;
+  address: () => Promise<string>;
+  /** Called when a part cannot be loaded. The page that needs it would wait for ever. */
+  onLost: (problem: Error) => void;
+}
+
+/**
+ * Loads only the parts that a page needs. PDF.js could do that alone, but only if the storage told the browser that it knows
+ * parts, and it does not. Then PDF.js loads everything, and the traffic of the month is gone after some dozens of openings.
+ */
+function partsOf({ PDFDataRangeTransport }: typeof import("pdfjs-dist"), { bytes, address, onLost }: Stored) {
+  const parts = new PDFDataRangeTransport(bytes, null);
+  let known = address();
+  async function load(from: number, to: number): Promise<Uint8Array> {
+    for (let attempt = 0; ; attempt++) {
+      const answer = await fetch(await known, { headers: { range: `bytes=${from}-${to - 1}` } }).catch(
+        () => null,
+      );
+      if (answer?.status === 206) return new Uint8Array(await answer.arrayBuffer());
+      if (attempt === 2) throw new Error(texts.viewer.broken);
+      if (answer?.status === 403) known = address();
+      else await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+  parts.requestDataRange = (from, to) => {
+    load(from, to).then((part) => parts.onDataRange(from, part), onLost);
+  };
+  return parts;
+}
+
+export async function openPdf(source: File | Stored): Promise<PDFDocumentProxy> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = `${PARTS}pdf.worker.min.mjs`;
   const task = pdfjs.getDocument({
-    ...(typeof source === "string"
-      ? { url: source, disableAutoFetch: true, disableStream: true, rangeChunkSize: 262_144 }
-      : { data: await source.arrayBuffer() }),
+    ...(source instanceof File
+      ? { data: await source.arrayBuffer() }
+      : {
+          range: partsOf(pdfjs, source),
+          disableAutoFetch: true,
+          disableStream: true,
+          rangeChunkSize: 262_144,
+        }),
     cMapUrl: `${PARTS}cmaps/`,
     standardFontDataUrl: `${PARTS}standard_fonts/`,
     wasmUrl: `${PARTS}wasm/`,

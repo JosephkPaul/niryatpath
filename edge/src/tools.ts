@@ -2,7 +2,7 @@
 
 import type { ToolState } from "../../web/src/files/contract.ts";
 import type { Env } from "./env.ts";
-import { notFound, Problem } from "./http.ts";
+import { notFound, Problem, within } from "./http.ts";
 
 const PATIENCE = 5000;
 
@@ -31,7 +31,9 @@ const PASSED_ON = ["accept", "accept-language", "content-type", "cookie", "x-nir
 export async function passOn(request: Request, env: Env): Promise<Response> {
   const { pathname, search } = new URL(request.url);
   // Accounts live here at the edge. The API must not open a second door.
-  if (/^\/api\/v1\/auth\/(?!me\/business$)/.test(pathname)) throw notFound("address");
+  // It reads "auth%2Fguest" like "auth/guest", and none of its real addresses needs such a sign.
+  if (pathname.includes("%") || /^\/api\/v1\/auth\/(?!me\/business$)/.test(pathname))
+    throw notFound("address");
   const headers = new Headers({ "x-niryat-edge": env.EDGE_KEY });
   for (const name of PASSED_ON) {
     const value = request.headers.get(name);
@@ -40,12 +42,13 @@ export async function passOn(request: Request, env: Env): Promise<Response> {
   headers.set("x-forwarded-for", request.headers.get("cf-connecting-ip") ?? "local");
   let answer: Response;
   try {
-    answer = await fetch(`${env.API_URL}${pathname}${search}`, {
+    const sent = fetch(`${env.API_URL}${pathname}${search}`, {
       method: request.method,
       headers,
       body: request.body,
       redirect: "manual",
     });
+    answer = await within(50, sent, "The Python API");
   } catch {
     throw starting();
   }

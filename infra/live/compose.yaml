@@ -11,6 +11,7 @@ x-api: &api
   NIRYAT_DATABASE_URL: postgresql://postgres:local@db/postgres
   NIRYAT_JWT_SECRET: local-secret-that-protects-nothing-0123456789
   NIRYAT_EDGE_KEY: local-edge-key
+  NIRYAT_ALLOW_SIGNUP: "false"
   NIRYAT_RULES_ENGINE_URL: http://engine:8081
   # Without an account at Cloudflare. It compares letters instead of meanings.
   NIRYAT_EMBEDDER: hashing

@@ -29,9 +29,16 @@ test("from a PDF to an answer with its page", async ({ page, browser }) => {
   // After a reload the PDF comes from the storage, and the conversation is still there.
   await page.reload();
   await expect(answer).toContainText("at least seven years");
+  const loaded: number[] = [];
+  page.on("response", (response) => response.url().includes(".pdf?") && loaded.push(response.status()));
   await answer.getByRole("button", { name: "Law.pdf, page 2" }).first().click();
   await expect(viewer.getByRole("status")).toHaveText("Page 2 of 3");
   await expect(viewer.locator(".marking")).toBeInViewport();
+  await expect
+    .poll(() => viewer.locator("canvas").evaluate((sheet: HTMLCanvasElement) => sheet.width))
+    .toBeGreaterThan(300);
+  expect(loaded.length, "only parts, because the traffic is limited").toBeGreaterThan(0);
+  expect(new Set(loaded)).toEqual(new Set([206]));
   await page.keyboard.press("Escape");
 
   // Deleting takes the quotes along.

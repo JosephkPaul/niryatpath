@@ -41,8 +41,8 @@ type Handler = (call: Call) => Promise<Response>;
 /** Paths behind /api/v1/. "*" is an id. */
 const ROUTES: Record<string, Handler> = {
   "GET auth/me": async ({ db, person }) => json(await account(db, person)),
-  "DELETE auth/me": async ({ request, db, storage, person }) => {
-    await remove(db, storage, person, person.id);
+  "DELETE auth/me": async ({ request, db, storage, person, later }) => {
+    await remove(db, storage, person, person.id, later);
     return done(sessionCookie(request));
   },
 
@@ -76,8 +76,8 @@ const ROUTES: Record<string, Handler> = {
   "GET people": async ({ db, person }) => json(await listPeople(db, person)),
   "POST people": async ({ request, db, person }) =>
     json(await invite(db, person, await readJson<Person>(request)), { status: 201 }),
-  "DELETE people/*": async ({ db, storage, person, id }) => {
-    await remove(db, storage, person, id);
+  "DELETE people/*": async ({ db, storage, person, id, later }) => {
+    await remove(db, storage, person, id, later);
     return done();
   },
 
@@ -130,16 +130,15 @@ export default {
     }
   },
 
-  /** Once a night: old codes, old counters and uploads that nobody finished. */
+  /** Once a night: old codes, old counters, and PDFs that belong to nobody any more. */
   async scheduled(_, env): Promise<void> {
     const db = new Database(env);
-    const storage = new Storage(env);
-    const [, , people = []] = await db.all(
+    await db.all(
       null,
       sql`DELETE FROM sign_in_codes WHERE expires_at < now()`,
-      sql`DELETE FROM counters WHERE since < now() - interval '62 days'`,
-      sql`SELECT id FROM users`,
+      sql`DELETE FROM counters WHERE since < now() - interval '62 days'
+        OR (name LIKE 'attempts:%' AND since < now() - interval '2 days')`,
     );
-    for (const { id } of people) await sweep(db, storage, String(id));
+    await sweep(db, new Storage(env));
   },
 } satisfies ExportedHandler<Env>;

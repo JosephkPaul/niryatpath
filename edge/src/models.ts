@@ -1,6 +1,7 @@
 /** The open models on Workers AI. Locally, dev/local.ts answers in the same format. */
 
 import type { Env } from "./env.ts";
+import { within } from "./http.ts";
 
 /** Prices in "neurons" for a million tokens: https://developers.cloudflare.com/workers-ai/platform/pricing/ */
 const WRITER = { name: "@cf/google/gemma-4-26b-a4b-it", input: 9091, output: 27_273 };
@@ -40,9 +41,10 @@ export class Models {
 
   async #run(model: string, input: Record<string, unknown>): Promise<Response> {
     const { AI, LOCAL_URL } = this.#env;
-    const answer = LOCAL_URL
-      ? await fetch(`${LOCAL_URL}/ai/${model}`, { method: "POST", body: JSON.stringify(input) })
-      : await (AI as Ai).run(model as keyof AiModels, input as never, { returnRawResponse: true });
+    const sent: Promise<Response> = LOCAL_URL
+      ? fetch(`${LOCAL_URL}/ai/${model}`, { method: "POST", body: JSON.stringify(input) })
+      : (AI as Ai).run(model as keyof AiModels, input as never, { returnRawResponse: true });
+    const answer = await within(60, sent, model);
     if (answer.ok) return answer;
     const reason = await answer.text();
     // "3036: You have used up your daily free allocation of 10,000 neurons."

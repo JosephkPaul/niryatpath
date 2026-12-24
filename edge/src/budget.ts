@@ -14,8 +14,14 @@ export const READING_UNITS = 1000;
 export const QUESTIONS = 20;
 /** Neon stops the whole database at 5 GB a month. The rest is for the traffic of the database itself. */
 export const TRAFFIC = 4e9;
+/** The browser loads only the parts of a PDF that it shows (web/src/files/read.ts), and that is seldom more than this. */
+export const OPENED = 3e6;
 /** Neon refuses to write at 1 GB. */
 export const DATABASE_BYTES = 900e6;
+/** What a passage needs there: its text, its meaning and both indexes. Measured with real trade PDFs. */
+export const PASSAGE_BYTES = 5000;
+/** Of one person: about 4,000 pages. More than that for everybody would not fit into the database. */
+export const PASSAGES = 13_000;
 /** Each may store 400 MB, and there are 5 GB. */
 export const PEOPLE = 12;
 
@@ -33,6 +39,8 @@ export const counters = {
   asking: (): Counter => ({ name: "units:asking", since: day(), limit: ASKING_UNITS }),
   reading: (): Counter => ({ name: "units:reading", since: day(), limit: READING_UNITS }),
   questions: (person: string): Counter => ({ name: `questions:${person}`, since: day(), limit: QUESTIONS }),
+  /** Codes by email. Gmail sends 500 a day, and a stranger who knows an address must not use them up. */
+  codes: (who: string): Counter => ({ name: `attempts:day:${who}`, since: day(), limit: 20 }),
   traffic: (): Counter => ({ name: "traffic", since: month(), limit: TRAFFIC }),
   /** Attempts to sign in within a quarter of an hour. `who` is a fingerprint and never an address. */
   attempts(who: string, limit: number): Counter {
@@ -73,6 +81,6 @@ export async function allowance(db: Database, person: string, bytesUsed: number)
     questions: asked.limit,
     bytes_used: bytesUsed,
     bytes: LIMITS.bytesOfAll,
-    can_open: usedOf(traffic.name) + LIMITS.bytes <= traffic.limit,
+    can_open: usedOf(traffic.name) + OPENED <= traffic.limit,
   };
 }

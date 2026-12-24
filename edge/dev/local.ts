@@ -5,7 +5,7 @@
  * Nothing here is used in the live version.
  */
 
-import { mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
@@ -13,7 +13,7 @@ import { vector } from "@electric-sql/pglite-pgvector";
 import { Pool } from "pg";
 import { fakeModel, type Model } from "./models.ts";
 
-const SQL_FILE = "../../services/api/src/niryat_api/database/migrations/sql/files.sql";
+const SQL = "../../services/api/src/niryat_api/database/migrations/sql";
 
 /** The tables of the Python API that files.sql builds on, as far as we need them. */
 const API_TABLES = `
@@ -32,7 +32,9 @@ export async function openDatabase(folder?: string): Promise<PGlite> {
   const { rows } = await db.query<{ is_new: boolean }>("SELECT to_regclass('files') IS NULL AS is_new");
   if (rows[0]?.is_new) {
     await db.exec(API_TABLES);
-    await db.exec(await readFile(join(import.meta.dirname, SQL_FILE), "utf-8"));
+    for (const file of ["files.sql", "night.sql"]) {
+      await db.exec(await readFile(join(import.meta.dirname, SQL, file), "utf-8"));
+    }
   }
   return db;
 }
@@ -102,15 +104,33 @@ const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, HEAD, PUT",
   "access-control-allow-headers": "*",
-  "access-control-expose-headers": "content-length, content-range, accept-ranges",
+  // Not more: the live storage does not tell the browser that it knows parts of files.
+  "access-control-expose-headers": "etag",
 };
+
+/** For tests: the storage answers every request with an error. */
+export const storage_fails = { now: false };
 
 /** Files whose size somebody has asked for. */
 const askedSizes = new Set<string>();
 
+async function listStored(response: ServerResponse, bucket: string): Promise<void> {
+  const names = await readdir(bucket, { recursive: true }).catch(() => []);
+  const entries = names
+    .filter((name) => name.endsWith(".pdf"))
+    .map(async (name) => {
+      const { mtime } = await stat(join(bucket, name));
+      return `<Contents><Key>${name.replaceAll("\\", "/")}</Key><LastModified>${mtime.toISOString()}</LastModified></Contents>`;
+    });
+  response.end(`<ListBucketResult>${(await Promise.all(entries)).join("")}</ListBucketResult>`);
+}
+
 /** As much of S3 as we use. A changed or missing signature is refused, but the signature itself is not calculated. */
 async function storage(request: IncomingMessage, response: ServerResponse, folder: string, url: URL) {
   if (request.method === "OPTIONS") return void response.writeHead(204, CORS).end();
+  if (storage_fails.now) return void response.writeHead(503, CORS).end();
+  if (url.searchParams.get("list-type") === "2")
+    return listStored(response, resolve(join(folder, url.pathname)));
   const path = resolve(join(folder, url.pathname));
   if (!path.startsWith(resolve(folder))) return void response.writeHead(403, CORS).end();
   const isSigned =

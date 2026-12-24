@@ -22,19 +22,35 @@ const ZOOMS = [1, 1.4, 1.9, 2.6] as const;
 /** The largest picture that every phone can draw. */
 const PIXELS = 4096;
 
-/** The PDF of this visit if there is one, else the stored one. Its address is asked for only once. */
-async function load(id: string): Promise<PDFDocumentProxy> {
+/** The PDF of this visit if there is one, else the stored one. */
+async function load(id: string, onLost: (problem: Error) => void): Promise<PDFDocumentProxy> {
   const local = localFiles.get(id);
-  return openPdf(local ?? (await files.open(id)).url);
+  if (local) return openPdf(local);
+  const { file, url } = await files.open(id);
+  let first = url;
+  const address = async () => {
+    const next = first || (await files.open(id)).url;
+    first = "";
+    return next;
+  };
+  let lose = onLost;
+  const lost = new Promise<never>((_, reject) => {
+    lose = (problem) => {
+      reject(problem);
+      onLost(problem);
+    };
+  });
+  return Promise.race([openPdf({ bytes: file.bytes, address, onLost: (problem) => lose(problem) }), lost]);
 }
 
 export function Viewer({ shown, onClose }: { shown: Shown; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(shown.page);
   const [zoom, setZoom] = useState(0);
+  const [lost, setLost] = useState<Error | null>(null);
   const pdf = useQuery({
     queryKey: ["pdf", shown.fileId],
-    queryFn: () => load(shown.fileId),
+    queryFn: () => load(shown.fileId, setLost),
     retry: false,
     // The address is valid for 15 minutes, and later pages are loaded only when somebody wants to see them.
     staleTime: 10 * 60_000,
@@ -49,6 +65,7 @@ export function Viewer({ shown, onClose }: { shown: Shown; onClose: () => void }
     };
   }, [pdf.data]);
 
+  const problem = lost ?? pdf.error;
   const last = pdf.data?.numPages ?? 0;
   const isSourcePage = page === shown.page && shown.boxes.length > 0;
   return (
@@ -91,7 +108,7 @@ export function Viewer({ shown, onClose }: { shown: Shown; onClose: () => void }
       {/* The keyboard scrolls here. */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: an area that scrolls must be reachable */}
       <div className="viewer-page" tabIndex={0}>
-        {pdf.error && <ErrorNote error={pdf.error} />}
+        {problem && <ErrorNote error={problem} />}
         {pdf.data && (
           <Sheet
             pdf={pdf.data}
