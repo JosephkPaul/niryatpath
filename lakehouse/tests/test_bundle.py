@@ -61,8 +61,9 @@ def bundle(command: str, target: str) -> tuple[str, str]:
 def test_the_bundle_is_valid(target: str) -> None:
     out, err = bundle("validate", target)
     messages = re.findall(r"^(?:Warning|Error|Recommendation): (.*)$", out + err, re.MULTILINE)
-    # The folder with the source code of the app appears when the bundle is built.
-    assert [text for text in messages if "app/build" not in text] == []
+    # The source code of the app and the wheels appear when the bundle is built.
+    generated = ("app/build", "dist/*.whl")
+    assert [text for text in messages if not any(path in text for path in generated)] == []
 
 
 def test_a_first_deployment_creates_everything() -> None:

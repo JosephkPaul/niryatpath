@@ -1,8 +1,13 @@
 import httpx
 import pytest
 from fastapi import FastAPI
-from niryat_api.limits import TokenBucket
+from niryat_api.database.models import RateLimit
+from niryat_api.limits import client_address
 from niryat_api.security import COOKIE, create_token, hash_password, read_token, verify_password
+from niryat_api.services import Services
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
+from starlette.requests import Request
 
 ACCOUNT = {"email": "ravi@example.com", "password": "correct horse battery", "name": "Ravi"}
 
@@ -69,6 +74,11 @@ async def test_business_profile_checks_the_iec(asha: httpx.AsyncClient) -> None:
     assert good.json()["business"]["iec"] == "AABCU9603R"
 
 
+async def test_a_browser_stores_no_answer_of_the_api(asha: httpx.AsyncClient) -> None:
+    """Otherwise a shared computer still has the profile in the folder of its browser after signing out."""
+    assert (await asha.get("/api/v1/auth/me")).headers["cache-control"] == "no-store"
+
+
 async def test_deleting_the_account_ends_the_session(asha: httpx.AsyncClient) -> None:
     token = asha.cookies[COOKIE]
     assert (await asha.delete("/api/v1/auth/me")).status_code == 204
@@ -101,10 +111,65 @@ def test_tokens_expire_and_cannot_be_forged() -> None:
             read_token(token, used_key)
 
 
-def test_token_bucket_refills_with_time() -> None:
-    bucket = TokenBucket(per_minute=6, burst=2, max_keys=2)
-    assert [bucket.allow("a", now=0) for _ in range(3)] == [True, True, False]
-    assert not bucket.allow("a", now=5)
-    assert bucket.allow("a", now=11)
-    assert bucket.allow("b", now=11) and bucket.allow("c", now=11)
-    assert len(bucket._buckets) == 2
+async def test_an_error_of_the_database_does_not_repeat_the_values(services: Services) -> None:
+    """Its text ends up in the log, and the values are emails, names and password hashes."""
+    with pytest.raises(DBAPIError) as error:
+        async with services.database.session() as session:
+            await session.execute(text("SELECT :email FROM no_such_table"), {"email": "asha@example.com"})
+    assert "no_such_table" in str(error.value)
+    assert "asha@example.com" not in str(error.value)
+
+
+async def test_a_text_that_postgresql_refuses_is_not_our_error(
+    client: httpx.AsyncClient, services: Services
+) -> None:
+    """A zero byte is valid JSON, and SQLite stores it. A 500 would set off the alarm for errors."""
+    body = {**ACCOUNT, "email": "zero@example.com", "name": "Ravi\0"}
+    created = await client.post("/api/v1/auth/register", json=body)
+    found = await client.get("/api/v1/opportunities", params={"sector": "ab\0cd"})
+    refused = services.settings.is_postgres
+    assert (created.status_code, found.status_code) == ((422, 422) if refused else (201, 200))
+
+
+# --- protection against guessing --------------------------------------------------------------------------------------
+
+
+async def test_attempts_count_in_a_sliding_window(services: Services) -> None:
+    async def tries(number: int, now: float, key: str = "email:a@example.com") -> list[bool]:
+        return [await services.limiter.allow(key, limit=4, seconds=100, now=now) for _ in range(number)]
+
+    assert await tries(5, now=1000) == [True] * 4 + [False]
+    assert await tries(1, now=1000, key="email:b@example.com") == [True]
+    # Halfway through the next window, half of the five old hits still count.
+    assert await tries(2, now=1150) == [True, False]
+    assert await tries(4, now=1300) == [True] * 4
+    async with services.database.session() as session:
+        keys = set(await session.scalars(select(RateLimit.key)))
+    assert not any("@" in key for key in keys)
+
+
+async def test_many_wrong_passwords_lock_only_this_email(client: httpx.AsyncClient) -> None:
+    async def attempt(email: str) -> int:
+        body = {"email": email, "password": "wrong password"}
+        return (await client.post("/api/v1/auth/login", json=body)).status_code
+
+    assert [await attempt("victim@example.com") for _ in range(12)] == [401] * 10 + [429] * 2
+    assert await attempt("other@example.com") == 401
+
+
+@pytest.mark.parametrize(
+    ("header", "sent", "expected"),
+    [
+        ("", {"x-real-ip": "6.6.6.6"}, "10.0.0.1"),  # nobody told us to trust this header
+        (
+            "x-forwarded-for",
+            {"x-forwarded-for": "6.6.6.6, 203.0.113.7"},
+            "203.0.113.7",
+        ),  # the last one is ours
+        ("x-viewer-ip", {}, "10.0.0.1"),
+    ],
+)
+def test_the_address_comes_from_the_trusted_proxy(header: str, sent: dict[str, str], expected: str) -> None:
+    headers = [(name.encode(), value.encode()) for name, value in sent.items()]
+    request = Request({"type": "http", "headers": headers, "client": ("10.0.0.1", 1234)})
+    assert client_address(request, header) == expected

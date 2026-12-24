@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from niryat_api.database.models import Job
 from niryat_api.deps import ServicesDep, SessionDep, UserDep
 from niryat_api.errors import LimitReached, NotFound
-from niryat_api.jobs import enqueue
+from niryat_api.jobs import announce, enqueue
 from niryat_api.plans.schemas import PlanDocument, PlanRequest
 from niryat_api.services import Services
 
@@ -50,9 +50,7 @@ def _info(job: Job, services: Services, *, full: bool) -> PlanInfo:
 
 
 @router.post("", status_code=202)
-async def order_plan(
-    body: PlanRequest, user: UserDep, services: ServicesDep, session: SessionDep
-) -> PlanInfo:
+async def order_plan(body: PlanRequest, user: UserDep, services: ServicesDep) -> PlanInfo:
     if services.products.get(body.product_code) is None:
         raise NotFound("There is no such product group in the EU tariff.")
     open_jobs = (
@@ -60,10 +58,12 @@ async def order_plan(
         .select_from(Job)
         .where(Job.user_id == user.id, Job.status.in_(["queued", "running"]))
     )
-    if (await session.scalar(open_jobs) or 0) >= MAX_OPEN:
-        raise LimitReached("Please wait until your other plans are ready.")
-    job = enqueue(session, user.id, "export_plan", body.model_dump(mode="json"))
-    await session.flush()
+    # An own transaction, because whoever hears of the job must already find it in the table.
+    async with services.database.session() as session:
+        if (await session.scalar(open_jobs) or 0) >= MAX_OPEN:
+            raise LimitReached("Please wait until your other plans are ready.")
+        job = enqueue(session, user.id, "export_plan", body.model_dump(mode="json"))
+    await announce(services.settings, job.id)
     return _info(job, services, full=False)
 
 

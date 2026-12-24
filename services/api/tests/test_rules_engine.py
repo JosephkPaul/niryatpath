@@ -40,6 +40,22 @@ async def test_an_engine_that_stays_down_gives_a_clear_error() -> None:
     assert await down.is_ready() is False
 
 
+@pytest.mark.usefixtures("quick_retries")
+async def test_a_busy_engine_is_asked_again() -> None:
+    """The address of a Lambda function answers 429 while every instance is busy. The input is fine."""
+    busy = httpx.Response(429, json={"Message": "Rate Exceeded."})
+    answers = [busy, httpx.Response(200, json={"hsCode": "610910"})]
+    assert (await engine(lambda _: answers.pop(0)).rules("610910"))["hsCode"] == "610910"
+    with pytest.raises(ServiceUnavailable, match="try again"):
+        await engine(lambda _: busy).rules("610910")
+
+
+async def test_a_refusal_by_the_cloud_is_not_an_input_error() -> None:
+    """Without the right to call the function, the answer is 403, and it is not one of our problem documents."""
+    with pytest.raises(ServiceUnavailable):
+        await engine(lambda _: httpx.Response(403, text="Forbidden")).evaluate({})
+
+
 async def test_input_errors_and_crashes_are_told_apart() -> None:
     refused = {"detail": "Choose a rule", "errors": [{"field": "ruleId", "message": "unknown"}]}
     with pytest.raises(Unprocessable) as error:

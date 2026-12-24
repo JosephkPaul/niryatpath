@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from niryat_api.database.models import CatalogueProduct
 from niryat_api.search.build import _local, product_meaning
 from niryat_api.search.embedding import HashingEmbedder
-from niryat_api.search.postgres import PostgresSource, sync_index
+from niryat_api.search.postgres import PostgresSource, _literal, sync_index
 from niryat_api.services import Services
 from niryat_api.settings import Settings
 from sqlalchemy import select, text
@@ -18,6 +20,7 @@ QUERIES = [
     "leather shoes with rubber soles",
     "झींगा",
     "machine parts of iron or steel",
+    "cotton cotton cotton shirt",  # a repeated word counts every time
     "xyzzy",  # unknown everywhere
 ]
 
@@ -93,3 +96,21 @@ async def test_search_uses_the_indexes(postgres: Settings, services: Services) -
         await session.execute(text("SET LOCAL enable_seqscan = off"))
         lines = "\n".join(await session.scalars(text(plan)))
     assert "ix_search_products_vector" in lines
+
+
+def _rows_read(node: dict[str, Any], table: str) -> float:
+    """How many rows of one table a plan really read."""
+    here = node["Actual Rows"] * node["Actual Loops"] if node.get("Relation Name") == table else 0
+    return here + sum(_rows_read(child, table) for child in node.get("Plans", []))
+
+
+async def test_a_repeated_word_does_not_read_more(postgres: Settings, services: Services) -> None:
+    """The search is public, and 200 letters have room for 33 times the most common word."""
+    source, embedder = PostgresSource(services.database, HashingEmbedder(), "products"), HashingEmbedder()
+    read = []
+    for query in ("other", "other " * 33):
+        values = {"words": query.split(), "embedding": _literal(embedder.query(query)), "limit": 40}
+        async with services.database.session() as session:
+            plan = await session.scalar(text(f"EXPLAIN (ANALYZE, FORMAT JSON) {source._hybrid.text}"), values)
+        read.append(_rows_read(plan[0]["Plan"], "search_postings"))
+    assert read[0] == read[1] > 1000

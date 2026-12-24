@@ -52,6 +52,9 @@ async def optional_user(request: Request, services: ServicesDep, session: Sessio
     user = await session.get(User, read_token(token, services.settings.signing_key()))
     if user is None or not user.is_active:
         raise Unauthorized("This account is not active.")
+    # Gives the connection back. Many requests go on in transactions of their own, and if ten of them each kept a first
+    # connection while they wait for a second one, the pool would be empty and all of them would wait for each other.
+    await session.commit()
     return user
 
 

@@ -66,7 +66,10 @@ _SECURITY_HEADERS = (
 
 
 class SecurityHeadersMiddleware:
-    """Tells browsers to run only our own scripts and never to show the app inside another site."""
+    """Tells browsers to run only our own scripts, never to show the app inside another site, and to store no answer.
+
+    Without the last one, a shared computer keeps the answers of the API on its disk after the user has signed out.
+    """
 
     def __init__(self, app: App) -> None:
         self.app = app
@@ -79,7 +82,11 @@ class SecurityHeadersMiddleware:
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
-                message["headers"] = [*message.get("headers", []), *_SECURITY_HEADERS]
+                headers = [*message.get("headers", []), *_SECURITY_HEADERS]
+                is_api = scope["path"].startswith("/api/")
+                if is_api and not any(name.lower() == b"cache-control" for name, _ in headers):
+                    headers.append((b"cache-control", b"no-store"))
+                message["headers"] = headers
             await send(message)
 
         await self.app(scope, receive, send_with_headers)

@@ -33,12 +33,18 @@ class FastEmbedder:
     def __init__(self, model: str, cache_dir: Path) -> None:
         from fastembed import TextEmbedding
 
-        self._model = TextEmbedding(model, cache_dir=str(cache_dir))
+        self._folder = str(cache_dir)
+        # One thread for each question, as in rerank.py.
+        self._model = TextEmbedding(model, cache_dir=self._folder, threads=1)
         self.name = model
         self.dimensions = int(self.query("size").shape[0])
 
     def documents(self, texts: Sequence[str]) -> Matrix:
-        return np.vstack(list(self._model.embed(list(texts), batch_size=64))).astype(np.float32)
+        """For thousands of texts and a single caller, so this time with all cores."""
+        from fastembed import TextEmbedding
+
+        model = TextEmbedding(self.name, cache_dir=self._folder)
+        return np.vstack(list(model.embed(list(texts), batch_size=64))).astype(np.float32)
 
     def query(self, text: str) -> Matrix:
         return next(iter(self._model.query_embed(text))).astype(np.float32)

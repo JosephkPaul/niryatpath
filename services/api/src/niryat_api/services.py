@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-from niryat_api.database.migrate import upgrade
 from niryat_api.database.reference import load_reference
 from niryat_api.database.session import Database
 from niryat_api.domain.rules_engine import RulesEngine
-from niryat_api.limits import TokenBucket
+from niryat_api.limits import Limiter
 from niryat_api.search.build import build_search
 from niryat_api.search.embedding import create_embedder
 from niryat_api.search.knowledge import KnowledgeSearch
@@ -23,17 +22,20 @@ class Services:
     engine: RulesEngine
     products: ProductSearch
     knowledge: KnowledgeSearch
-    sign_in_limit: TokenBucket = field(default_factory=lambda: TokenBucket(per_minute=6, burst=8))
+    limiter: Limiter
 
     @classmethod
     async def start(cls, settings: Settings) -> Services:
         database = Database(settings)
         if settings.migrate_on_start:
+            from niryat_api.database.migrate import upgrade  # Alembic takes a while to import
+
             await upgrade(database)
             async with database.session() as session:
                 await load_reference(session)
         products, knowledge = await build_search(settings, database, create_embedder(settings))
-        return cls(settings, database, RulesEngine(settings), products, knowledge)
+        limiter = Limiter(database, settings.signing_key())
+        return cls(settings, database, RulesEngine(settings), products, knowledge, limiter)
 
     async def close(self) -> None:
         await self.engine.close()

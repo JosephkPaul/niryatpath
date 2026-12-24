@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+from niryat_api.cloud.parameters import ParameterStore
 
 LlmProvider = Literal["offline", "ollama", "anthropic", "bedrock", "databricks"]
 IndexBackend = Literal["faiss", "chroma", "pgvector", "databricks"]
@@ -32,6 +34,8 @@ class Settings(BaseSettings):
 
     #: Empty means SQLite inside ``state_dir``.
     database_url: str = ""
+    #: Direct address for ``niryat prepare``, if ``database_url`` leads to a pooler. Changes of the structure need a session.
+    migration_database_url: str = ""
     database_pool_size: int = 5
     migrate_on_start: bool = True
 
@@ -42,14 +46,21 @@ class Settings(BaseSettings):
 
     #: Public host names, separated by commas. The MCP endpoint refuses requests for any other name.
     allowed_hosts: str = ""
+    #: Header in which our own proxy passes on the address of the visitor. Empty when visitors connect directly.
+    client_ip_header: str = ""
     #: Run background jobs inside the API process. Turn it off when a separate worker does that.
     run_worker: bool = True
+    #: Amazon SQS queue that announces new jobs. Empty means that a worker looks into the table every two seconds.
+    job_queue_url: str = ""
     #: Let the worker look for official news once a day. Off by default, so a local copy does not call other sites.
     watch_daily: bool = False
 
     jwt_secret: SecretStr = SecretStr("")
     session_minutes: int = 720
     allow_signup: bool = True
+    #: Attempts to sign in or up within five minutes. An office or a mobile network can share one address.
+    sign_in_limit_email: int = 10
+    sign_in_limit_address: int = 100
 
     #: Planning date. The agreement is signed but not in force (see docs/research).
     entry_into_force: date = date(2027, 6, 1)
@@ -66,18 +77,32 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     aws_region: str = "ap-south-1"
     daily_question_limit: int = 40
+    #: What all users together may spend on models per day. After that rules and templates answer. 0 means no limit.
+    daily_budget_usd: float = 0
     max_answer_tokens: int = 1200
 
     embedder: Literal["fastembed", "hashing"] = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     index_backend: IndexBackend = "faiss"
-    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2-int8"
     rerank: bool = True
     databricks_search_endpoint: str = ""
     databricks_search_index: str = ""
 
     mlflow_tracking_uri: str = ""
     mlflow_experiment: str = "niryatpath-assistant"
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """The first source wins. The parameter store does nothing unless NIRYAT_PARAMETERS names a folder."""
+        return init_settings, env_settings, dotenv_settings, ParameterStore(settings_cls)
 
     @property
     def model_folder(self) -> Path:

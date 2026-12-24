@@ -26,7 +26,7 @@ Run the same checks as CI before you push:
 ```powershell
 uv run ruff format --check .
 uv run ruff check .
-uv run mypy packages services/api services/console lakehouse/src
+uv run mypy packages services/api services/console lakehouse/src infra/aws/local scripts loadtest
 uv run pytest -n auto
 ```
 

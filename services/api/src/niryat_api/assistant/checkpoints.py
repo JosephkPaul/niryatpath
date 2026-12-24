@@ -7,8 +7,15 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from sqlalchemy import make_url
 
 from niryat_api.settings import Settings
+
+
+def libpq_address(settings: Settings) -> str:
+    """For PostgreSQL's own library. It wants every special character of the password encoded, SQLAlchemy forgives some."""
+    address = make_url(settings.sqlalchemy_url).set(drivername="postgresql")
+    return address.render_as_string(hide_password=False)
 
 
 @asynccontextmanager
@@ -18,9 +25,16 @@ async def open_checkpointer(settings: Settings) -> AsyncIterator[BaseCheckpointS
         from psycopg.rows import dict_row
         from psycopg_pool import AsyncConnectionPool
 
-        address = settings.sqlalchemy_url.replace("postgresql+psycopg://", "postgresql://", 1)
         options = {"autocommit": True, "prepare_threshold": None, "row_factory": dict_row}
-        async with AsyncConnectionPool(address, min_size=0, max_size=4, kwargs=options, open=False) as pool:
+        pool: AsyncConnectionPool[Any] = AsyncConnectionPool(
+            libpq_address(settings),
+            min_size=0,
+            max_size=4,
+            kwargs=options,
+            check=AsyncConnectionPool.check_connection,  # the server may have closed it while we were asleep
+            open=False,
+        )
+        async with pool:
             saver = AsyncPostgresSaver(pool)  # type: ignore[arg-type]
             if settings.migrate_on_start:
                 await saver.setup()

@@ -3,22 +3,25 @@
 --
 -- {kind} is 'products' or 'passages'. It is written into the text instead of being a parameter, because
 -- PostgreSQL can only use a partial index if it sees the value while planning.
-WITH words AS (
-    SELECT term.word, term.documents
-    FROM unnest(CAST(:words AS text[])) AS asked (word)
-    INNER JOIN search_terms AS term ON term.kind = '{kind}' AND term.word = asked.word
-),
-corpus AS (
+WITH corpus AS (
     SELECT count(*) AS documents, greatest(avg(length), 1) AS average_length
     FROM search_documents
     WHERE kind = '{kind}'
+),
+words AS (  -- every word once, so that a repeated word does not read its long list of documents again
+    SELECT
+        term.word,
+        count(*) * ln(1 + (corpus.documents - term.documents + 0.5) / (term.documents + 0.5)) AS weight  -- rare is more
+    FROM unnest(CAST(:words AS text[])) AS asked (word)
+    INNER JOIN search_terms AS term ON term.kind = '{kind}' AND term.word = asked.word
+    CROSS JOIN corpus
+    GROUP BY term.word, term.documents, corpus.documents
 ),
 scored AS (
     SELECT
         posting.id,
         sum(
-            ln(1 + (corpus.documents - words.documents + 0.5) / (words.documents + 0.5))  -- rare words count more
-            * posting.count * 2.2
+            words.weight * posting.count * 2.2
             / (posting.count + 1.2 * (0.25 + 0.75 * document.length / corpus.average_length))
         ) AS score
     FROM words

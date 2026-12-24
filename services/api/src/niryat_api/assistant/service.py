@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
-import re
+import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
@@ -21,6 +22,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.types import Command
 from pydantic import BaseModel
 from sqlalchemy import func, select
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from niryat_api.assistant.graph import Context, State, build_graph
@@ -29,8 +31,10 @@ from niryat_api.assistant.planner import ModelPlanner, Planner, RulePlanner
 from niryat_api.assistant.schemas import Answer, Language, Turn
 from niryat_api.assistant.toolbox import Toolbox
 from niryat_api.assistant.writer import ModelWriter, TemplateWriter, Writer
+from niryat_api.cloud import metrics
 from niryat_api.database.models import AnswerCache, ChatMessage, Conversation, DataRelease, UsageEvent, User
 from niryat_api.errors import LimitReached, NotFound, Unprocessable
+from niryat_api.llm.budget import is_spent
 from niryat_api.llm.provider import create_chat_model, model_name
 from niryat_api.llm.usage import from_callback
 from niryat_api.observability import ANSWERS, LLM_TOKENS
@@ -39,6 +43,10 @@ from niryat_api.settings import Settings
 
 log = structlog.get_logger()
 Input = State | Command[Any]
+#: Lambda ends a request after 120 seconds (infra/aws/main.tf), and then the visitor gets nothing at all. But a model that
+#: hangs, or tells us to come back later, can keep us waiting for minutes. So these are the seconds for the planner, and
+#: for everything until the last word. After that, rules and templates answer.
+PLAN_S, ANSWER_S = 25, 90
 
 
 class Event(BaseModel):
@@ -61,6 +69,8 @@ class Run:
     conversation_id: uuid.UUID
     input: Input
     cache_key: str = ""
+    #: The budget of today is spent, so no model may be used.
+    is_saving: bool = False
 
 
 class Assistant:
@@ -69,6 +79,7 @@ class Assistant:
         self._checkpointer = checkpointer
         self._graph = build_graph(checkpointer)
         self.planner, self.writer = self.brains(services.settings)
+        self.free_brains: tuple[Planner, Writer] = RulePlanner(), TemplateWriter()
         self.toolbox = Toolbox(services)
 
     @staticmethod
@@ -82,7 +93,7 @@ class Assistant:
             )
             writer = ModelWriter(model, languages)
         if model := create_chat_model(settings, "plan"):
-            planner = ModelPlanner(model, rules=planner)
+            planner = ModelPlanner(model, rules=planner, limit_s=_limit(settings, PLAN_S))
         return planner, writer
 
     # --- before the stream starts: every error here is a normal HTTP error -------------------------------------
@@ -90,23 +101,24 @@ class Assistant:
     async def prepare_question(
         self, user: User, question: str, conversation_id: uuid.UUID | None, page_product: str
     ) -> Run:
+        # Personal identifiers go no further than this line: not into the database, a trace or a model.
+        checked = check_question(question)
+        clean = checked.text
         async with self._services.database.session() as session:
             await self._check_daily_limit(session, user.id)
             history: list[Turn] = []
             if conversation_id is None:
-                conversation = Conversation(user_id=user.id, title=question[:80])
+                conversation = Conversation(user_id=user.id, title=clean[:80])
                 session.add(conversation)
                 await session.flush()
             else:
                 conversation = await self._own(session, user.id, conversation_id)
                 history = await _history(session, conversation.id)
                 conversation.updated_at = datetime.now(UTC)
-            # Personal identifiers go no further than this line: not into the database, a trace or a model.
-            checked = check_question(question)
-            clean = checked.text
             session.add(ChatMessage(conversation_id=conversation.id, role="user", text=clean))
             session.add(self._usage(user.id, "question", "-"))
             cache_key = "" if history or page_product else await self._cache_key(session, clean)
+            is_saving = await is_spent(self._services.settings, session)
         return Run(
             user_id=user.id,
             conversation_id=conversation.id,
@@ -117,15 +129,17 @@ class Assistant:
                 "page_product": page_product,
             },
             cache_key=cache_key,
+            is_saving=is_saving,
         )
 
     async def prepare_decision(self, user: User, conversation_id: uuid.UUID, *, approved: bool) -> Run:
         async with self._services.database.session() as session:
             await self._own(session, user.id, conversation_id)
+            is_saving = await is_spent(self._services.settings, session)
         state = await self._graph.aget_state(self._config(conversation_id))
         if not state.interrupts:
             raise Unprocessable("There is nothing to approve in this conversation.")
-        return Run(user.id, conversation_id, Command(resume={"approved": approved}))
+        return Run(user.id, conversation_id, Command(resume={"approved": approved}), is_saving=is_saving)
 
     # --- the stream --------------------------------------------------------------------------------------------
 
@@ -136,13 +150,17 @@ class Assistant:
         usage = UsageMetadataCallbackHandler()
         config = self._config(run.conversation_id)
         config["callbacks"] = [usage]
+        planner, writer = self.free_brains if run.is_saving else (self.planner, self.writer)
+        limit = _limit(self._services.settings, ANSWER_S)
         context = Context(
             services=self._services,
             toolbox=self.toolbox,
-            planner=self.planner,
-            writer=self.writer,
+            planner=planner,
+            writer=writer,
             user_id=str(run.user_id),
+            deadline=limit and asyncio.get_running_loop().time() + limit,
         )
+        started = time.perf_counter()
         try:
             # "exit" writes one checkpoint per question instead of one per step, which matters for a paid database.
             async for mode, chunk in self._graph.astream(
@@ -158,11 +176,25 @@ class Assistant:
                     return
             state = await self._graph.aget_state(config)
             answer = Answer.model_validate(state.values["answer"])
+            used = from_callback(usage.usage_metadata)
+            stored = await self._store(run, answer, used)
         except Exception:  # the stream has already started, so the error has to travel inside it
             log.exception("assistant_failed", conversation=str(run.conversation_id))
+            self._report(FailedAnswers=1)
             yield Event(event="error", data={"detail": "Something went wrong. Please ask again."})
             return
-        yield Event(event="answer", data=await self._store(run, answer, from_callback(usage.usage_metadata)))
+        yield Event(event="answer", data=stored)
+        self._report(
+            Answers=1,
+            # "fallback": the model was out of reach, or its text did not pass the checks. So a template answered.
+            FailedAnswers=int(answer.outcome == "fallback"),
+            AnswerSeconds=round(time.perf_counter() - started, 3),
+            ModelCostUsd=float(sum(call.cost_usd for call in used)),
+        )
+
+    def _report(self, **values: float) -> None:
+        if self._services.settings.environment == "cloud":
+            metrics.emit("cloud", **values)
 
     # --- storage -----------------------------------------------------------------------------------------------
 
@@ -184,6 +216,12 @@ class Assistant:
     async def delete(self, session: AsyncSession, user: User, conversation_id: uuid.UUID) -> None:
         await session.delete(await self._own(session, user.id, conversation_id))
         await self._checkpointer.adelete_thread(str(conversation_id))
+
+    async def forget(self, session: AsyncSession, user: User) -> None:
+        """Deletes the states of all conversations. Call it before the account goes, because later nobody finds them."""
+        own = select(Conversation.id).where(Conversation.user_id == user.id)
+        for conversation_id in await session.scalars(own):
+            await self._checkpointer.adelete_thread(str(conversation_id))
 
     async def rate(
         self, session: AsyncSession, user: User, message_id: uuid.UUID, rating: int, comment: str
@@ -217,8 +255,14 @@ class Assistant:
                 LLM_TOKENS.labels(used.model, "output").inc(used.output_tokens)
             # Tools only read public data, so the first answer of a conversation is the same for everybody.
             is_shareable = answer.outcome in ("answered", "clarify") and "statement" not in answer.topics
-            if run.cache_key and is_shareable and not await session.get(AnswerCache, run.cache_key):
-                session.add(AnswerCache(key=run.cache_key, answer=answer.model_dump(mode="json")))
+            may_share = run.cache_key and is_shareable and not run.is_saving
+            if may_share:
+                # Several people may ask the same new question at the same moment. The first answer stays.
+                dialect = postgresql if session.get_bind().dialect.name == "postgresql" else sqlite
+                shared = dialect.insert(AnswerCache).values(
+                    key=run.cache_key, answer=answer.model_dump(mode="json")
+                )
+                await session.execute(shared.on_conflict_do_nothing())
         ANSWERS.labels("+".join(answer.topics) or "none", answer.outcome).inc()
         return {
             "conversation_id": str(run.conversation_id),
@@ -254,7 +298,8 @@ class Assistant:
 
     async def _cache_key(self, session: AsyncSession, question: str) -> str:
         """Changes with the wording, the model, the data, the program and the day (rules can start overnight)."""
-        words = " ".join(re.findall(r"[\w\u0900-\u097F]+", question.lower()))
+        # Capitals, spaces and the marks at the end do not matter. All other signs do: "€5,000" is not "₹5,000" or "€5.000".
+        words = " ".join(question.lower().split()).rstrip(" ?!.।")
         releases = await session.execute(
             select(DataRelease.name, DataRelease.version).order_by(DataRelease.name)
         )
@@ -271,6 +316,11 @@ class Assistant:
                 return None
             row.hits += 1
             return Answer.model_validate(row.answer)
+
+
+def _limit(settings: Settings, seconds: float) -> float | None:
+    """A model on a laptop may need minutes, and nobody ends the request there. So it gets no limit."""
+    return None if settings.llm_provider == "ollama" else seconds
 
 
 @cache

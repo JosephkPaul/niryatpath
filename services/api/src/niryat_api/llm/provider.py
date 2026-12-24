@@ -9,14 +9,16 @@ from langchain_core.language_models import BaseChatModel
 from niryat_api.settings import LlmProvider, Settings
 
 Job = Literal["write", "plan", "judge"]
+TIMEOUT_S = 60
 
 #: Claude Opus 5.5 is the default where Anthropic is called directly. On Bedrock and Databricks the default is
-#: Haiku 5.5, because the cloud version of this project optimises for cost (see docs/adr/0007-model-choice.md).
+#: Haiku 5.5, because the cloud version of this project optimises for cost (see docs/adr/0007-model-choice.md). The
+#: first word of a name on Bedrock says where AWS may calculate: "global" anywhere, "in" only in India (from Mumbai).
 DEFAULT_MODELS: dict[LlmProvider, str] = {
     "offline": "offline-rules",
     "ollama": "qwen2.5:7b-instruct",
     "anthropic": "claude-opus-5-5",
-    "bedrock": "anthropic.claude-haiku-5-5",
+    "bedrock": "global.anthropic.claude-haiku-5-5",
     "databricks": "databricks-claude-haiku-5-5",
 }
 
@@ -26,15 +28,22 @@ def model_name(settings: Settings, job: Job = "write") -> str:
     return chosen or settings.llm_model or DEFAULT_MODELS[settings.llm_provider]
 
 
-def _anthropic_options(name: str, job: Job) -> dict[str, Any]:
-    """Claude 5 models think adaptively and reject sampling parameters, so ``effort`` is the only dial."""
-    effort = {"plan": "low", "write": "medium", "judge": "high"}[job]
-    options: dict[str, Any] = {"output_config": {"effort": effort}}
-    if "haiku" not in name:
-        # If a safety classifier declines by mistake, the API retries on another model by itself.
-        options["betas"] = ["server-side-fallback-2026-07-01"]
-        options["model_kwargs"] = {"fallbacks": "default"}
+def _claude_options(name: str, job: Job) -> dict[str, Any]:
+    """Claude 5 models think adaptively and reject sampling parameters, so ``effort`` is the only dial. Haiku 4.5 does not
+    have it."""
+    # A stream that ends without a reason broke off. LangChain checks this by itself only at Anthropic's own address.
+    options: dict[str, Any] = {"timeout": TIMEOUT_S, "max_retries": 2, "require_finish_signal": True}
+    if "haiku-4" not in name:
+        options["output_config"] = {"effort": {"plan": "low", "write": "medium", "judge": "high"}[job]}
     return options
+
+
+def _fallback(name: str) -> dict[str, Any]:
+    """If a safety classifier declines by mistake, the API retries on another model by itself. Haiku and Bedrock do not
+    offer this. There the template writer takes over."""
+    if "haiku" in name:
+        return {}
+    return {"betas": ["server-side-fallback-2026-07-01"], "model_kwargs": {"fallbacks": "default"}}
 
 
 def create_chat_model(settings: Settings, job: Job = "write") -> BaseChatModel | None:
@@ -60,14 +69,27 @@ def create_chat_model(settings: Settings, job: Job = "write") -> BaseChatModel |
             from langchain_anthropic import ChatAnthropic
 
             return ChatAnthropic(  # type: ignore[call-arg]
-                model=name, max_tokens=max_tokens, timeout=60, max_retries=2, **_anthropic_options(name, job)
+                model=name, max_tokens=max_tokens, **_claude_options(name, job), **_fallback(name)
             )
         case "bedrock":
-            from langchain_aws import ChatBedrockConverse
+            from langchain_aws import ChatAnthropicBedrock
 
-            return ChatBedrockConverse(model=name, region_name=settings.aws_region, max_tokens=max_tokens)
+            return ChatAnthropicBedrock(  # type: ignore[call-arg]
+                model=name,
+                region_name=settings.aws_region,
+                max_tokens=max_tokens,
+                **_claude_options(name, job),
+            )
         case "databricks":
-            from databricks_langchain import ChatDatabricks
+            from langchain_anthropic import ChatAnthropic
 
-            chat: BaseChatModel = ChatDatabricks(endpoint=name, max_tokens=max_tokens)
-            return chat
+            from niryat_api.llm.databricks import async_claude, claude
+
+            # The documentation of Databricks does not mention "effort", so the model uses its default.
+            return ChatAnthropic(  # type: ignore[call-arg]
+                model=name,
+                max_tokens=max_tokens,
+                client=claude(TIMEOUT_S),
+                async_client=async_claude(TIMEOUT_S),
+                require_finish_signal=True,
+            )

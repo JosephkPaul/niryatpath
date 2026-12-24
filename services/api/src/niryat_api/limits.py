@@ -1,30 +1,54 @@
-"""Protection against password guessing and runaway cost."""
+"""Protection against password guessing. The counters live in the database, so many instances share one limit."""
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import time
-from collections import OrderedDict
+
+from fastapi import Request
+from sqlalchemy import select
+from sqlalchemy.dialects import postgresql, sqlite
+
+from niryat_api.database.models import RateLimit
+from niryat_api.database.session import Database
 
 
-class TokenBucket:
-    """Allows ``burst`` calls at once and ``per_minute`` calls on average, for each key.
+class Limiter:
+    """A sliding window: the hits of this window, plus the part of the last window that still counts.
 
-    The buckets live in this process. Behind several instances the real limit is a little higher, which is
-    acceptable for a brake on password guessing. Money limits (questions per day) are counted in the database.
+    Every call opens its own transaction. Otherwise a wrong password would roll back the very hit that it caused.
     """
 
-    def __init__(self, *, per_minute: float, burst: int, max_keys: int = 10_000) -> None:
-        self._rate = per_minute / 60
-        self._burst = burst
-        self._max_keys = max_keys
-        self._buckets: OrderedDict[str, tuple[float, float]] = OrderedDict()
+    def __init__(self, database: Database, secret: str) -> None:
+        self._database = database
+        self._secret = secret.encode()
 
-    def allow(self, key: str, *, now: float | None = None) -> bool:
-        moment = time.monotonic() if now is None else now
-        tokens, updated = self._buckets.pop(key, (float(self._burst), moment))
-        tokens = min(self._burst, tokens + (moment - updated) * self._rate)
-        allowed = tokens >= 1
-        self._buckets[key] = (tokens - 1 if allowed else tokens, moment)
-        if len(self._buckets) > self._max_keys:
-            self._buckets.popitem(last=False)
-        return allowed
+    def _name(self, key: str) -> str:
+        """Keys contain addresses of people, so only a keyed hash is stored."""
+        return hmac.new(self._secret, key.encode(), hashlib.sha256).hexdigest()[:40]
+
+    async def allow(self, key: str, *, limit: int, seconds: int = 300, now: float | None = None) -> bool:
+        moment = time.time() if now is None else now
+        window, passed = divmod(moment, seconds)
+        name, number = self._name(key), int(window)
+        async with self._database.session() as session:
+            dialect = postgresql if session.get_bind().dialect.name == "postgresql" else sqlite
+            hit = dialect.insert(RateLimit).values(key=name, window=number, hits=1)
+            count = await session.scalar(
+                hit.on_conflict_do_update(
+                    index_elements=["key", "window"], set_={"hits": RateLimit.hits + 1}
+                ).returning(RateLimit.hits)
+            )
+            before = await session.scalar(
+                select(RateLimit.hits).where(RateLimit.key == name, RateLimit.window == number - 1)
+            )
+        return (count or 0) + (before or 0) * (1 - passed / seconds) <= limit
+
+
+def client_address(request: Request, header: str) -> str:
+    """Behind a proxy, every connection comes from the proxy. It passes the real address on in a header."""
+    forwarded = request.headers.get(header, "") if header else ""
+    if address := forwarded.rpartition(",")[2].strip():
+        return address
+    return request.client.host if request.client else "unknown"

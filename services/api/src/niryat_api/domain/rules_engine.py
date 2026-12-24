@@ -22,6 +22,10 @@ from niryat_api.settings import Settings
 log = structlog.get_logger()
 
 
+class _Busy(Exception):
+    """AWS Lambda has no free instance for this call. A moment later it often has one."""
+
+
 def _rename_keys(value: Any, rename: Callable[[str], str]) -> Any:
     if isinstance(value, dict):
         return {rename(key): _rename_keys(item, rename) for key, item in value.items()}
@@ -76,10 +80,12 @@ class RulesEngine:
             async for attempt in AsyncRetrying(
                 stop=stop_after_attempt(3),
                 wait=wait_random_exponential(multiplier=0.1, max=1),
-                retry=retry_if_exception_type(httpx.TransportError),
+                retry=retry_if_exception_type((httpx.TransportError, _Busy)),
             ):
                 with attempt:
                     response = await self._http.request(method, path, json=body)
+                    if response.status_code == 429:
+                        raise _Busy("429 Too Many Requests")
         except RetryError as error:
             log.error("rules_engine_unreachable", error=str(error.last_attempt.exception()))
             raise ServiceUnavailable(
@@ -88,7 +94,8 @@ class RulesEngine:
         if response.is_success:
             result: dict[str, Any] = response.json()
             return result
-        if response.status_code < 500:
+        # Only these two come from the engine and name the wrong field. AWS itself refuses with others, such as 403.
+        if response.status_code in (400, 422):
             problem = response.json()
             raise Unprocessable(
                 problem.get("detail", "The input was not accepted."), errors=problem.get("errors", [])

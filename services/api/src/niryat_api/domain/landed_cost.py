@@ -92,6 +92,9 @@ async def compare(
     today = report.gsp.duty if report.baseline == "GSP" else report.mfn
     year = report.years[request.agreement_year - 1]
     agreement_is_better = year.duty_payable < report.today_payable
+    await (
+        session.commit()
+    )  # gives the connection back: a rules engine that has to start first needs some seconds
     result = await engine.landed_cost(
         {
             "goods_value": float(request.goods_value_eur),

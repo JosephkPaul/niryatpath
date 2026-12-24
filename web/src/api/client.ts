@@ -57,12 +57,24 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * CloudFront signs its requests to our function in AWS and has to know the hash of the content for that. Browsers offer
+ * the calculation only on https and on localhost, and nobody needs it anywhere else.
+ */
+async function contentHash(content: string): Promise<Record<string, string>> {
+  if (!globalThis.crypto?.subtle) return {};
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
+  const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { "x-amz-content-sha256": hex };
+}
+
 export async function send(
   method: Method,
   url: string,
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<Response> {
+  const content = body === undefined ? null : JSON.stringify(body);
   let response: Response;
   try {
     response = await fetch(url, {
@@ -70,9 +82,10 @@ export async function send(
       // The API refuses changes without this header, which protects the session cookie against other websites.
       headers: {
         "x-niryat-client": "web",
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...(content === null ? {} : { "content-type": "application/json" }),
+        ...(method === "get" ? {} : await contentHash(content ?? "")),
       },
-      body: body === undefined ? null : JSON.stringify(body),
+      body: content,
       signal: signal ?? null,
     });
   } catch (error) {

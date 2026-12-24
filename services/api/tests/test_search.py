@@ -3,10 +3,12 @@ import numpy as np
 import pytest
 from niryat_api.search.embedding import HashingEmbedder, cached_matrix
 from niryat_api.search.lexical import Bm25
+from niryat_api.search.rerank import create_reranker
 from niryat_api.search.sources import LocalSource, fuse
 from niryat_api.search.text import tokenize
 from niryat_api.search.vectors import ChromaStore, FaissStore
 from niryat_api.services import Services
+from niryat_api.settings import Settings
 
 DOCUMENTS = [
     "Turmeric powder and whole turmeric",
@@ -42,6 +44,43 @@ async def test_vector_stores_agree(store: str, tmp_path) -> None:
     vectors = FaissStore(matrix) if store == "faiss" else ChromaStore(matrix, tmp_path / "chroma", "demo")
     source = LocalSource(["t", "s", "h", "y"], Bm25(DOCUMENTS), vectors, embedder)
     assert (await source.candidates("cotton yarn", 3))[0].id == "y"
+
+
+def test_the_library_learns_about_the_small_model_only_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    from fastembed.rerank import cross_encoder
+
+    class NoDownload(cross_encoder.TextCrossEncoder):
+        def __init__(self, *_: object, **__: object) -> None: ...
+
+    monkeypatch.setattr(cross_encoder, "TextCrossEncoder", NoDownload)
+    settings = Settings(_env_file=None, state_dir=tmp_path)
+    assert create_reranker(settings) and create_reranker(settings)
+    known = [m for m in NoDownload.list_supported_models() if m["model"] == settings.reranker_model]
+    assert [(m["sources"]["hf"], m["model_file"]) for m in known] == [
+        ("Xenova/ms-marco-MiniLM-L-6-v2", "onnx/model_quantized.onnx")
+    ]
+
+
+async def test_the_score_of_a_note_does_not_depend_on_its_neighbours(tmp_path, monkeypatch) -> None:
+    """The compressed model fits its numbers to the largest one of a batch, and so does this small copy."""
+    from fastembed.rerank import cross_encoder
+
+    class Compressed(cross_encoder.TextCrossEncoder):
+        def __init__(self, *_: object, **__: object) -> None: ...
+
+        def rerank(self, query, documents, batch_size=64, **_):
+            for start in range(0, len(documents), batch_size):
+                batch = documents[start : start + batch_size]
+                yield from (len(document) / max(map(len, batch)) for document in batch)
+
+    monkeypatch.setattr(cross_encoder, "TextCrossEncoder", Compressed)
+    reranker = create_reranker(Settings(_env_file=None, state_dir=tmp_path))
+    assert reranker
+    alone = await reranker.scores("Which papers?", ["Milk needs a health certificate."])
+    beside = await reranker.scores("Which papers?", ["Milk needs a health certificate.", *DOCUMENTS])
+    assert beside[0] == alone[0]
 
 
 def test_embeddings_are_reused_until_a_text_changes(tmp_path) -> None:

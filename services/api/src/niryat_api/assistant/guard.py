@@ -29,7 +29,7 @@ _PRIVATE = (
     ("AADHAAR", re.compile(r"\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b")),
     ("IFSC", re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b", re.IGNORECASE)),
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
-    ("PHONE", re.compile(r"(?<!\d)(?:\+91[ -]?)?[6-9]\d{4}[ -]?\d{5}(?!\d)")),
+    ("PHONE", re.compile(r"(?<!\d)(?:(?:\+|00)?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\d)")),
 )
 
 
@@ -54,6 +54,14 @@ def check_question(text: str) -> CheckedQuestion:
         if count:
             removed.append(name)
     return CheckedQuestion(clean, detect_language(clean), tuple(removed), bool(_INJECTION.search(clean)))
+
+
+_PLACEHOLDER = re.compile(rf"\[(?:{'|'.join(name for name, _ in _PRIVATE)})\]")
+
+
+def without_placeholders(text: str) -> str:
+    """For everything that looks for words: "[PHONE]" stands for a number, not for a product or a subject."""
+    return _PLACEHOLDER.sub(" ", text)
 
 
 _NUMBER = re.compile(r"\d+(?:,\d{2,3})*(?:\.\d+)?")

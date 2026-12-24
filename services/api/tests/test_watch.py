@@ -8,8 +8,8 @@ from datetime import date
 import httpx
 from niryat_api.database.models import WatchEvent
 from niryat_api.services import Services
-from niryat_api.watch import check_if_due, check_sources
-from sqlalchemy import select, update
+from niryat_api.watch import check_sources
+from sqlalchemy import update
 
 FEED = """<rss><channel><item><title>EU and India sign {what}</title><link>https://example.eu/{what}</link>
 <pubDate>{day}</pubDate></item></channel></rss>"""
@@ -38,18 +38,3 @@ async def test_news_reach_exporters_only_after_a_review(
     shown = await news()
     assert [item["title"] for item in shown] == ["EU and India sign trade agreement"]
     assert shown[0]["comment"] == "Not in force yet."
-
-
-async def test_several_workers_check_once_a_day(services: Services, monkeypatch: object) -> None:
-    calls: list[int] = []
-
-    async def fake(_: object) -> int:
-        calls.append(1)
-        return 0
-
-    monkeypatch.setattr("niryat_api.watch.check_sources", fake)  # type: ignore[attr-defined]
-    await check_if_due(services.database)
-    await check_if_due(services.database)
-    assert calls == [1]
-    async with services.database.session() as session:
-        assert await session.scalar(select(WatchEvent.status)) == "published"

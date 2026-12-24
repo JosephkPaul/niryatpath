@@ -11,6 +11,7 @@ import inspect
 import os
 from collections.abc import Awaitable, Callable
 from datetime import date
+from functools import partial
 from typing import Any
 
 # CrewAI reads these when it is imported. Usage data of a business must not leave the machine by default.
@@ -32,6 +33,7 @@ from niryat_api.plans.schemas import ExportPlan, PlanRequest
 from niryat_api.settings import Settings
 
 TOOL_TIMEOUT_S = 60
+MODEL_TIMEOUT_S = 300
 
 
 class SharedTool(BaseTool):
@@ -73,22 +75,46 @@ async def can_call_tools(settings: Settings) -> bool:
     return "tools" in answer.json().get("capabilities", [])
 
 
-def create_llm(settings: Settings) -> BaseLLM | None:
+def _claude(name: str, client: Callable[[], Any], async_client: Callable[[], Any]) -> BaseLLM:
+    """CrewAI reaches Bedrock and Databricks through older interfaces, which do not know the newest Claude models. Both
+    also speak the language of the Claude API. So we use CrewAI's class for Claude and give it the right client."""
+    from crewai.llms.providers.anthropic.completion import AnthropicCompletion
+
+    class ClaudeInTheCloud(AnthropicCompletion):
+        def _build_sync_client(self) -> Any:
+            return client()
+
+        def _build_async_client(self) -> Any:
+            return async_client()
+
+    return ClaudeInTheCloud(model=name, max_tokens=8000)
+
+
+def create_llm(settings: Settings) -> BaseLLM:
     """CrewAI has its own model classes. The settings are the same as for the assistant."""
     name = model_name(settings)
     match settings.llm_provider:
         case "offline":
-            return None
+            raise ValueError("A crew needs a model.")
+        case "bedrock":
+            from anthropic import AnthropicBedrock, AsyncAnthropicBedrock
+
+            place: dict[str, Any] = {"aws_region": settings.aws_region, "timeout": MODEL_TIMEOUT_S}
+            return _claude(name, partial(AnthropicBedrock, **place), partial(AsyncAnthropicBedrock, **place))
+        case "databricks":
+            from niryat_api.llm.databricks import async_claude, claude
+
+            return _claude(name, partial(claude, MODEL_TIMEOUT_S), partial(async_claude, MODEL_TIMEOUT_S))
         case "ollama":
             return LLM(
                 model=f"ollama/{name}",
                 base_url=settings.ollama_url,
                 temperature=0,
-                timeout=300,
+                timeout=MODEL_TIMEOUT_S,
                 context_window_size=8192,
             )
         case provider:
-            return LLM(model=f"{provider}/{name}", max_tokens=8000, timeout=300)
+            return LLM(model=f"{provider}/{name}", max_tokens=8000, timeout=MODEL_TIMEOUT_S)
 
 
 def build_crew(llm: BaseLLM, tools: dict[str, SharedTool], check: Callable[[Any], tuple[bool, Any]]) -> Crew:

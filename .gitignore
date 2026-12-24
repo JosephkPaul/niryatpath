@@ -15,6 +15,10 @@ node_modules/
 dist/
 target/
 build/
+# The Databricks CLI needs this folder before the bundle is built.
+!lakehouse/app/build/
+lakehouse/app/build/*
+!lakehouse/app/build/.gitkeep
 *.egg-info/
 *.tsbuildinfo
 
@@ -49,4 +53,5 @@ Thumbs.db
 
 playwright-report/
 test-results/
+loadtest/reports/
 .claude/

@@ -11,6 +11,7 @@ A workflow and not a free-running agent, because the steps are known. That makes
 
 from __future__ import annotations
 
+import asyncio
 import operator
 import time
 from collections.abc import Awaitable, Callable
@@ -28,11 +29,17 @@ from langgraph.runtime import Runtime
 from langgraph.types import Overwrite, Send, interrupt
 from sqlalchemy import select
 
-from niryat_api.assistant.guard import check_answer, check_question
+from niryat_api.assistant.guard import check_answer, check_question, without_placeholders
 from niryat_api.assistant.planner import Planner
 from niryat_api.assistant.schemas import Answer, Language, Plan, Source, ToolResult, Topic, Turn
 from niryat_api.assistant.toolbox import Toolbox
-from niryat_api.assistant.writer import Material, ModelRefusedError, TemplateWriter, Writer
+from niryat_api.assistant.writer import (
+    AnswerCutOffError,
+    Material,
+    ModelRefusedError,
+    TemplateWriter,
+    Writer,
+)
 from niryat_api.database.models import Business, Product
 from niryat_api.domain import statements
 from niryat_api.errors import AppError
@@ -77,6 +84,8 @@ class Context:
     planner: Planner
     writer: Writer
     user_id: str = ""
+    #: When the model has to be done, by the clock of the event loop. None means that it may take its time.
+    deadline: float | None = None
 
 
 Node = Callable[[State, Runtime[Context]], Awaitable[dict[str, Any]]]
@@ -152,7 +161,7 @@ async def guard(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
 async def plan(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     _say("status", step="plan")
     made = await runtime.context.planner.plan(
-        state["question"], state.get("history", []), state.get("product_name", "")
+        without_placeholders(state["question"]), state.get("history", []), state.get("product_name", "")
     )
     return {"plan": made.model_dump(mode="json")}
 
@@ -167,7 +176,7 @@ async def find_product(state: State, runtime: Runtime[Context]) -> dict[str, Any
     found, code = None, wanted.hs_code
     if code:
         found = products.get(code)
-    if found is None and (mentioned := products.mentioned_in(state["question"])):
+    if found is None and (mentioned := products.mentioned_in(without_placeholders(state["question"]))):
         found, code = mentioned, mentioned.hs6
     if found is None and wanted.product:  # the model also understands rare products and spelling mistakes
         hits = await products.search(wanted.product, 1)
@@ -292,11 +301,18 @@ async def write(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     _say("status", step="write" if attempt == 1 else "repair")
     draft = ""
     try:
-        async for piece in runtime.context.writer.write(material):
-            draft += piece
-            _say("token", text=piece)
+        async with asyncio.timeout_at(runtime.context.deadline):
+            async for piece in runtime.context.writer.write(material):
+                draft += piece
+                _say("token", text=piece)
     except ModelRefusedError:
         return {"draft": "", "attempts": MAX_ATTEMPTS, "problems": ["The model declined to answer."]}
+    except AnswerCutOffError:  # what is there may be correct, so the check of the numbers would not notice
+        return {
+            "draft": "",
+            "attempts": attempt,
+            "problems": ["The answer was too long, so its end is missing."],
+        }
     except Exception as error:  # provider errors: show checked facts instead of an error page
         log.warning("writer_failed", error=f"{type(error).__name__}: {error}"[:300])
         return {"draft": "", "attempts": MAX_ATTEMPTS, "problems": ["The language model is not available."]}

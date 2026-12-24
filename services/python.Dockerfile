@@ -44,6 +44,22 @@ ARG RELEASE=""
 ENV NIRYAT_RELEASE=${RELEASE}
 USER 10001
 
+# The API and the tasks for AWS Lambda, for example:
+#   docker build -f services/python.Dockerfile --target lambda --build-arg EXTRAS="--extra postgres --extra aws" .
+# The adapter translates between the events of Lambda and normal web requests, so our program stays the same. Lambda
+# allows writing only in /tmp, and overrides the command for the function that runs the tasks.
+FROM with-data AS lambda
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
+ENV AWS_LWA_PORT=8000 AWS_LWA_READINESS_CHECK_PATH=/healthz HOME=/tmp NIRYAT_STATE_DIR=/tmp/niryat \
+    CREWAI_STORAGE_DIR=/tmp/crewai NIRYAT_ENVIRONMENT=cloud NIRYAT_LOG_JSON=true NIRYAT_INDEX_BACKEND=pgvector \
+    NIRYAT_MIGRATE_ON_START=false NIRYAT_RUN_WORKER=false
+CMD ["niryat", "serve"]
+
+# For tests on a laptop: Amazon's emulator plays the Lambda service (infra/aws/local).
+FROM lambda AS lambda-local
+COPY --from=public.ecr.aws/lambda/java:21 /usr/local/bin/aws-lambda-rie /usr/local/bin/aws-lambda-rie
+ENTRYPOINT ["/usr/local/bin/aws-lambda-rie"]
+
 FROM with-data AS console
 COPY evals/reports /opt/evals
 ENV NIRYAT_EVALS_DIR=/opt/evals

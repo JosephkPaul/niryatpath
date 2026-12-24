@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from helpers import SignUp
 from niryat_api.assistant.guard import check_answer, check_question
 from niryat_api.assistant.planner import RulePlanner
 from niryat_api.assistant.schemas import Fact, Source, ToolResult
+from niryat_api.assistant.writer import Material, TemplateWriter
 from niryat_api.services import Services
 
 SHIRT = {
@@ -93,8 +97,18 @@ async def test_private_numbers_are_never_stored(asha: httpx.AsyncClient) -> None
         asha, "My PAN is ABCDE1234F and my phone is 98765 43210. When does the agreement start?"
     )
     stored = (await asha.get(f"/api/v1/assistant/conversations/{answer['conversation_id']}")).text
-    assert "ABCDE1234F" not in stored and "43210" not in stored
-    assert "[PAN]" in stored and "[PHONE]" in stored
+    titles = (await asha.get("/api/v1/assistant/conversations")).text
+    for text in (stored, titles):
+        assert "ABCDE1234F" not in text and "43210" not in text
+        assert "[PAN]" in text and "[PHONE]" in text
+
+
+@pytest.mark.parametrize("private", ["Please call 98765 43210.", "4111 1111 1111 1111"])
+async def test_a_removed_number_is_not_a_product(asha: httpx.AsyncClient, private: str) -> None:
+    """The question then says "[PHONE]" or "[CARD]", and we also know smartphones and card games."""
+    answer = await ask(asha, f"How much duty on carpets? {private}")
+    assert answer["product_code"] == (await ask(asha, "How much duty on carpets?"))["product_code"]
+    assert answer["product_code"].startswith("57")
 
 
 async def test_attacks_are_refused_without_any_tool(asha: httpx.AsyncClient) -> None:
@@ -156,6 +170,36 @@ async def test_general_answers_are_cached_until_the_program_changes(
     assert len(planned) == 2
 
 
+@pytest.mark.parametrize(
+    ("amount", "other", "expected"),
+    [("€40,000", "₹40,000", "EUR 10,000"), ("40.000 euro", "40,000 euro", "EUR 40,000")],
+)
+async def test_a_shared_answer_never_has_the_amount_of_another_question(
+    asha: httpx.AsyncClient, sign_up: SignUp, amount: str, other: str, expected: str
+) -> None:
+    question = "How much duty on cotton t-shirts worth {}?"
+    await ask(asha, question.format(amount))
+    assert expected in (await ask(await sign_up("Ravi"), question.format(other)))["text"]
+
+
+async def test_people_who_ask_the_same_at_the_same_moment_all_get_an_answer(
+    asha: httpx.AsyncClient, sign_up: SignUp, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every answer wants to be the one that is shared. Only PostgreSQL shows the problem, SQLite writes one by one."""
+    people = [asha, await sign_up("Ravi"), await sign_up("Meera")]
+    together = asyncio.Barrier(len(people))
+
+    class InStep(TemplateWriter):
+        async def write(self, material: Material) -> AsyncIterator[str]:
+            await together.wait()
+            yield self.compose(material)
+
+    monkeypatch.setattr(app.state.assistant, "writer", InStep())
+    answers = await asyncio.gather(*(ask(person, "Which day does the deal start?") for person in people))
+    assert len({answer["text"] for answer in answers}) == 1
+    assert len({answer["message_id"] for answer in answers}) == len(people)
+
+
 async def test_conversations_are_private_and_can_be_deleted(asha: httpx.AsyncClient, sign_up: SignUp) -> None:
     answer = await ask(asha, "When does the agreement start?")
     url = f"/api/v1/assistant/conversations/{answer['conversation_id']}"
@@ -169,6 +213,16 @@ async def test_conversations_are_private_and_can_be_deleted(asha: httpx.AsyncCli
     assert (await asha.get(url)).json()[1]["rating"] == -1
     assert (await asha.delete(url)).status_code == 204
     assert (await asha.get(url)).status_code == 404
+
+
+async def test_the_assistant_forgets_a_deleted_account(asha: httpx.AsyncClient, app: FastAPI) -> None:
+    """The state of a conversation is in tables of its own, and the daily cleaning only finds it by the conversation."""
+    answer = await ask(asha, "I am Asha of Asha Textiles in Tiruppur. When does the agreement start?")
+    thread = {"configurable": {"thread_id": answer["conversation_id"]}}
+    states = app.state.assistant._checkpointer
+    assert await states.aget_tuple(thread)
+    assert (await asha.delete("/api/v1/auth/me")).status_code == 204
+    assert await states.aget_tuple(thread) is None
 
 
 async def test_the_daily_limit_is_a_normal_error(
@@ -252,6 +306,8 @@ def test_an_answer_from_notes_needs_a_citation_and_the_right_language() -> None:
         ("card 4111 1111 1111 1111", ("CARD",)),
         ("aadhaar 2345 6789 0123", ("AADHAAR",)),
         ("mail me at a.b@example.com", ("EMAIL",)),
+        ("call 09876543210", ("PHONE",)),
+        ("call 00919876543210", ("PHONE",)),
         ("Duty on HS 61091000 for 120000 EUR, 25000 kg?", ()),
     ],
 )
