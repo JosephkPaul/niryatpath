@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
+from niryat_api.assistant.guard import complete_citations
 from niryat_api.assistant.schemas import Source
 from niryat_api.assistant.writer import Material, TemplateWriter
 from niryat_api.evaluation.library import LibraryQuestion, Place, summarise
@@ -148,19 +150,31 @@ async def test_without_a_library_the_notes_still_answer(asha: httpx.AsyncClient,
     assert "five years" in answer["text"] and {source["kind"] for source in answer["sources"]} == {"note"}
 
 
-def test_a_table_is_cited_and_not_read_aloud() -> None:
-    law = Source(
-        number=1,
-        passage_id="fta-origin-rules/annex-3-b",
+def source(number: int, heading: str, text: str, **more: Any) -> Source:
+    return Source(
+        number=number,
+        passage_id=str(number),
         title="India-EU agreement",
-        heading="Annex 3-B",
-        text="Column 1 | Column 2\n61.09 | CTH",
+        heading=heading,
+        text=text,
         confidence="official",
         url="",
         publisher="",
-        kind="law",
-        place="Annex 3-B, page 3",
+        **more,
     )
+
+
+def test_a_date_from_a_note_is_not_credited_to_the_law_alone() -> None:
+    note = source(1, "When will it start?", "A start around 1 June 2027 is expected.")
+    law = source(2, "Article 20.6", "It enters into force on the first day of the second month.", kind="law")
+    text = "Approvals are open. It may start around 1 June 2027 [2]. The month counts [2]."
+    fixed = "Approvals are open. It may start around 1 June 2027 [2][1]. The month counts [2]."
+    assert complete_citations(text, [note, law]) == fixed
+    assert complete_citations(fixed, [note, law]) == fixed
+
+
+def test_a_table_is_cited_and_not_read_aloud() -> None:
+    law = source(1, "Annex 3-B", "Column 1 | Column 2\n61.09 | CTH", kind="law", place="Annex 3-B, page 3")
     material = Material(question="What does Annex 3-B say?", language="en", sources=[law])
     assert TemplateWriter().compose(material) == "Official text: India-EU agreement, Annex 3-B, page 3 [1]"
 

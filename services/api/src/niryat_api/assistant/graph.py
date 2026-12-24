@@ -28,7 +28,13 @@ from tradecore.hs import matches_any
 
 from niryat_api.assistant.actions import ACTIONS, Task, actions_for
 from niryat_api.assistant.case import Case, CaseFacts, NextQuestion, Suggestion, Topic, case_words, merge
-from niryat_api.assistant.guard import check_answer, check_facts, check_question, without_placeholders
+from niryat_api.assistant.guard import (
+    check_answer,
+    check_facts,
+    check_question,
+    complete_citations,
+    without_placeholders,
+)
 from niryat_api.assistant.interview import ask_product, suggestions
 from niryat_api.assistant.replies import (
     DETAILS,
@@ -532,7 +538,7 @@ async def write(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
                 draft += piece
                 say("token", text=piece)
         if is_model:
-            draft = without_closing_question(draft)
+            draft = complete_citations(without_closing_question(draft), material.sources)
             if material.note_is_clear or not material.results or material.case.service:
                 draft = with_basis(draft, material.sources)
             # Not left to the model, because the user must always hear about a guess.
