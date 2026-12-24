@@ -151,9 +151,7 @@ def sign_in_to_github() -> None:
         )
     status = ["gh", "auth", "status", "--hostname", "github.com"]
     while subprocess.run(status, capture_output=True, check=False).returncode:
-        print(
-            "First sign in to GitHub: copy the code below, press Enter, and paste it in the browser."
-        )
+        print("First sign in to GitHub: copy the code below, press Enter, and paste it in the browser.")
         login = ["gh", "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"]
         # The Claude app uses the same sign-in, and it also changes workflows.
         if subprocess.run([*login, "--scopes", "workflow"], check=False).returncode:
