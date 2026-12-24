@@ -19,7 +19,7 @@ from niryat_lakehouse.questions import load_questions
 parser = argparse.ArgumentParser()
 parser.add_argument("--index", required=True)
 parser.add_argument("--experiment", required=True)
-parser.add_argument("--model", default="databricks-claude-haiku-5-5")
+parser.add_argument("--model", default="databricks-gpt-oss-120b")
 parser.add_argument("--limit", type=int, default=30)
 arguments = parser.parse_args()
 

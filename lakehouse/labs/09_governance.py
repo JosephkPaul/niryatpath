@@ -86,7 +86,8 @@ print("Right!")
 # MAGIC ## Policies by tag: protect columns that do not exist yet
 # MAGIC
 # MAGIC A mask per table does not scale, because somebody will forget the next table. With **attribute-based access control** you tag the column, and one policy on the schema
-# MAGIC protects every column with that tag. `jobs/protect_people.py` does it for `user_ref`. Read it now. It has three details that matter:
+# MAGIC protects every column with that tag. `jobs/protect_people.py` does it for `user_ref`. Your own copy leaves it out, because only an admin of the account can create the tag
+# MAGIC (`privacy_policy` in `databricks.yml`). Read it now. It has three details that matter:
 # MAGIC
 # MAGIC 1. The mask gives the **same** code for the same person, so counting persons still works.
 # MAGIC 2. The owner of the pipeline is an exception, because the pipeline joins tables on this column.
@@ -95,7 +96,7 @@ print("Right!")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC -- ONLY ON DATABRICKS (run the job niryat-govern first)
+# MAGIC -- ONLY ON DATABRICKS (after niryat-govern with the policy, otherwise the result is empty)
 # MAGIC SELECT schema_name, table_name, column_name, tag_name, tag_value
 # MAGIC FROM information_schema.column_tags
 # MAGIC WHERE tag_name = 'niryat_privacy';

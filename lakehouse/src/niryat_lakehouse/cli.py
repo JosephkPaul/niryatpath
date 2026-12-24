@@ -1,4 +1,4 @@
-"""``niryat-lakehouse landing``, ``niryat-lakehouse run`` and ``niryat-lakehouse sql``."""
+"""``niryat-lakehouse landing``, ``niryat-lakehouse documents``, ``niryat-lakehouse run`` and ``niryat-lakehouse sql``."""
 
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     landing = commands.add_parser("landing", help="write the files that the lakehouse ingests")
     landing.add_argument("target", type=Path)
+    pdfs = commands.add_parser("documents", help="collect the official PDF files that Genie may read")
+    pdfs.add_argument("target", type=Path)
     run = commands.add_parser("run", help="build all tables with open-source Spark and Delta Lake")
     run.add_argument("--landing", type=Path, required=True)
     run.add_argument("--warehouse", type=Path, required=True)
@@ -22,14 +24,30 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     if arguments.command == "landing":
-        from niryat_lakehouse.landing import write_invented_events, write_reference
+        from tradecore.library import load_document_passages, load_documents, shared_dir
+
+        from niryat_lakehouse.landing import write_invented_events, write_library, write_reference
 
         print(write_reference(arguments.target), "reference files")
+        shared = shared_dir()
+        texts = load_document_passages(shared) if shared else ()
+        print(write_library(arguments.target, load_documents(), texts), "official documents with their text")
         print(write_invented_events(arguments.target))
         volume = "dbfs:/Volumes/workspace/dev_<your name>_bronze/landing"
         print(
             f"\nSend them to Databricks:\n  databricks fs cp -r {arguments.target.as_posix()} {volume} --overwrite"
         )
+    elif arguments.command == "documents":
+        from tradecore.library import load_documents, shared_dir
+
+        from niryat_lakehouse.landing import copy_documents
+
+        shared = shared_dir()
+        if shared is None:
+            raise SystemExit("There are no documents yet. Run: tradecore library fetch")
+        copied, too_long = copy_documents(arguments.target, load_documents(), shared)
+        print("Copied:", *copied, sep="\n  ")
+        print("Too long for Genie:", *too_long, sep="\n  ")
     elif arguments.command == "run":
         from niryat_lakehouse import open_source
 

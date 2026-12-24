@@ -6,7 +6,17 @@ import datetime as dt
 
 from niryat_lakehouse import quality, transforms
 from niryat_lakehouse.settings import settings
-from niryat_lakehouse.tables import ANSWERS, CHAPTERS, EXPORTERS, IMPORTS, NOTES, TARIFF_LINES, Feed
+from niryat_lakehouse.tables import (
+    ANSWERS,
+    CHAPTERS,
+    DOCUMENTS,
+    EXPORTERS,
+    IMPORTS,
+    NOTES,
+    PASSAGES,
+    TARIFF_LINES,
+    Feed,
+)
 from pyspark import pipelines as dp
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
@@ -87,6 +97,37 @@ keep_newest(
     "file_time",
     "Passages of the curated notes. The search index reads the changes of this table.",
 )
+keep_newest(
+    PASSAGES,
+    "passages",
+    transforms.passages,
+    quality.PASSAGES,
+    ["id"],
+    "file_time",
+    "Articles and parts of annexes of the official documents, also of older versions. The search index reads its changes. People read gold.library.",
+)
+
+
+@dp.materialized_view(
+    name=here.table("silver", "documents"),
+    comment=DOCUMENTS.comment,
+    table_properties={"quality": "silver"},
+)
+def documents() -> DataFrame:
+    return transforms.documents(spark.read.table(here.table("bronze", DOCUMENTS.name)))
+
+
+@dp.materialized_view(
+    name=here.table("silver", "library_check"),
+    comment="Did every document arrive with all its articles and annexes? If not, the update fails.",
+    table_properties={"quality": "silver"},
+)
+@dp.expect_all_or_fail(dict(quality.LIBRARY))
+def library_check() -> DataFrame:
+    return transforms.library_check(
+        spark.read.table(here.table("silver", "passages")),
+        spark.read.table(here.table("silver", "documents")),
+    )
 
 
 @dp.materialized_view(
@@ -115,8 +156,12 @@ def hs_chapters() -> DataFrame:
 
 
 def next_snapshot(done: dt.date | None) -> tuple[DataFrame, dt.date] | None:
-    """The oldest day that is not in the history yet. The pipeline calls this again until it returns None."""
-    days = transforms.exporters(spark.read.table(here.table("bronze", EXPORTERS.name)))
+    """The oldest day that is not in the history yet. The pipeline calls this again until it returns None.
+
+    It reads the files and not the bronze table: Lakeflow calls it for the first time before any table exists.
+    """
+    files = spark.read.format(EXPORTERS.format).schema(EXPORTERS.schema).option("recursiveFileLookup", True)
+    days = transforms.exporters(files.load(f"{here.landing}/{EXPORTERS.name}"))
     if done is not None:
         days = days.where(F.col("taken_on") > F.lit(done))
     first = days.agg(F.min("taken_on")).first()

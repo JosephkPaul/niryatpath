@@ -151,7 +151,7 @@ tools = UCFunctionToolkit(
     function_names=[f"{GOLD}.duty_of_product", f"{GOLD}.best_products", f"{GOLD}.duty_in_eur"]
 ).tools
 agent = create_agent(
-    ChatDatabricks(endpoint="databricks-claude-haiku-5-5"),
+    ChatDatabricks(endpoint="databricks-gpt-oss-120b"),
     tools,
     system_prompt="You help Indian exporters. Take every number from a tool. If no tool knows it, say so.",
 )

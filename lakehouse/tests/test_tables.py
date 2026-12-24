@@ -2,8 +2,10 @@
 
 from pathlib import Path
 
-from niryat_lakehouse.landing import write_invented_events
+import pytest
+from niryat_lakehouse.landing import copy_documents, write_invented_events, write_library
 from niryat_lakehouse.tables import LAYER_OF, gold_statements, qualify
+from tradecore.library import DocumentPassage, load_documents
 
 
 def test_only_known_tables_get_a_schema() -> None:
@@ -22,3 +24,52 @@ def test_invented_events_are_the_same_every_time(tmp_path: Path) -> None:
     assert write_invented_events(tmp_path / "b", days=3) == first
     one, two = (sorted((tmp_path / name).rglob("*.gz")) for name in "ab")
     assert [path.name for path in one] == [path.name for path in two]
+
+
+def test_only_short_pdf_files_that_may_be_searched_go_to_genie(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdfium = pytest.importorskip("pypdfium2")
+    shared = tmp_path / "shared"
+    allowed = [
+        document for document in load_documents() if document.is_searched and document.reader == "treaty"
+    ]
+    forbidden = [document for document in load_documents() if document.file and not document.may_be_shown]
+    assert forbidden, "the Handbook of Procedures"
+    monkeypatch.setattr("niryat_lakehouse.landing.MOST_PAGES", 2)
+    for number, document in enumerate([*allowed, *forbidden]):
+        path = shared / "documents" / document.file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pdf = pdfium.PdfDocument.new()
+        for _ in range(3 if number == 0 else 1):
+            pdf.new_page(100, 100)
+        pdf.save(path)
+    copied, too_long = copy_documents(tmp_path / "out", load_documents(), shared)
+    assert len(copied) == len(allowed) - 1
+    assert len(too_long) == 1
+    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == sorted(copied)
+
+
+def test_a_text_that_did_not_change_keeps_its_file_name(tmp_path: Path) -> None:
+    """Otherwise Databricks would read, and embed, thousands of equal passages again."""
+    (document,) = [document for document in load_documents() if document.id == "fta-main"]
+    first, second = (
+        DocumentPassage(
+            id=f"fta-main/article-{n}",
+            document_id="fta-main",
+            place=f"Article {n}",
+            heading="",
+            text=text,
+            topics=(),
+            hs=(),
+        )
+        for n, text in (("3.18", "An exporter makes it out."), ("3.22", "Five years."))
+    )
+
+    def names(*passages: DocumentPassage) -> list[str]:
+        write_library(tmp_path, [document], passages)
+        return [file.name for file in (tmp_path / "passages").iterdir()]
+
+    before = names(first, second)
+    assert names(first, second) == before
+    assert names(first, second.model_copy(update={"text": "Six years."})) != before

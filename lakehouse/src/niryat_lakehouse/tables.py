@@ -58,6 +58,19 @@ NOTES = Feed(
     "Curated notes about the agreement, split into passages for search.",
     _columns("id note_id title heading text topics hs confidence"),
 )
+DOCUMENTS = Feed(
+    "documents",
+    "json",
+    "The official documents that may be searched. The newest file is the whole list.",
+    #: ``places`` names every article and annex that must arrive, and ``made_from`` the version of the text.
+    _columns("id title short_title publisher version licence note link made_from places passages"),
+)
+PASSAGES = Feed(
+    "passages",
+    "json",
+    "The text of the agreement and of the EU laws, split into articles and parts of annexes. One file per document.",
+    _columns("id document_id short_title made_from place heading text topics hs page anchor link"),
+)
 EXPORTERS = Feed(
     "exporters",
     "json",
@@ -75,7 +88,7 @@ ANSWERS = Feed(
     ),
     may_grow=True,
 )
-FEEDS = (TARIFF_LINES, IMPORTS, CHAPTERS, PRODUCT_NAMES, NOTES, EXPORTERS, ANSWERS)
+FEEDS = (TARIFF_LINES, IMPORTS, CHAPTERS, PRODUCT_NAMES, NOTES, DOCUMENTS, PASSAGES, EXPORTERS, ANSWERS)
 
 #: Tables that the shared SQL reads, with the layer that holds them.
 LAYER_OF = {

@@ -1,6 +1,6 @@
 # The lakehouse
 
-It turns the official files (tariff schedules of the agreement, EU trade statistics) and the events of the app into tables that people and programs can use. The same code
+It turns the official files (tariff schedules and text of the agreement, EU laws, EU trade statistics) and the events of the app into tables that people and programs can use. The same code
 runs in two places:
 
 | | Open-source Spark in Docker | Databricks |
@@ -24,7 +24,10 @@ flowchart LR
   gold --> dashboard[Dashboard, console, Genie]
   gold --> tools[Functions as tools for agents]
   gold --> pr[Pull request with new marts] --> app[The app]
-  silver --> index[AI Search index of the notes]
+  silver --> index[AI Search indexes of the notes<br/>and the official texts]
+  index --> tools
+  gold --> agent[Genie agent]
+  tools --> agent
 ```
 
 ## Folders
@@ -33,12 +36,21 @@ flowchart LR
 |---|---|
 | `src/niryat_lakehouse` | the logic: feeds, rules, transformations, history |
 | `pipelines` | the declarative pipeline: `bronze.py`, `silver.py`, `gold.py`, `assistant.sql` |
-| `databricks.yml`, `resources` | everything on Databricks as code: schemas, volumes, jobs, alert, dashboard, app |
-| `jobs` | small programs that a job runs: export, search index, evaluation, privacy |
+| `databricks.yml`, `resources` | everything on Databricks as code: schemas, volumes, jobs, alert, dashboard, app, Genie agent |
+| `jobs` | small programs that a job runs: export, search indexes, evaluation, privacy, rights of the console |
 | `sql` | quality check, functions, metric view, cost query |
 | `dashboards` | a script that writes the dashboard file |
 | `labs` | [twelve lessons with exercises](labs/README.md) |
 | `tests` | tests on Spark, and a pretend workspace that checks the bundle without an account |
+
+## The official texts
+
+The agreement and the EU laws arrive as a feed of their own, one file per document with its articles and annexes. Only documents that
+[data/library/india-eu.yaml](../data/library/india-eu.yaml) allows us to search are written. A list says what must arrive, and `silver.library_check` compares: every article and annex is there, every passage
+has a document, a place and a text, and none is there twice. If something is missing, the run stops. `gold.library` holds the result with a link to the official place of each passage.
+When a document changes, its old text disappears from this table.
+
+The PDF files themselves go to the volume `documents`, for people, and for Genie where a workspace lets it read volumes.
 
 ## Run it without Databricks
 
@@ -54,15 +66,26 @@ docker compose --project-directory infra/compose --profile lakehouse run --rm --
 ```
 cd lakehouse
 databricks auth login --host https://<your workspace>
-databricks bundle deploy
-databricks bundle run refresh
+databricks bundle deploy          # makes everything but the Genie agent, which needs the tables
+databricks bundle run refresh     # after the input files are in the volume
+databricks bundle run govern
+databricks bundle run search
+databricks bundle deploy          # now also the Genie agent
 ```
 
-**What nobody has tested yet:** this bundle was checked with the real Databricks CLI, but against a pretend workspace, because this project had no account. `validate` and `plan` pass for
-all targets, and the pipeline code runs on open-source Spark. The first real deployment can still show surprises, most likely in the parts that exist only on Databricks: the event log
-query, the policy, the dashboard, the app and AI Search.
+The Genie agent "EU-India trade deal" (`resources/genie.yml`) answers questions in plain English. It takes duties and trade numbers from the gold tables, and rules from the official texts with the
+function `find_in_documents`, which returns the text, the article, the page and a link. Only you can open it.
+
+**What ran on Databricks:** in December 2026 the target `dev` was deployed to a real workspace (Free Edition). The pipeline, its checks, the event log query, the export, the functions, the metric view,
+the dashboard, the console, AI Search, the evaluation and the Genie agent work there. The gold tables have the same numbers as the files in `data/marts`.
+
+**What nobody has tested yet:**
+
+- The targets `staging` and `prod`, with their grants and the release workflow. They only pass `validate` and `plan` against a pretend workspace.
+- The policy that hides the references to persons. It needs a tag that an admin of the account creates, so `dev` leaves it out. All persons there are invented.
+- PDF files as a source of the Genie agent. The workspace refused them ("Volumes are not available in this workspace"), so the agent reads the same texts from `gold.library`.
 
 ## What it costs
 
 Nothing on the Free Edition (for learning only). On a paid workspace everything here is serverless and runs only when files arrive. Three habits keep it cheap: the pipeline is triggered and not
-continuous, jobs use the performance target `STANDARD`, and the AI Search endpoint exists only while you practise. An alert watches the cost of 7 days, and `sql/costs.sql` shows where it goes.
+continuous, jobs use the performance target `STANDARD`, and the AI Search endpoint exists only while you use it (`databricks bundle run search --params remove=true` deletes it). An alert watches the cost of 7 days, and `sql/costs.sql` shows where it goes.

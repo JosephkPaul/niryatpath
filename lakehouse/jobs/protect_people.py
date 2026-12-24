@@ -15,6 +15,13 @@ TAG, VALUE, COLUMN = "niryat_privacy", "person", "user_ref"
 parser = argparse.ArgumentParser()
 parser.add_argument("--catalog", required=True)
 parser.add_argument("--schema", required=True)
+parser.add_argument("--readers", default="", help="group of the account that may see the references")
+parser.add_argument(
+    "--policy",
+    choices=["required", "skip"],
+    default="required",
+    help="skip: only for a copy with invented people, if nobody has created the tag in the account",
+)
 arguments = parser.parse_args()
 schema = f"`{arguments.catalog}`.`{arguments.schema}`"
 spark = SparkSession.builder.getOrCreate()
@@ -44,15 +51,22 @@ for table in without_tag:
     spark.sql(f"ALTER {kind} {name} ALTER COLUMN {COLUMN} SET TAGS ('{TAG}' = '{VALUE}')")
     print(f"{table['table_name']} has the tag now.")
 
-# Admins see the reference, and so does the owner of the pipeline, which joins tables on it. Everyone else sees the code.
+# The owner of the pipeline sees the reference, because it joins tables on it, and so does the group in --readers, if there
+# is one. Everyone else sees the code. Unity Catalog knows only groups of the account, not "admins" of a workspace.
 owner = spark.sql("SELECT current_user()").first()[0]
-spark.sql(f"""
-    CREATE OR REPLACE POLICY hide_people ON SCHEMA {schema}
-    COMMENT 'Hides references to persons'
-    COLUMN MASK {schema}.hide_reference
-    TO `account users` EXCEPT `admins`, `{owner}`
-    FOR TABLES
-    MATCH COLUMNS has_tag_value('{TAG}', '{VALUE}') AS reference
-    ON COLUMN reference
-""")
-print(f"The policy protects {schema}.")
+may_see = ", ".join(f"`{name}`" for name in (arguments.readers, owner) if name)
+if arguments.policy == "skip":
+    print(
+        f"NO policy protects {schema}. The columns are marked, and everyone who may read the tables sees them."
+    )
+else:
+    spark.sql(f"""
+        CREATE OR REPLACE POLICY hide_people ON SCHEMA {schema}
+        COMMENT 'Hides references to persons'
+        COLUMN MASK {schema}.hide_reference
+        TO `account users` EXCEPT {may_see}
+        FOR TABLES
+        MATCH COLUMNS has_tag_value('{TAG}', '{VALUE}') AS reference
+        ON COLUMN reference
+    """)
+    print(f"The policy protects {schema}.")
