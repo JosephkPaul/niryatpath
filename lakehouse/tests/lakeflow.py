@@ -14,7 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from niryat_lakehouse import history, transforms
+from niryat_lakehouse import history, quality, transforms
 from pyspark.sql import DataFrame, SparkSession
 
 Query = Callable[[], DataFrame]
@@ -89,6 +89,7 @@ class Pipeline:
         dp.table = dp.materialized_view = self._define(view=False)
         dp.temporary_view = self._define(view=True)
         dp.expect_all_or_drop = self._expect
+        dp.expect_all_or_fail = self._demand
         dp.create_streaming_table = lambda name, **_: self.streaming_tables.add(name)
         dp.create_auto_cdc_flow = self._auto_cdc
         dp.create_auto_cdc_from_snapshot_flow = self._auto_cdc_from_snapshot
@@ -116,6 +117,17 @@ class Pipeline:
                 return rows
 
             return filtered
+
+        return decorator
+
+    def _demand(self, rules: dict[str, str]) -> Callable[[Query], Query]:
+        def decorator(query: Query) -> Query:
+            def complete() -> DataFrame:
+                rows = query()
+                assert quality.bad(quality.checked(rows, rules)).count() == 0, f"rows break {list(rules)}"
+                return rows
+
+            return complete
 
         return decorator
 

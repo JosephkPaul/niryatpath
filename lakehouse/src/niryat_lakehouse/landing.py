@@ -1,6 +1,6 @@
 """Writes the files that arrive in the landing volume.
 
-Tariffs, trade and chapters are the real reference data. The events of the application are invented here, with the
+Tariffs, trade, chapters and the official texts are real. The events of the application are invented here, with the
 problems that real events have: duplicates, late ratings, broken rows and a new column. For real events use
 ``niryat export-events``.
 """
@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import random
+import re
 import shutil
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from tradecore.knowledge import load_passages
+from tradecore.library import Document, DocumentPassage, fingerprint
 from tradecore.reference import data_dir, read_csv, write_csv
 
 STATES = (
@@ -62,6 +64,49 @@ def write_reference(target: Path) -> int:
         write_csv(folder / "published.csv.gz", rows)
         files += 1
     return files + 3
+
+
+def write_library(target: Path, documents: Iterable[Document], passages: Iterable[DocumentPassage]) -> int:
+    """The official texts, and the list that says what must arrive. Returns the number of documents.
+
+    Every version of a file gets a name of its own, because Auto Loader reads each name only once.
+    """
+    by_document: dict[str, list[DocumentPassage]] = {}
+    for passage in passages:
+        by_document.setdefault(passage.document_id, []).append(passage)
+    for old in ("documents", "passages"):  # versions that an earlier call has written
+        shutil.rmtree(target / old, ignore_errors=True)
+    listed = []
+    for document in documents:
+        own = by_document.get(document.id)
+        if not own or not document.is_searched:
+            continue
+        version = fingerprint(document)
+        _json_lines(
+            target / "passages" / f"{document.id}-{version[:12]}.json.gz",
+            (
+                {**p.model_dump(mode="json"), "made_from": version, "link": document.link(p.page, p.anchor)}
+                for p in own
+            ),
+        )
+        fields = {"id", "title", "short_title", "publisher", "version", "licence", "note"}
+        listed.append(
+            {
+                **document.model_dump(include=fields),
+                "link": document.link(),
+                "made_from": version,
+                "places": sorted({re.sub(r", page \d+$", "", p.place) for p in own}),
+                "passages": len(own),
+            }
+        )
+    if listed:
+        version = hashlib.sha256(json.dumps(listed, sort_keys=True).encode()).hexdigest()
+        _json_lines(target / "documents" / f"{version[:12]}.json.gz", listed)
+    else:  # the folders must exist, or the pipeline cannot read them
+        for name in ("documents", "passages"):
+            (target / name).mkdir(parents=True, exist_ok=True)
+            (target / name / "nothing.json").touch()
+    return len(listed)
 
 
 def _json_lines(path: Path, rows: Iterable[dict[str, Any]]) -> None:

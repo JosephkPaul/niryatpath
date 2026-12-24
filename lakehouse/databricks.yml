@@ -29,8 +29,8 @@ variables:
       /Workspace/Shared.
     default: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}
   chat_model:
-    description: The model that writes answers in the evaluation job.
-    default: databricks-claude-haiku-5-5
+    description: The model that writes answers in the evaluation job. An open one, which the Free Edition has too.
+    default: databricks-gpt-oss-120b
   readers:
     description: The group that may read the gold tables.
     default: users

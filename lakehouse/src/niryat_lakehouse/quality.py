@@ -31,6 +31,20 @@ NOTES: Rules = {
     "has_text": "LENGTH(text) > 0",
     "confidence_is_known": "confidence IN ('official', 'mixed', 'secondary')",
 }
+PASSAGES: Rules = {
+    "belongs_to_a_document": "id LIKE CONCAT(document_id, '/_%')",
+    "text_has_a_version": "LENGTH(made_from) > 0",
+    "has_a_place": "LENGTH(TRIM(place)) > 0",
+    "has_text": "LENGTH(TRIM(text)) > 0",
+    "can_be_opened": "link LIKE 'https://%'",
+    "page_is_plausible": "page IS NULL OR page > 0",
+}
+#: For a whole document. A half-loaded one stops the run: an answer must not rest on an agreement with missing articles.
+LIBRARY: Rules = {
+    "all_passages_arrived": "passages = expected_passages",
+    "all_places_arrived": "SIZE(missing_places) = 0",
+    "no_text_twice": "repeated = 0",
+}
 
 BROKEN = "broken_rules"
 

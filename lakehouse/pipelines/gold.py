@@ -34,6 +34,18 @@ for table, sql in gold_statements(here.schemas):
 
 
 @dp.materialized_view(
+    name=here.table("gold", "library"),
+    comment="The text of the agreement and of the EU laws, with place, link, version and licence of each passage.",
+    table_properties={"quality": "gold", "delta.enableChangeDataFeed": "true"},
+)
+def library() -> DataFrame:
+    return transforms.library(
+        spark.read.table(here.table("silver", "passages")),
+        spark.read.table(here.table("silver", "documents")),
+    )
+
+
+@dp.materialized_view(
     name=here.table("gold", "product_names"),
     comment=PRODUCT_NAMES.comment,
     table_properties={"quality": "gold"},

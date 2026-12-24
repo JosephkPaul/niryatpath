@@ -38,11 +38,15 @@ def pipeline(lake: Lake) -> Pipeline:
         "silver.answers_quarantine",
         "silver.staging_curve",
         "silver.notes",
+        "silver.passages",
+        "silver.documents",
+        "silver.library_check",
         "silver.exporters",
         "gold.product_duty",
         "gold.opportunity",
         "gold.chapter_summary",
         "gold.product_names",
+        "gold.library",
     ],
 )
 def test_the_pipeline_builds_the_same_tables_as_the_open_source_run(

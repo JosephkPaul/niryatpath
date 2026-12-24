@@ -6,7 +6,17 @@ import datetime as dt
 
 from niryat_lakehouse import quality, transforms
 from niryat_lakehouse.settings import settings
-from niryat_lakehouse.tables import ANSWERS, CHAPTERS, EXPORTERS, IMPORTS, NOTES, TARIFF_LINES, Feed
+from niryat_lakehouse.tables import (
+    ANSWERS,
+    CHAPTERS,
+    DOCUMENTS,
+    EXPORTERS,
+    IMPORTS,
+    NOTES,
+    PASSAGES,
+    TARIFF_LINES,
+    Feed,
+)
 from pyspark import pipelines as dp
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
@@ -87,6 +97,37 @@ keep_newest(
     "file_time",
     "Passages of the curated notes. The search index reads the changes of this table.",
 )
+keep_newest(
+    PASSAGES,
+    "passages",
+    transforms.passages,
+    quality.PASSAGES,
+    ["id"],
+    "file_time",
+    "Articles and parts of annexes of the official documents, also of older versions. Read gold.library instead.",
+)
+
+
+@dp.materialized_view(
+    name=here.table("silver", "documents"),
+    comment=DOCUMENTS.comment,
+    table_properties={"quality": "silver"},
+)
+def documents() -> DataFrame:
+    return transforms.documents(spark.read.table(here.table("bronze", DOCUMENTS.name)))
+
+
+@dp.materialized_view(
+    name=here.table("silver", "library_check"),
+    comment="Did every document arrive with all its articles and annexes? If not, the update fails.",
+    table_properties={"quality": "silver"},
+)
+@dp.expect_all_or_fail(dict(quality.LIBRARY))
+def library_check() -> DataFrame:
+    return transforms.library_check(
+        spark.read.table(here.table("silver", "passages")),
+        spark.read.table(here.table("silver", "documents")),
+    )
 
 
 @dp.materialized_view(

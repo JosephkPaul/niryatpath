@@ -22,9 +22,14 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     if arguments.command == "landing":
-        from niryat_lakehouse.landing import write_invented_events, write_reference
+        from tradecore.library import load_document_passages, load_documents, shared_dir
+
+        from niryat_lakehouse.landing import write_invented_events, write_library, write_reference
 
         print(write_reference(arguments.target), "reference files")
+        shared = shared_dir()
+        texts = load_document_passages(shared) if shared else ()
+        print(write_library(arguments.target, load_documents(), texts), "official documents with their text")
         print(write_invented_events(arguments.target))
         volume = "dbfs:/Volumes/workspace/dev_<your name>_bronze/landing"
         print(
