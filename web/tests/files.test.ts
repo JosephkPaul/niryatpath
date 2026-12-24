@@ -43,6 +43,22 @@ describe("cutting a PDF into passages", () => {
     ]);
   });
 
+  it("knows a title that stands close to the text below it, and takes no formula for a heading", () => {
+    const at = (text: string, top: number, size = 0.0143): Line => ({
+      text,
+      box: [0.2, top, 0.4, 0.0178],
+      size,
+    });
+    const lines = [
+      at("Article 3.8", 0.481),
+      at("Cumulation", 0.497),
+      at("Each Party shall provide that a good of the other Party counts as its own.", 0.527),
+      at("QVC=", 0.6, 0.0166),
+      at("value of the good", 0.63),
+    ];
+    expect(headings([{ page: 8, lines, scanned: false }])).toEqual([[8, "Article 3.8 Cumulation"]]);
+  });
+
   it("keeps the number of an article that begins at the top of a page", () => {
     const pages = [1, 2, 3, 4, 5].map((number) =>
       // The last line has no full stop, as in a table.
