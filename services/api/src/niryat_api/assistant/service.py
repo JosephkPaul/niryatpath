@@ -398,7 +398,7 @@ class Assistant:
     async def _cache_key(
         self, session: AsyncSession, question: str, body: Question, language: Language
     ) -> str:
-        """Changes with the wording, the language, the topic, the model, the data, the program and the day (rules can
+        """Changes with the wording, the language, the topic, the model, the data, the official texts, the program and the day (rules can
         start overnight)."""
         # Capitals, spaces and the marks at the end do not matter. All other signs do: "€5,000" is not "₹5,000" or "€5.000".
         words = " ".join(question.lower().split()).rstrip(" ?!.।")
@@ -411,7 +411,9 @@ class Assistant:
         program = settings.release or source_fingerprint()
         today = datetime.now(UTC).date().isoformat()
         data = [list(release) for release in releases]
-        parts = [words, language, body.language, body.topic, brain, data, program, today]
+        library = self._services.knowledge.library
+        texts = library.version if library else ""
+        parts = [words, language, body.language, body.topic, brain, data, texts, program, today]
         return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
     async def _cached(self, key: str) -> Answer | None:

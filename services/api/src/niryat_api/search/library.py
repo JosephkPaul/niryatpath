@@ -88,7 +88,10 @@ class LibraryIndex:
     Making the vectors takes several minutes, so the app never does that itself: ``niryat index-library`` does.
     """
 
-    def __init__(self, ids: Sequence[str], bm25: Bm25, matrix: Matrix, embedder: Embedder) -> None:
+    def __init__(
+        self, ids: Sequence[str], bm25: Bm25, matrix: Matrix, embedder: Embedder, version: str
+    ) -> None:
+        self.version = version
         self._ids = list(ids)
         self._bm25 = bm25
         self._matrix = matrix
@@ -165,9 +168,12 @@ def open_index(
     if not path.is_file():
         return None
     with np.load(path) as file:
-        if str(file["digest"]) != _digest(embedder, texts):
+        version = str(file["digest"])
+        if version != _digest(embedder, texts):
             return None
-        return LibraryIndex(ids, Bm25.from_arrays(file), file["vectors"].astype(np.float32), embedder)
+        return LibraryIndex(
+            ids, Bm25.from_arrays(file), file["vectors"].astype(np.float32), embedder, version
+        )
 
 
 class LibrarySearch:
@@ -180,6 +186,8 @@ class LibrarySearch:
         copies: Set[str] = frozenset(),
     ) -> None:
         """``copies``: the documents that we have a copy of and may show."""
+        #: Changes with the texts, so that nobody gets an answer that was saved with other ones.
+        self.version = index.version
         self._documents = {document.id: document for document in documents}
         self._passages = passages
         self._row = {passage.id: row for row, passage in enumerate(passages)}

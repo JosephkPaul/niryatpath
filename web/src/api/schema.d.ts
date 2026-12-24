@@ -1423,6 +1423,16 @@ export interface components {
             /** Licence */
             licence: string;
             /**
+             * Note
+             * @description What a reader has to know about this text, such as that it is not in force
+             */
+            note: string;
+            /**
+             * Is Searched
+             * @description Answers can cite it
+             */
+            is_searched: boolean;
+            /**
              * Is Available
              * @description We have a copy that GET /library/{document_id} returns
              */
@@ -2214,6 +2224,12 @@ export interface components {
              * @default
              */
             file_url?: string;
+            /**
+             * Version
+             * @description Which text this is, such as one that was proposed for signature
+             * @default
+             */
+            version?: string;
         };
         /** StagingInfo */
         StagingInfo: {
