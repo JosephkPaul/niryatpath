@@ -50,6 +50,8 @@ class Part(BaseModel):
     shared_columns: list[str] = Field(default_factory=list)
     #: The annex is a table with numbered entries, and people cite the entry.
     has_entries: bool = False
+    #: Found only by a question that names it. For lists of codes and rules that the app reads from ``data/reference``.
+    only_if_named: bool = False
     #: If empty, those of the document.
     topics: list[str] = Field(default_factory=list)
     hs: list[str] = Field(default_factory=list)

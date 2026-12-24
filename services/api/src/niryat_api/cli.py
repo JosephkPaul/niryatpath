@@ -89,6 +89,20 @@ def download_models() -> None:
 
 
 @app.command()
+def index_library() -> None:
+    """Make the search index of the official documents in the shared folder. The first time takes about ten minutes."""
+    from niryat_api.search import build
+    from niryat_api.search.embedding import create_embedder
+
+    settings = get_settings()
+    try:
+        total, new = build.index_library(settings, create_embedder(settings))
+    except FileNotFoundError as error:
+        raise typer.BadParameter(str(error)) from error
+    typer.echo(f"{total:,} passages can be searched, {new:,} of them are new.")
+
+
+@app.command()
 def worker() -> None:
     """Run background jobs until you stop it."""
     from niryat_api.background import run_background

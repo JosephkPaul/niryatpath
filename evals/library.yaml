@@ -88,7 +88,7 @@
 - id: annex-by-name
   question: What is in Annex 3-B?
   notes: [origin-basics#3, origin-basics#4, origin-basics#5]
-  places: [fta-origin-rules/annex-3-a-note-2, fta-origin-rules/appendix-3-b-1, fta-origin-rules/appendix-3-b-2,
+  places: [fta-origin-rules/annex-3-b, fta-origin-rules/annex-3-a-note-2, fta-origin-rules/appendix-3-b-1, fta-origin-rules/appendix-3-b-2,
     fta-origin-rules/appendix-3-b-3, fta-origin-rules/appendix-3-b-4]
 - id: shrimp-quota
   question: How many tonnes of shrimp can use the easier origin rule each year?

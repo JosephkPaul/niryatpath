@@ -141,7 +141,7 @@ documents:
       - {name: "Annex 3-A, Notes 5-8", topics: [origin, textiles, tolerance], hs: ["50-63"]}
       - {name: Annex 3-A, topics: [origin, processing]}
       # What the assistant says about a product comes from data/reference. These passages only show where it stands.
-      - {name: Annex 3-B, topics: [origin]}
+      - {name: Annex 3-B, topics: [origin], only_if_named: true}
       - {name: Appendix 3-B-1, topics: [origin]}
       - {name: Appendix 3-B-2, topics: [origin]}
       - {name: Appendix 3-B-3, topics: [origin]}

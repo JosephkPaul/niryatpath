@@ -7,9 +7,11 @@ parts, and the language model on the laptop reads only the best one.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 
 from tradecore.documents.sections import split_sentences
+
+from niryat_api.search.text import tokenize
 
 #: Characters of the longest part. A part is a few sentences, or some rows of a table.
 LONGEST = 700
@@ -38,6 +40,11 @@ def parts_of(text: str, longest: int = LONGEST) -> list[str]:
         size += len(line) + 1
         lead = _lead(lead, line)
     return [*parts, "\n".join(lines)]
+
+
+def best_part(text: str, words: Set[str], longest: int = LONGEST) -> str:
+    """The part that shares most words with a question. The first one, if several do."""
+    return max(parts_of(text, longest), key=lambda part: len(words & set(tokenize(part))))
 
 
 def _lines(text: str, longest: int) -> Iterator[str]:

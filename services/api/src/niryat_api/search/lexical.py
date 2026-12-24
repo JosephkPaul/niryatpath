@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from functools import cached_property
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -26,13 +28,39 @@ class Bm25:
         average = lengths.mean() if len(documents) else 1.0
         norm = k1 * (1 - b + b * lengths / max(average, 1.0))
         self._size = len(documents)
-        self.vocabulary = Vocabulary(postings)
-        self._weights: dict[str, tuple[NDArray[np.int64], NDArray[np.float64]]] = {}
+        self._weights: dict[str, tuple[NDArray[Any], NDArray[Any]]] = {}
         for term, entries in postings.items():
             ids = np.array([e[0] for e in entries])
             counts_in_doc = np.array([e[1] for e in entries], dtype=float)
             idf = np.log(1 + (self._size - len(ids) + 0.5) / (len(ids) + 0.5))
             self._weights[term] = (ids, idf * counts_in_doc * (k1 + 1) / (counts_in_doc + norm[ids]))
+
+    @cached_property
+    def vocabulary(self) -> Vocabulary:
+        return Vocabulary(self._weights)
+
+    def to_arrays(self) -> dict[str, NDArray[Any]]:
+        """The whole index as a few arrays. Reading them is much faster than counting the words again."""
+        rows, weights = zip(*self._weights.values(), strict=True)
+        return {
+            "words": np.frombuffer("\n".join(self._weights).encode(), dtype=np.uint8),
+            "starts": np.cumsum([0, *map(len, rows)], dtype=np.int32),
+            "rows": np.concatenate(rows).astype(np.int32),
+            "weights": np.concatenate(weights).astype(np.float32),
+            "size": np.array(self._size),
+        }
+
+    @classmethod
+    def from_arrays(cls, arrays: Mapping[str, NDArray[Any]]) -> Bm25:
+        index = cls([])
+        index._size = int(arrays["size"])
+        words, starts = arrays["words"].tobytes().decode().split("\n"), arrays["starts"].tolist()
+        rows, weights = arrays["rows"], arrays["weights"]
+        index._weights = {
+            word: (rows[start:end], weights[start:end])
+            for word, start, end in zip(words, starts, starts[1:], strict=False)
+        }
+        return index
 
     def search(self, query: str, limit: int) -> list[int]:
         """Document numbers, best first."""
