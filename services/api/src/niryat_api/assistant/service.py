@@ -237,6 +237,7 @@ class Assistant:
             is_guest=run.is_guest,
         )
         started = time.perf_counter()
+        waiting: dict[str, Any] | None = None
         try:
             # "exit" writes one checkpoint per question instead of one per step, which matters for a paid database.
             async for mode, chunk in self._graph.astream(
@@ -245,9 +246,11 @@ class Assistant:
                 if mode == "custom":
                     yield Event.model_validate(chunk)
                 elif interrupts := cast(dict[str, Any], chunk).get("__interrupt__"):
-                    used = from_callback(usage.usage_metadata)
-                    yield await self._wait_for_approval(run, interrupts[0].value, used)
-                    return
+                    waiting = interrupts[0].value
+            if waiting:  # only now is the state stored. Before, a quick decision finds nothing to approve
+                used = from_callback(usage.usage_metadata)
+                yield await self._wait_for_approval(run, waiting, used)
+                return
             state = await self._graph.aget_state(config)
             answer = Answer.model_validate(state.values["answer"])
             used = from_callback(usage.usage_metadata)

@@ -150,6 +150,27 @@ async def test_a_statement_needs_a_passed_check_and_an_approval(asha: httpx.Asyn
     assert (await asha.post(f"{url}/decision", json={"approved": True})).status_code == 422  # only once
 
 
+async def test_a_question_for_approval_comes_after_the_state_is_stored(
+    asha: httpx.AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Otherwise a quick decision finds nothing to approve. Lambda even stops after the last event, before anything is stored."""
+    product = (await asha.post("/api/v1/my/products", json=SHIRT)).json()
+    await asha.post(f"/api/v1/my/products/{product['id']}/check")
+    assistant, stored = app.state.assistant, []
+    stream = assistant.stream
+
+    async def watched(run: Any) -> AsyncIterator[Any]:
+        async for event in stream(run):
+            if event.event == "approval":
+                state = await assistant._graph.aget_state(assistant._config(run.conversation_id))
+                stored.append(bool(state.interrupts))
+            yield event
+
+    monkeypatch.setattr(assistant, "stream", watched)
+    await ask(asha, "Draft a statement on origin for t-shirts, invoice A-2 dated 2027-08-02, place: Tiruppur")
+    assert stored == [True]
+
+
 async def test_a_rejected_statement_is_not_saved(asha: httpx.AsyncClient) -> None:
     product = (await asha.post("/api/v1/my/products", json=SHIRT)).json()
     await asha.post(f"/api/v1/my/products/{product['id']}/check")
