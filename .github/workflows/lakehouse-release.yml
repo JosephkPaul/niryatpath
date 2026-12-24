@@ -1,0 +1,53 @@
+name: Release the lakehouse
+
+# Deploys the Databricks bundle: first to staging, where the whole job runs once, then to production.
+# Nobody stores a password. GitHub proves its identity with a short token (OpenID Connect), and Databricks lets in a service
+# principal that trusts exactly this repository and environment. The setup is in docs/deployment.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: lakehouse-release
+  cancel-in-progress: false
+
+env:
+  DATABRICKS_AUTH_TYPE: github-oidc
+  DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+  DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+
+defaults:
+  run:
+    working-directory: lakehouse
+
+jobs:
+  staging:
+    name: Staging
+    if: ${{ vars.DATABRICKS_HOST != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # v1.32.0
+      - run: databricks bundle validate --target staging
+      - run: databricks bundle deploy --target staging
+      - run: databricks bundle run refresh --target staging
+      - run: databricks bundle run govern --target staging
+
+  production:
+    name: Production
+    needs: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production # a person approves here
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # v1.32.0
+      - run: databricks bundle deploy --target prod
+      - run: databricks bundle run govern --target prod

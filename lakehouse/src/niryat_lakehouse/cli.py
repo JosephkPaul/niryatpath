@@ -26,6 +26,10 @@ def main() -> None:
 
         print(write_reference(arguments.target), "reference files")
         print(write_invented_events(arguments.target))
+        volume = "dbfs:/Volumes/workspace/dev_<your name>_bronze/landing"
+        print(
+            f"\nSend them to Databricks:\n  databricks fs cp -r {arguments.target.as_posix()} {volume} --overwrite"
+        )
     elif arguments.command == "run":
         from niryat_lakehouse import open_source
 

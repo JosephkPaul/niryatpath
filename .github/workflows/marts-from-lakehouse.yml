@@ -1,0 +1,43 @@
+name: New numbers from the lakehouse
+
+# The lakehouse writes its gold tables as files. This workflow brings them into the repository as a pull request, so a person sees
+# every number that changes, and the tests run on them before the application uses them.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  pull-requests: write
+
+jobs:
+  marts:
+    name: Open a pull request
+    if: ${{ vars.DATABRICKS_HOST != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # v1.32.0
+      - run: databricks fs cp --recursive --overwrite dbfs:/Volumes/niryat/ops/exports data/marts
+      - name: Open a pull request if a number changed
+        run: |
+          if [ -z "$(git status --porcelain data/marts)" ]; then
+            echo "Nothing changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="data/marts-$(date -u +%Y-%m-%d)-${{ github.run_number }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/marts
+          git commit -m "feat(data): new gold tables from the lakehouse"
+          git push origin "$branch"
+          gh pr create --title "feat(data): new gold tables from the lakehouse" --label data \
+            --body "The job niryat-refresh calculated these files. Compare a few products with the source before you merge."

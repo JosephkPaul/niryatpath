@@ -13,6 +13,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-workspace --package niryat-lakehouse --extra local
 COPY --parents packages/*/src ./
 COPY data data
+COPY evals/questions.yaml evals/questions.yaml
 COPY lakehouse lakehouse
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --package niryat-lakehouse --extra local
 USER 10001
@@ -25,4 +26,5 @@ USER root
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --package niryat-lakehouse --extra local --extra test
 USER 10001
-ENTRYPOINT ["python", "-m", "pytest", "-p", "no:cacheprovider", "lakehouse/tests"]
+ENTRYPOINT ["python", "-m", "pytest", "-p", "no:cacheprovider"]
+CMD ["-q", "lakehouse/tests"]

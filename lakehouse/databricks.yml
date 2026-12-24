@@ -1,0 +1,80 @@
+# Everything that NiryatPath needs on Databricks, as code (a Declarative Automation Bundle).
+#
+#   databricks bundle validate             checks the files against your workspace
+#   databricks bundle deploy               creates your own copy: schemas and jobs with your name in front
+#   databricks bundle deploy -t prod       the shared copy, normally done by the release workflow
+#
+# It fits the Free Edition: serverless only, one small SQL warehouse, no more than 5 tasks at the same time.
+bundle:
+  name: niryatpath
+  databricks_cli_version: ">= 1.30.0"
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: The catalog that holds all schemas. The Free Edition has one, with the name "workspace".
+    default: workspace
+  warehouse_id:
+    description: The SQL warehouse for jobs, alerts, the dashboard and the console.
+    lookup:
+      warehouse: Serverless Starter Warehouse
+  notify:
+    description: Who gets an email when something fails.
+    default: ${workspace.current_user.userName}
+  deployments:
+    description: >-
+      Where the shared copies live. The home folder of the identity that deploys, because everyone could change files in
+      /Workspace/Shared.
+    default: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}
+  chat_model:
+    description: The model that writes answers in the evaluation job.
+    default: databricks-claude-haiku-5-5
+  readers:
+    description: The group that may read the gold tables.
+    default: users
+
+artifacts:
+  wheels:
+    type: whl
+    path: .
+    # Two packages: the lakehouse and the treaty logic that it shares with the API.
+    # The last command collects the console for the Databricks App.
+    build: >-
+      uv build --wheel --out-dir dist && uv build --wheel --out-dir dist ../packages/tradecore &&
+      uv run --no-project app/assemble.py
+    dynamic_version: true
+    files:
+      - source: dist/*.whl
+
+sync:
+  include: [app/build/**, dist/*.whl] # generated, so git ignores them. The labs install the wheels
+  exclude: [tests/**, Dockerfile]
+
+targets:
+  dev:
+    mode: development # your name in front of every resource, triggers paused, one run at a time
+    default: true
+
+  staging:
+    # The release workflow deploys here first and runs the whole job once.
+    presets:
+      name_prefix: "[staging] "
+      trigger_pause_status: PAUSED
+    variables:
+      catalog: niryat_staging
+    workspace:
+      root_path: ${var.deployments}/${bundle.target}
+
+  prod:
+    mode: production # checks that nothing is left over from development
+    variables:
+      catalog: niryat
+    workspace:
+      root_path: ${var.deployments}/${bundle.target}
+    permissions:
+      - level: CAN_MANAGE
+        user_name: ${workspace.current_user.userName}
+      - level: CAN_VIEW
+        group_name: users

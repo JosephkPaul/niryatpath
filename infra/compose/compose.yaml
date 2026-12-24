@@ -133,7 +133,7 @@ services:
       context: ../..
       dockerfile: services/python.Dockerfile
       target: console
-      args: {PACKAGE: niryat-console, EXTRAS: "", RELEASE: "${RELEASE:-dev}"}
+      args: {PACKAGE: niryat-console, EXTRAS: "--extra search", RELEASE: "${RELEASE:-dev}"}
     ports: ["127.0.0.1:${CONSOLE_PORT:-8501}:8501"]
     depends_on:
       prepare: {condition: service_completed_successfully}
@@ -196,7 +196,8 @@ services:
       context: ../..
       dockerfile: lakehouse/Dockerfile
       target: tests
-    entrypoint: ["python", "-m", "pytest", "-p", "no:cacheprovider", "lakehouse/tests"]
+    entrypoint: ["python", "-m", "pytest", "-p", "no:cacheprovider"]
+    command: ["-q", "lakehouse/tests"]
     volumes: []
 
 volumes:

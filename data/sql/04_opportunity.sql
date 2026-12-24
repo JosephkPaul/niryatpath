@@ -20,10 +20,10 @@ india AS (
   WHERE partner = 'IN' AND is_latest = 1
 ),
 rival AS (
-  -- The strongest competitor among Bangladesh, China, Pakistan, Türkiye and Viet Nam.
+  -- The strongest competitor among Bangladesh, China, Pakistan, Türkiye and Viet Nam. Who sells nothing is no rival.
   SELECT hs6, partner, share, eur_per_kg
   FROM trade_position
-  WHERE partner <> 'IN' AND is_latest = 1
+  WHERE partner <> 'IN' AND is_latest = 1 AND value_eur > 0
   QUALIFY ROW_NUMBER() OVER (PARTITION BY hs6 ORDER BY value_eur DESC, partner) = 1
 ),
 signals AS (

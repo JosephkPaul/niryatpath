@@ -1,0 +1,51 @@
+# Search and evaluation on Databricks models. The app does not need them: it searches in PostgreSQL. They have no schedule,
+# because an AI Search endpoint costs money every hour, also when nobody asks. On the Free Edition both are free.
+resources:
+  jobs:
+    search:
+      name: niryat-search
+      description: Creates the AI Search index of the notes, or lets it read the changes. Set "remove" to true after practice.
+      parameters:
+        - {name: remove, default: "false"}
+      tags: {project: niryatpath}
+      environments:
+        - environment_key: python
+          spec:
+            environment_version: "5"
+            dependencies: ["databricks-ai-search>=0.80"]
+      tasks:
+        - task_key: index
+          max_retries: 1
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/sync_search_index.py
+            parameters:
+              - --source=${var.catalog}.${resources.schemas.silver.name}.notes
+              - --index=${var.catalog}.${resources.schemas.gold.name}.notes_index
+              - --endpoint=niryat-search
+              - --remove={{job.parameters.remove}}
+
+    evaluate:
+      name: niryat-evaluate
+      description: Asks the evaluation questions and lets MLflow judge the answers. Needs the index of niryat-search.
+      email_notifications:
+        on_failure: ["${var.notify}"]
+      tags: {project: niryatpath}
+      environments:
+        - environment_key: python
+          spec:
+            environment_version: "5"
+            dependencies: [../dist/*.whl, "mlflow[databricks]>=3.10", "databricks-ai-search>=0.80"]
+      tasks:
+        - task_key: evaluate
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/evaluate.py
+            parameters:
+              - --index=${var.catalog}.${resources.schemas.gold.name}.notes_index
+              - --experiment=${resources.experiments.assistant.name}
+              - --model=${var.chat_model}
+
+  experiments:
+    assistant:
+      name: /Users/${workspace.current_user.userName}/niryat-assistant-${bundle.target}

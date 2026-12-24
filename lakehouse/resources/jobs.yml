@@ -1,0 +1,106 @@
+resources:
+  jobs:
+    # New files -> pipeline -> enough good rows? -> exports and dashboard. Otherwise stop and tell someone.
+    refresh:
+      name: niryat-refresh
+      description: Builds all tables when new files arrive.
+      trigger:
+        file_arrival:
+          url: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/${resources.volumes.landing.name}/
+          wait_after_last_change_seconds: 120 # an upload of many files starts one run, not many
+      max_concurrent_runs: 1
+      queue: {enabled: true}
+      performance_target: STANDARD # starts a few minutes later and costs less
+      email_notifications:
+        on_failure: ["${var.notify}"]
+      health:
+        rules:
+          - {metric: RUN_DURATION_SECONDS, op: GREATER_THAN, value: 3600}
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: gold, default: "${resources.schemas.gold.name}"}
+        - {name: ops, default: "${resources.schemas.ops.name}"}
+        - {name: max_broken_percent, default: "1"}
+      tags: {project: niryatpath}
+      environments:
+        - environment_key: python
+          spec:
+            environment_version: "5"
+            dependencies: [../dist/*.whl]
+      tasks:
+        - task_key: pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.lakehouse.id}
+
+        - task_key: quality
+          depends_on: [{task_key: pipeline}]
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file: {path: ../sql/check_quality.sql}
+            parameters: {events: "{{job.parameters.catalog}}.{{job.parameters.ops}}.pipeline_events"}
+
+        - task_key: good_enough
+          depends_on: [{task_key: quality}]
+          condition_task:
+            left: "{{tasks.quality.output.first_row.broken_percent}}"
+            op: LESS_THAN_OR_EQUAL
+            right: "{{job.parameters.max_broken_percent}}"
+
+        - task_key: export
+          depends_on: [{task_key: good_enough, outcome: "true"}]
+          for_each_task:
+            inputs: '["product_duty", "opportunity", "chapter_summary"]'
+            concurrency: 3
+            task:
+              task_key: export_one
+              max_retries: 2
+              environment_key: python
+              spark_python_task:
+                python_file: ../jobs/export_table.py
+                parameters:
+                  - --table={{job.parameters.catalog}}.{{job.parameters.gold}}.{{input}}
+                  - --target=/Volumes/{{job.parameters.catalog}}/{{job.parameters.ops}}/exports
+
+        - task_key: dashboard
+          depends_on: [{task_key: export}]
+          dashboard_task:
+            dashboard_id: ${resources.dashboards.markets.id}
+            warehouse_id: ${var.warehouse_id}
+
+        - task_key: too_many_broken_rows
+          depends_on: [{task_key: good_enough, outcome: "false"}]
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/stop.py
+            parameters:
+              - "{{tasks.quality.output.first_row.broken_percent}} % of the rows broke a rule. Look at the quarantine tables."
+
+    # After the first run of the pipeline and after every change of these files. Every step can run twice.
+    govern:
+      name: niryat-govern
+      description: Functions for agents, metrics for everyone, and masks for personal data.
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: gold, default: "${resources.schemas.gold.name}"}
+      tags: {project: niryatpath}
+      environments:
+        - environment_key: python
+          spec: {environment_version: "5"}
+      tasks:
+        - task_key: functions
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file: {path: ../sql/functions.sql}
+            parameters: {catalog: "{{job.parameters.catalog}}", gold: "{{job.parameters.gold}}"}
+        - task_key: metrics
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file: {path: ../sql/metrics.sql}
+            parameters: {catalog: "{{job.parameters.catalog}}", gold: "{{job.parameters.gold}}"}
+        - task_key: privacy
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/protect_people.py
+            parameters:
+              - --catalog={{job.parameters.catalog}}
+              - --schema=${resources.schemas.silver.name}

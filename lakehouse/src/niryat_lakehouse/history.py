@@ -28,14 +28,15 @@ def upsert_newest(rows: DataFrame, table: str, keys: Sequence[str], version: str
 def record_snapshot(snapshot: DataFrame, table: str, key: str, taken_on: str) -> None:
     """Type 2: a new row for every change, and the old row gets an end date.
 
-    ``snapshot`` holds all rows of one day. A key that is missing today was deleted, so its row ends too.
+    ``snapshot`` holds all rows of one day. A key that is missing today was deleted, so its row ends too. The two date
+    columns have the names that AUTO CDC gives them, so the same queries work on both.
     """
     spark: SparkSession = snapshot.sparkSession
     tracked = [name for name in snapshot.columns if name not in (key, taken_on)]
     prepared = snapshot.withColumn("_hash", F.xxhash64(*tracked)).cache()  # read four times below
     if not spark.catalog.tableExists(table):
-        empty = prepared.limit(0).withColumn("valid_from", F.col(taken_on))
-        empty.withColumn("valid_to", F.lit(None).cast("date")).drop(taken_on).write.format(
+        empty = prepared.limit(0).withColumn("__START_AT", F.col(taken_on))
+        empty.withColumn("__END_AT", F.lit(None).cast("date")).drop(taken_on).write.format(
             "delta"
         ).saveAsTable(table)
 
@@ -43,7 +44,7 @@ def record_snapshot(snapshot: DataFrame, table: str, key: str, taken_on: str) ->
     if day is None or day[0] is None:
         return
     today = F.lit(day[0])
-    current = spark.table(table).where("valid_to IS NULL")
+    current = spark.table(table).where("__END_AT IS NULL")
     changed = (
         prepared.alias("new")
         .join(current.alias("old"), key)
@@ -56,9 +57,9 @@ def record_snapshot(snapshot: DataFrame, table: str, key: str, taken_on: str) ->
     (
         DeltaTable.forName(spark, table)
         .alias("old")
-        .merge(staged.alias("new"), f"old.{key} = new._match AND old.valid_to IS NULL")
-        .whenMatchedUpdate("old._hash <> new._hash", {"valid_to": today})
-        .whenNotMatchedInsert(values=values | {"valid_from": today, "valid_to": "NULL"})
-        .whenNotMatchedBySourceUpdate("old.valid_to IS NULL", {"valid_to": today})
+        .merge(staged.alias("new"), f"old.{key} = new._match AND old.__END_AT IS NULL")
+        .whenMatchedUpdate("old._hash <> new._hash", {"__END_AT": today})
+        .whenNotMatchedInsert(values=values | {"__START_AT": today, "__END_AT": "NULL"})
+        .whenNotMatchedBySourceUpdate("old.__END_AT IS NULL", {"__END_AT": today})
         .execute()
     )

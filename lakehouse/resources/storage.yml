@@ -1,0 +1,36 @@
+# Schemas for the three layers, one for operations, and the volume where files arrive.
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: bronze
+      comment: Files as they arrived. Only the pipeline reads this.
+    silver:
+      catalog_name: ${var.catalog}
+      name: silver
+      comment: Typed rows that follow the rules, with history.
+    gold:
+      catalog_name: ${var.catalog}
+      name: gold
+      comment: Tables, metrics and functions for people, applications and agents.
+      grants:
+        - principal: ${var.readers}
+          privileges: [USE_SCHEMA, SELECT, EXECUTE]
+    ops:
+      catalog_name: ${var.catalog}
+      name: ops
+      comment: Event log of the pipeline, exports and evaluation data.
+
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: landing
+      volume_type: MANAGED
+      comment: New files arrive here, one folder per feed.
+    exports:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.ops.name}
+      name: exports
+      volume_type: MANAGED
+      comment: Gold tables as files. The repository picks them up as a pull request.

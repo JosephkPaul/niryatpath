@@ -22,6 +22,8 @@ from niryat_lakehouse.tables import (
     EXPORTERS,
     FEEDS,
     IMPORTS,
+    NOTES,
+    PRODUCT_NAMES,
     TARIFF_LINES,
     Feed,
     gold_statements,
@@ -41,6 +43,7 @@ def session(warehouse: Path, *, app: str = "niryat-lakehouse") -> SparkSession:
         .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
         .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
         .config("spark.sql.warehouse.dir", str(tables))
+        .config("spark.sql.sources.default", "delta")  # like Databricks
         .config("spark.driver.memory", "2g")
         # The defaults (200 and 50 parts) are for a cluster. On one machine they only add thousands of tiny tasks.
         .config("spark.sql.shuffle.partitions", "4")
@@ -105,11 +108,19 @@ def refine(spark: SparkSession) -> None:
         keys,
         "file_time",
     )
-    _replace(quality.bad(imports), "silver.eu_imports_quarantine")
+    _replace(quality.bad(imports), "silver.eu_imports_hs6_quarantine")
     _replace(
         spark.table(f"bronze.{CHAPTERS.name}").select("chapter", "name", "sector").distinct(),
         "silver.hs_chapters",
     )
+
+
+def refine_notes(spark: SparkSession) -> None:
+    notes = quality.checked(transforms.notes(spark.table(f"bronze.{NOTES.name}")), quality.NOTES)
+    history.upsert_newest(
+        transforms.newest(quality.good(notes), ["id"], "file_time"), "silver.notes", ["id"], "file_time"
+    )
+    _replace(quality.bad(notes), "silver.notes_quarantine")
 
 
 def refine_events(spark: SparkSession) -> None:
@@ -122,7 +133,7 @@ def refine_events(spark: SparkSession) -> None:
 
     snapshots = transforms.exporters(spark.table(f"bronze.{EXPORTERS.name}"))
     columns = ["user_ref", "state", "sector", "locale", "is_active", "taken_on"]
-    done = spark.table("silver.exporters").agg(F.max("valid_from")).first()[0] if _exists(spark) else None
+    done = spark.table("silver.exporters").agg(F.max("__START_AT")).first()[0] if _exists(spark) else None
     days = [row[0] for row in snapshots.select("taken_on").distinct().orderBy("taken_on").collect()]
     for day in days:
         if done is None or day > done:
@@ -138,6 +149,7 @@ def _exists(spark: SparkSession) -> bool:
 
 def aggregate(spark: SparkSession) -> None:
     """Gold: the same SQL files that DuckDB runs for the published marts."""
+    _replace(transforms.product_names(spark.table(f"bronze.{PRODUCT_NAMES.name}")), "gold.product_names")
     for table, sql in gold_statements():
         _replace(spark.sql(sql), f"gold.{table}")
 
@@ -149,6 +161,7 @@ def run(landing: Path, warehouse: Path) -> SparkSession:
     ]
     steps += [
         ("silver tariffs and trade", partial(refine, spark)),
+        ("silver notes", partial(refine_notes, spark)),
         ("silver application events", partial(refine_events, spark)),
         ("gold", partial(aggregate, spark)),
     ]

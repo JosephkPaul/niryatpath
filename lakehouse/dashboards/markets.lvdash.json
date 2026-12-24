@@ -1,0 +1,541 @@
+{
+  "datasets": [
+    {
+      "name": "totals",
+      "displayName": "totals",
+      "queryLines": [
+        "SELECT\n",
+        "  SUM(yearly_saving_eur) / 1e6 AS saving_million_eur,\n",
+        "  COUNT_IF(yearly_saving_eur > 0) AS products_with_a_saving,\n",
+        "  SUM(india_eur) / 1e9 AS imports_billion_eur\n",
+        "FROM opportunity"
+      ]
+    },
+    {
+      "name": "sectors",
+      "displayName": "sectors",
+      "queryLines": [
+        "SELECT sector, SUM(yearly_saving_eur) / 1e6 AS saving_million_eur\n",
+        "FROM chapter_summary\n",
+        "GROUP BY sector"
+      ]
+    },
+    {
+      "name": "products",
+      "displayName": "products",
+      "queryLines": [
+        "SELECT\n",
+        "  o.hs6,\n",
+        "  COALESCE(n.name, 'HS ' || o.hs6) AS product,\n",
+        "  s.sector,\n",
+        "  o.today_pct,\n",
+        "  o.fta_year1_pct,\n",
+        "  o.india_eur / 1e6 AS imports_million_eur,\n",
+        "  o.yearly_saving_eur / 1e6 AS saving_million_eur,\n",
+        "  o.top_rival\n",
+        "FROM opportunity AS o\n",
+        "INNER JOIN chapter_summary AS s ON o.chapter = s.chapter\n",
+        "LEFT JOIN product_names AS n ON o.hs6 = n.hs6\n",
+        "ORDER BY o.yearly_saving_eur DESC\n",
+        "LIMIT 200"
+      ]
+    },
+    {
+      "name": "days",
+      "displayName": "days",
+      "queryLines": [
+        "SELECT event_date, answers, answered_share, helpful_share, cost_usd FROM assistant_daily"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "markets",
+      "displayName": "Markets",
+      "layout": [
+        {
+          "widget": {
+            "name": "about",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Where the agreement saves duty\n",
+                "Duty that EU buyers would save in the first year, if they buy the same Indian goods as in the latest trade data. An upper estimate: some goods are already free of duty."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "saving",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "saving_million_eur",
+                      "expression": "`saving_million_eur`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "saving_million_eur",
+                  "displayName": "Saving per year, million euro"
+                }
+              },
+              "frame": {
+                "title": "Saving per year, million euro",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "products",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "products_with_a_saving",
+                      "expression": "`products_with_a_saving`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "products_with_a_saving",
+                  "displayName": "Products with a saving"
+                }
+              },
+              "frame": {
+                "title": "Products with a saving",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "imports",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "imports_billion_eur",
+                      "expression": "`imports_billion_eur`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "imports_billion_eur",
+                  "displayName": "EU imports from India, billion euro"
+                }
+              },
+              "frame": {
+                "title": "EU imports from India, billion euro",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "sectors",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sectors",
+                  "fields": [
+                    {
+                      "name": "saving_million_eur",
+                      "expression": "`saving_million_eur`"
+                    },
+                    {
+                      "name": "sector",
+                      "expression": "`sector`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "saving_million_eur",
+                  "displayName": "Million euro per year",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "sector",
+                  "displayName": "Sector",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Saving per sector",
+                "showTitle": true
+              },
+              "mark": {
+                "colors": [
+                  "#0b6b57"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "top",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "products",
+                  "fields": [
+                    {
+                      "name": "hs6",
+                      "expression": "`hs6`"
+                    },
+                    {
+                      "name": "product",
+                      "expression": "`product`"
+                    },
+                    {
+                      "name": "sector",
+                      "expression": "`sector`"
+                    },
+                    {
+                      "name": "today_pct",
+                      "expression": "`today_pct`"
+                    },
+                    {
+                      "name": "fta_year1_pct",
+                      "expression": "`fta_year1_pct`"
+                    },
+                    {
+                      "name": "imports_million_eur",
+                      "expression": "`imports_million_eur`"
+                    },
+                    {
+                      "name": "saving_million_eur",
+                      "expression": "`saving_million_eur`"
+                    },
+                    {
+                      "name": "top_rival",
+                      "expression": "`top_rival`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "hs6",
+                    "displayName": "HS code"
+                  },
+                  {
+                    "fieldName": "product",
+                    "displayName": "Product"
+                  },
+                  {
+                    "fieldName": "sector",
+                    "displayName": "Sector"
+                  },
+                  {
+                    "fieldName": "today_pct",
+                    "displayName": "Duty today, %"
+                  },
+                  {
+                    "fieldName": "fta_year1_pct",
+                    "displayName": "Duty in year 1, %"
+                  },
+                  {
+                    "fieldName": "imports_million_eur",
+                    "displayName": "Imports, million euro"
+                  },
+                  {
+                    "fieldName": "saving_million_eur",
+                    "displayName": "Saving, million euro"
+                  },
+                  {
+                    "fieldName": "top_rival",
+                    "displayName": "Strongest rival"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "The 200 products that save most",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 10
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "assistant",
+      "displayName": "Assistant",
+      "layout": [
+        {
+          "widget": {
+            "name": "answers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "days",
+                  "fields": [
+                    {
+                      "name": "event_date",
+                      "expression": "`event_date`"
+                    },
+                    {
+                      "name": "answers",
+                      "expression": "`answers`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "event_date",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "answers",
+                  "displayName": "Answers",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Answers per day",
+                "showTitle": true
+              },
+              "mark": {
+                "colors": [
+                  "#0b6b57"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "helpful",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "days",
+                  "fields": [
+                    {
+                      "name": "event_date",
+                      "expression": "`event_date`"
+                    },
+                    {
+                      "name": "helpful_share",
+                      "expression": "`helpful_share`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "event_date",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "helpful_share",
+                  "displayName": "Share of ratings",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "How many ratings say that an answer helped",
+                "showTitle": true
+              },
+              "mark": {
+                "colors": [
+                  "#0b6b57"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "cost",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "days",
+                  "fields": [
+                    {
+                      "name": "event_date",
+                      "expression": "`event_date`"
+                    },
+                    {
+                      "name": "cost_usd",
+                      "expression": "`cost_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "event_date",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "cost_usd",
+                  "displayName": "US dollars",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "title": "Cost of the models",
+                "showTitle": true
+              },
+              "mark": {
+                "colors": [
+                  "#0b6b57"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

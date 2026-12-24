@@ -26,6 +26,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Dashboards and alerts (Prometheus, Grafana) and traces of the assistant (MLflow).
 - Lakehouse on open-source Spark and Delta Lake: streaming ingestion, quarantine, history with `MERGE`, and gold tables from
   the same SQL as DuckDB.
+- The same lakehouse on Databricks, as a bundle: declarative pipeline, jobs, functions for agents, metric view, masks for
+  personal data, dashboard, cost alert, AI Search, evaluation and the console as an app.
+- Twelve labs with exercises, checks and solutions for the exam "Data Engineer Professional". CI runs them.
+- Workflows that release the lakehouse without stored passwords, and that bring new numbers back as a pull request.
 
 ### Fixed
 
@@ -33,3 +37,4 @@ follow [Semantic Versioning](https://semver.org/).
   are not charged. For 381 more lines the older rate is uncertain, so the app asks the user to check TARIC.
 - Averages that end in 5 are now rounded the same way by every engine. Some duties of products changed by 0.01 points.
 - Personal identifiers are removed before the assistant starts, so they cannot reach a trace.
+- A country that sells nothing of a product to the EU is no longer named as its strongest rival (one product: 030496).

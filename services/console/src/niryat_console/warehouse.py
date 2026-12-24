@@ -52,23 +52,28 @@ class DuckDb:
 
 
 class DatabricksSql:
-    """The gold tables in Unity Catalog. The app signs in with its own service principal."""
+    """The gold tables in Unity Catalog. The app signs in with its own service principal.
+
+    Every query opens its own connection. A connection that stays open for days ends when its session or its token does,
+    and the answers are cached for an hour anyway.
+    """
 
     def __init__(self, warehouse_id: str) -> None:
-        from databricks import sql
         from databricks.sdk.core import Config, oauth_service_principal
 
         config = Config()
-        self._connection = sql.connect(
-            server_hostname=config.host.removeprefix("https://"),
-            http_path=f"/sql/1.0/warehouses/{warehouse_id}",
-            credentials_provider=lambda: oauth_service_principal(config),
-            catalog=os.environ.get("NIRYAT_CATALOG", "niryat"),
-            schema=os.environ.get("NIRYAT_SCHEMA", "gold"),
-        )
+        self._address: dict[str, Any] = {
+            "server_hostname": config.host.removeprefix("https://"),
+            "http_path": f"/sql/1.0/warehouses/{warehouse_id}",
+            "credentials_provider": lambda: oauth_service_principal(config),
+            "catalog": os.environ.get("NIRYAT_CATALOG", "niryat"),
+            "schema": os.environ.get("NIRYAT_SCHEMA", "gold"),
+        }
 
     def query(self, name: str, parameters: dict[str, Any]) -> pd.DataFrame:
-        with self._connection.cursor() as cursor:
+        from databricks import sql
+
+        with sql.connect(**self._address) as connection, connection.cursor() as cursor:
             cursor.execute(sql_text(name), parameters)
             return cursor.fetchall_arrow().to_pandas()
 
