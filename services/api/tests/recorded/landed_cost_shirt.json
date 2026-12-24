@@ -1,0 +1,46 @@
+{
+ "method": "POST",
+ "path": "/v1/landed-costs",
+ "body": {
+  "goodsValue": 50000.0,
+  "freight": 2000.0,
+  "insurance": 200.0,
+  "handling": 1500.0,
+  "netWeightKg": 4000.0,
+  "units": 20000.0,
+  "vatPercent": 19.0,
+  "dutyToday": {
+   "percent": 12.0,
+   "perHundredKg": 0.0
+  },
+  "dutyUnderAgreement": {
+   "percent": 0.0,
+   "perHundredKg": 0.0
+  }
+ },
+ "status": 200,
+ "response": {
+  "today": {
+   "customsValue": 52200.0,
+   "duty": 6264.0,
+   "handling": 1500.0,
+   "landedCost": 59964.0,
+   "landedCostPerUnit": 3.0,
+   "importVat": 11393.16,
+   "cashAtImport": 19157.16
+  },
+  "underAgreement": {
+   "customsValue": 52200.0,
+   "duty": 0.0,
+   "handling": 1500.0,
+   "landedCost": 53700.0,
+   "landedCostPerUnit": 2.69,
+   "importVat": 10203.0,
+   "cashAtImport": 11703.0
+  },
+  "buyerSaves": 6264.0,
+  "buyerSavesPerUnit": 0.31,
+  "priceRoom": 6264.0,
+  "priceRoomPercent": 12.5
+ }
+}

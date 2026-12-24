@@ -125,6 +125,15 @@ class Requirement:
         }
 
 
+#: Annex 3-A, Note 6(e): "printing as standalone operation" only counts below this share of foreign material.
+PRINTING_VALUE_CAP = Requirement(
+    "MAX_VALUE",
+    pct=50,
+    pct_fob=45,
+    text="All non-originating materials together: at most 50 % of EXW or 45 % of FOB (Annex 3-A, Note 6)",
+)
+
+
 def tidy_rule(text: str) -> str:
     """Drop footnote markers glued to the text ("(FOB)1 2.") and normalise spacing."""
     text = re.sub(r"(?<!chapter)(?<!heading)(?<=[)a-zA-Z.;])\s?\d(?:\s\d)?(?=[.;]?\s*$)", "", text)
@@ -147,7 +156,9 @@ def _process_combinations(text: str) -> list[list[str]]:
     """Expand "weaving or knitting combined with making-up" to every accepted set of steps."""
     lowered = text.lower().strip(" .;")
     preceded = re.fullmatch(r"(.+?) preceded by (.+)", lowered)
-    phrases = [preceded[2], preceded[1]] if preceded else re.split(r"\s+combined with\s+", lowered)
+    # "weaving or with knitting and making-up": making-up is a further step, not one more choice.
+    joints = r"\s+combined with\s+|\s+and\s+(?=making[- ]up)"
+    phrases = [preceded[2], preceded[1]] if preceded else re.split(joints, lowered)
     combinations: list[list[str]] = [[]]
     for phrase in phrases:
         steps = [code for code, pattern in PROCESS_WORDS if re.search(pattern, phrase)]
@@ -219,6 +230,8 @@ def _parse_alternative(chunk: str) -> list[Requirement]:
     requirements = [parse_requirement(p) for p in _split_conditions(main)]
     if relief:
         requirements[0].relief = relief
+    if any("PRINTING_STANDALONE" in steps for r in requirements for steps in r.any_of):
+        requirements.append(PRINTING_VALUE_CAP)
     return requirements
 
 

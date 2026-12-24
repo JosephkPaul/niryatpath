@@ -39,9 +39,9 @@ def test_gsp_is_suspended_for_indian_car_parts() -> None:
 
 
 def test_gsp_rate_is_kept_while_it_is_lower() -> None:
-    """Prepared shrimp, GSP-B5: year 1 would be 16.7 %, but GSP already gives 16.5 %."""
+    """Prepared shrimp, GSP-B5: the staged duty is 10 % in year 3 and 3.3 % in year 5, but GSP already gives 7 %."""
     result = report("16052190", "20", "GSP-B5")
-    assert result.years[0].duty_pct == Decimal("16.5")
+    assert [year.duty_pct for year in result.years[:4]] == [Decimal(7)] * 3 + [Decimal("6.7")]
     assert result.years[5].duty_pct == 0
 
 

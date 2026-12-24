@@ -7,6 +7,29 @@ prepare before the first shipment. An AI assistant answers questions and cites t
 > The agreement was signed on 16 December 2026 and is **not in force yet**. A start around June 2027 is expected.
 > NiryatPath gives guidance, not legal or customs advice.
 
+![Duty of prepared shrimp today and in each year of the agreement](docs/images/product.png)
+
+## Start it on your computer (Windows, no Docker, no keys)
+
+You need Python 3.12 and Java 17 or newer. Everything else is installed inside this folder.
+
+```powershell
+.\scripts\dev.ps1
+```
+
+Open http://127.0.0.1:8000. The first start takes a few minutes, because it installs packages and downloads two small open
+search models (150 MB). To let a local model write the answers, install [Ollama](https://ollama.com) and name the model:
+
+```powershell
+.\scripts\dev.ps1 -Model qwen2.5:7b-instruct
+```
+
+Other ways in:
+
+- API documentation: http://127.0.0.1:8000/docs
+- MCP server for Claude Desktop, Claude Code and other assistants: http://127.0.0.1:8000/mcp, or `niryat mcp` over stdio
+- Command line: `.\.venv\Scripts\niryat.exe ask "What duty do cotton T-shirts pay?"`
+
 ## Why it is built this way
 
 The numbers and the yes/no decisions never come from a language model. They come from the official tariff schedules
@@ -17,9 +40,20 @@ The language model only plans, explains and cites.
 
 | Stage | What it is | State |
 | --- | --- | --- |
-| 1 | Runs on one laptop, no Docker, no API keys | in progress |
+| 1 | Runs on one laptop, no Docker, no API keys | done |
 | 2 | Full stack from free, open-source tools in Docker | planned |
 | 3 | Serverless cloud version for 100+ users at low cost | planned |
+
+## Where things are
+
+| Folder | What | Built with |
+| --- | --- | --- |
+| `packages/tradecore` | Reads the treaty PDFs, calculates duties, builds the analytical tables | Python, SQL (DuckDB) |
+| `services/rules-engine` | Origin rules and landed cost | Java 17, Spring Boot |
+| `services/api` | REST API, assistant, export plans, MCP server, evaluation | Python, FastAPI, SQLAlchemy, LangGraph, CrewAI |
+| `web` | Web app in English and Hindi | TypeScript, React |
+| `data` | Parsed official data, curated notes, SQL | CSV, JSON, Markdown |
+| `evals` | Questions that measure the assistant | YAML |
 
 ## Data
 

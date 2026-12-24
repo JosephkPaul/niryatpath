@@ -1,0 +1,30 @@
+{
+ "method": "GET",
+ "path": "/v1/origin/rules/091030",
+ "body": null,
+ "status": 200,
+ "response": {
+  "hsCode": "091030",
+  "rules": [
+   {
+    "id": "0910-0910@23",
+    "hsFrom": "0910",
+    "hsTo": "0910",
+    "level": 4,
+    "condition": "",
+    "text": "CTSH",
+    "source": "Annex 3-B",
+    "page": 23,
+    "alternatives": [
+     [
+      {
+       "kind": "CTSH",
+       "codes": [],
+       "text": "CTSH"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

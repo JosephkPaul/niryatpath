@@ -59,6 +59,19 @@ SOURCES: tuple[Source, ...] = (
         "Regulation (EU) No 978/2012: generalised scheme of tariff preferences",
         "application/xhtml+xml",
     ),
+    Source(
+        "31998R2820.pdf",
+        _PUBLICATIONS_OFFICE.format(celex="31998R2820"),
+        "ca0d2362baa23646e33f6c2f0f41bbf832fb97676ff350f7186fa20d2dac45a6",
+        "Regulation (EC) No 2820/98: the older GSP rates that still apply to some products",
+    ),
+    Source(
+        "HS2022toHS1996.xlsx",
+        "https://unstats.un.org/unsd/classifications/Econ/tables/HS2022toHS1996ConversionAndCorrelationTables.xlsx",
+        "4e53fca0670141762b72b31f5650e63236502bed5cf34b966ded4ba3ff33a4ed",
+        "United Nations: correlation of product codes between 2022 and 1996",
+        "*/*",
+    ),
 )
 
 

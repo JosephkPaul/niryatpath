@@ -11,7 +11,7 @@ sources:
   - {label: "European Commission, EU entry conditions for food", url: "https://food.ec.europa.eu/horizontal-topics/international-affairs/eu-entry-conditions_en"}
 ---
 ## What happens to the duty on shrimp?
-Frozen vannamei and other Penaeus shrimp (0306 17 92) pay 12 % at the normal rate. The duty falls in four equal cuts and is zero from 1 January of year 4. Prepared shrimp (1605 21) pay 20 % and reach zero in year 6. While today's GSP rate is lower than the staged rate, the GSP rate continues to apply.
+Frozen vannamei and other Penaeus shrimp (0306 17 92) pay 12 % at the normal rate. The duty falls in four equal cuts and is zero from 1 January of year 4. Prepared shrimp (1605 21) pay 20 % and reach zero in year 6. With GSP, Indian shrimp already pays less today: 4.2 % for frozen and 7 % for prepared shrimp. While the GSP rate is lower than the staged rate, the GSP rate continues to apply.
 
 ## What is the origin rule for shrimp and fish?
 The fish or shrimp used must be wholly obtained. Shrimp farmed in India from larvae or fingerlings counts as wholly obtained, even if the seed stock was imported. Peeling imported shrimp does not give origin, except within the small origin quota of 6,300 tonnes a year for frozen shrimp. (Article 3.3 and Appendix 3-B-4)

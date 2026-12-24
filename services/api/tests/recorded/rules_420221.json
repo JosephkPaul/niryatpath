@@ -1,0 +1,44 @@
+{
+ "method": "GET",
+ "path": "/v1/origin/rules/420221",
+ "body": null,
+ "status": 200,
+ "response": {
+  "hsCode": "420221",
+  "rules": [
+   {
+    "id": "4201-4206@48",
+    "hsFrom": "4201",
+    "hsTo": "4206",
+    "level": 4,
+    "condition": "",
+    "text": "CTH; MaxNOM 50 % (EXW); or Min QVC 55 % (FOB).",
+    "source": "Annex 3-B",
+    "page": 48,
+    "alternatives": [
+     [
+      {
+       "kind": "CTH",
+       "codes": [],
+       "text": "CTH"
+      }
+     ],
+     [
+      {
+       "kind": "MAX_NOM",
+       "pct": 50.0,
+       "text": "MaxNOM 50 % (EXW)"
+      }
+     ],
+     [
+      {
+       "kind": "MIN_QVC",
+       "pct": 55.0,
+       "text": "Min QVC 55 % (FOB)"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,88 @@
+"""The application: middleware, routes and, for a local installation, the web pages."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import structlog
+from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
+
+from niryat_api.assistant.checkpoints import open_checkpointer
+from niryat_api.assistant.service import Assistant
+from niryat_api.errors import NotFound, install_error_handlers
+from niryat_api.jobs import work_forever
+from niryat_api.mcp_server import McpEndpoint, create_mcp
+from niryat_api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from niryat_api.observability import configure_logging
+from niryat_api.routers import accounts, assistant, health, plans, portfolio, trade
+from niryat_api.services import Services
+from niryat_api.settings import Settings, get_settings
+
+log = structlog.get_logger()
+
+
+def _serve_web(app: FastAPI, dist: Path) -> None:
+    """Serves the built single-page app. Unknown paths get index.html, because the router runs in the browser."""
+    root = dist.resolve()
+
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+    async def web(path: str) -> FileResponse:
+        if path.startswith("api/"):
+            raise NotFound("There is no such endpoint.")
+        target = (root / path).resolve()
+        if path and target.is_file() and target.is_relative_to(root):
+            forever = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+            return FileResponse(target, headers={"cache-control": forever})
+        return FileResponse(root / "index.html", headers={"cache-control": "no-cache"})
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    config = settings or get_settings()
+    configure_logging(as_json=config.log_json)
+
+    mcp_endpoint = McpEndpoint()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        services = await Services.start(config)
+        app.state.services = services
+        mcp = create_mcp(services)
+        mcp_endpoint.app = mcp.streamable_http_app()
+        worker = asyncio.create_task(work_forever(services)) if config.run_worker else None
+        async with open_checkpointer(config) as checkpointer, mcp.session_manager.run():
+            app.state.assistant = Assistant(services, checkpointer)
+            log.info(
+                "ready", environment=config.environment, llm=config.llm_provider, index=config.index_backend
+            )
+            yield
+        if worker:
+            worker.cancel()
+        await services.close()
+
+    app = FastAPI(
+        title="NiryatPath API",
+        version=config.version,
+        description="Duty savings, origin checks and EU rules for Indian exporters under the India-EU trade agreement.",
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        redoc_url=None,
+    )
+    install_error_handlers(app)
+
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestContextMiddleware)
+
+    app.include_router(health.router)
+    for router in (accounts.router, trade.router, portfolio.router, plans.router, assistant.router):
+        app.include_router(router, prefix="/api/v1")
+    app.mount("/mcp", mcp_endpoint)
+    if config.web_dist and (config.web_dist / "index.html").exists():
+        _serve_web(app, config.web_dist)
+    return app

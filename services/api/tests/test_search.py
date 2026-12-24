@@ -1,0 +1,74 @@
+import httpx
+import numpy as np
+import pytest
+from niryat_api.search.embedding import HashingEmbedder, cached_matrix
+from niryat_api.search.lexical import Bm25
+from niryat_api.search.sources import LocalSource, fuse
+from niryat_api.search.text import tokenize
+from niryat_api.search.vectors import ChromaStore, FaissStore
+from niryat_api.services import Services
+
+DOCUMENTS = [
+    "Turmeric powder and whole turmeric",
+    "Cotton T-shirts for men",
+    "Leather handbags",
+    "Cotton yarn, combed",
+]
+
+
+def test_tokenizer_handles_plurals_stop_words_and_hindi() -> None:
+    assert tokenize("The duties on shirts and boxes") == ["duty", "shirt", "box"]
+    assert "duty" in tokenize("टी-शर्ट पर शुल्क क्या है?")
+
+
+def test_bm25_prefers_rare_words_and_repairs_typing_mistakes() -> None:
+    index = Bm25(DOCUMENTS)
+    assert index.search("cotton yarn", 2) == [3, 1]
+    assert index.search("turmric", 1) == [0]
+    assert index.search("rocket", 5) == []
+
+
+def test_fusion_rewards_agreement_between_both_searches() -> None:
+    fused = fuse(["a", "b", "c"], ["c", "d"])
+    assert fused[0].id == "c"
+    assert fused[0].lexical_rank == 3 and fused[0].dense_rank == 1
+    assert {candidate.id for candidate in fused} == {"a", "b", "c", "d"}
+
+
+@pytest.mark.parametrize("store", ["faiss", "chroma"])
+async def test_vector_stores_agree(store: str, tmp_path) -> None:
+    embedder = HashingEmbedder()
+    matrix = cached_matrix(embedder, "demo", DOCUMENTS, tmp_path)
+    vectors = FaissStore(matrix) if store == "faiss" else ChromaStore(matrix, tmp_path / "chroma", "demo")
+    source = LocalSource(["t", "s", "h", "y"], Bm25(DOCUMENTS), vectors, embedder)
+    assert (await source.candidates("cotton yarn", 3))[0].id == "y"
+
+
+def test_embeddings_are_reused_until_a_text_changes(tmp_path) -> None:
+    class Counting(HashingEmbedder):
+        calls = 0
+
+        def documents(self, texts):
+            Counting.calls += 1
+            return super().documents(texts)
+
+    embedder = Counting()
+    first = cached_matrix(embedder, "demo", DOCUMENTS, tmp_path)
+    again = cached_matrix(embedder, "demo", DOCUMENTS, tmp_path)
+    assert np.array_equal(first, again) and Counting.calls == 1
+    cached_matrix(embedder, "demo", [*DOCUMENTS, "Honey"], tmp_path)
+    assert Counting.calls == 2
+    assert len(list(tmp_path.glob("demo-*.npy"))) == 1
+
+
+async def test_notes_about_the_users_product_come_first(services: Services) -> None:
+    hits = await services.knowledge.search(
+        ["Which origin rule applies to my product?"], code="610910", limit=5
+    )
+    assert any("textiles" in hit.passage.id for hit in hits)
+    assert not any("gems" in hit.passage.id for hit in hits[:3])
+
+
+async def test_search_is_quick(client: httpx.AsyncClient) -> None:
+    response = await client.get("/api/v1/products/search", params={"q": "stainless steel water bottle"})
+    assert response.elapsed.total_seconds() < 1

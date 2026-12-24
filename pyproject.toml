@@ -24,7 +24,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["packages/*", "services/api"]
 
 [tool.ruff]
 line-length = 110
@@ -38,6 +38,7 @@ ignore = [
     "RUF001", # the treaty text uses typographic dashes on purpose
     "RUF002",
     "RUF003",
+    "SIM905", # "a b c".split() is easier to read and to diff than a long list of words
     "S311",   # random is only used for synthetic data and jitter
 ]
 
@@ -57,7 +58,10 @@ exclude = ["lakehouse/labs", "tests/", "migrations/"]
 [tool.pytest.ini_options]
 addopts = "-q --strict-markers --import-mode=importlib"
 asyncio_mode = "auto"
-testpaths = ["packages"]
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["packages", "services"]
+pythonpath = ["services/api/tests"]
 markers = [
     "spark: needs a local Spark session (Java 17+)",
     "official: parses the official treaty PDFs from .cache/official",
@@ -67,7 +71,7 @@ filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.coverage.run]
 branch = true
-source_pkgs = ["tradecore"]
+source_pkgs = ["tradecore", "niryat_api"]
 
 [tool.coverage.report]
 show_missing = true

@@ -1,0 +1,5 @@
+[
+{"id": "OQ-SHRIMP-FROZEN", "hs": ["030617"], "tonnesPerYear": 6300, "statementPhrase": "Product originating in accordance with the PSR specified in Appendix 3-B-4 (Origin quotas and alternatives to the product-specific rules of origin in Annex 3-B)", "alternatives": [[{"kind": "PROCESS", "anyOf": [["PEELING_DEVEINING"]], "text": "Preparatory operations including peeling and deveining"}]]},
+{"id": "OQ-SHRIMP-PREPARED", "hs": ["160521-160529"], "tonnesPerYear": 660, "statementPhrase": "Product originating in accordance with the PSR specified in Appendix 3-B-4 (Origin quotas and alternatives to the product-specific rules of origin in Annex 3-B)", "alternatives": [[{"kind": "CTH", "text": "CTH"}]]},
+{"id": "OQ-ALUMINIUM", "hs": ["7610-7616"], "tonnesPerYear": 17000, "statementPhrase": "Product originating in accordance with the PSR specified in Appendix 3-B-4 (Origin quotas and alternatives to the product-specific rules of origin in Annex 3-B)", "alternatives": [[{"kind": "CTH", "text": "CTH"}]]}
+]

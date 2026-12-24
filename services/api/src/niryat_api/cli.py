@@ -1,0 +1,207 @@
+"""Command line: ``niryat serve``, ``niryat worker``, ``niryat mcp``, ``niryat ask`` ..."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from niryat_api.observability import configure_logging
+from niryat_api.services import Services
+from niryat_api.settings import get_settings
+
+app = typer.Typer(no_args_is_help=True, help="NiryatPath: AI trade copilot for Indian exporters.")
+
+
+@asynccontextmanager
+async def _services() -> AsyncIterator[Services]:
+    services = await Services.start(get_settings())
+    try:
+        yield services
+    finally:
+        await services.close()
+
+
+@app.command()
+def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
+    """Run the API and, if it was built, the web app."""
+    import uvicorn
+
+    uvicorn.run("niryat_api.main:create_app", factory=True, host=host, port=port, log_config=None)
+
+
+@app.command()
+def prepare() -> None:
+    """Create the database, load the data and build the search index. ``serve`` does the same on its first start."""
+
+    async def run() -> None:
+        async with _services():
+            typer.echo("Database, data and search index are ready.")
+
+    asyncio.run(run())
+
+
+@app.command()
+def worker() -> None:
+    """Run background jobs until you stop it."""
+    from niryat_api.jobs import work_forever
+
+    configure_logging(as_json=get_settings().log_json)
+
+    async def run() -> None:
+        async with _services() as services:
+            await work_forever(services)
+
+    asyncio.run(run())
+
+
+@app.command()
+def mcp() -> None:
+    """Run the MCP server on standard input and output, for Claude Desktop or an IDE."""
+    import structlog
+
+    from niryat_api.mcp_server import create_mcp
+
+    # Standard output belongs to the protocol, so logs go to standard error.
+    configure_logging(as_json=False)
+    structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
+
+    async def run() -> None:
+        async with _services() as services:
+            await create_mcp(services).run_stdio_async()
+
+    asyncio.run(run())
+
+
+@app.command()
+def ask(
+    question: str,
+    agent: Annotated[
+        bool, typer.Option(help="Let the model choose the tools (needs a model that can)")
+    ] = False,
+    over_mcp: Annotated[bool, typer.Option(help="With --agent: get the tools from the MCP server")] = False,
+) -> None:
+    """Ask the assistant from the command line."""
+
+    async def run() -> None:
+        from niryat_api.assistant.agent import ask_agent, mcp_tools, toolbox_tools
+        from niryat_api.assistant.graph import Context, build_graph
+        from niryat_api.assistant.service import Assistant
+        from niryat_api.assistant.toolbox import Toolbox
+        from niryat_api.llm.provider import create_chat_model
+
+        async with _services() as services:
+            if agent:
+                model = create_chat_model(services.settings)
+                if model is None:
+                    raise typer.BadParameter(
+                        "Set NIRYAT_LLM_PROVIDER to a provider with a tool-calling model."
+                    )
+                tools = (
+                    await mcp_tools(sys.executable, ["-m", "niryat_api.cli", "mcp"])
+                    if over_mcp
+                    else toolbox_tools(Toolbox(services))
+                )
+                result = await ask_agent(model, tools, question)
+                typer.echo(
+                    f"{result.text}\n\nTools: {', '.join(result.tools_used)}\nChecks: {result.checks or 'passed'}"
+                )
+                return
+            planner, writer = Assistant.brains(services.settings)
+            context = Context(services=services, toolbox=Toolbox(services), planner=planner, writer=writer)
+            state = await build_graph().ainvoke({"question": question}, context=context)
+            typer.echo(state["answer"]["text"])
+            for source in state["answer"]["sources"]:
+                typer.echo(f"[{source['number']}] {source['title']}: {source['heading']} ({source['url']})")
+
+    asyncio.run(run())
+
+
+@app.command()
+def evaluate(
+    questions: Path = Path("evals/questions.yaml"),
+    name: Annotated[str, typer.Option(help="Name of the report")] = "latest",
+    out: Annotated[Path, typer.Option(help="Folder for the report")] = Path("evals/reports"),
+    split: Annotated[str, typer.Option(help="dev, test or all")] = "all",
+    with_judge: Annotated[bool, typer.Option("--judge", help="Let a model check every answer")] = False,
+    gate: Annotated[Path | None, typer.Option(help="Fail when a number is below this file's minimum")] = None,
+    parallel: int = 1,
+) -> None:
+    """Ask the evaluation questions and write a report. Costs money when a paid model is configured."""
+    import yaml
+
+    from niryat_api.evaluation import report, runner
+    from niryat_api.evaluation.dataset import load_questions
+    from niryat_api.llm.provider import create_chat_model
+
+    settings = get_settings()
+    configure_logging(as_json=False, level=logging.WARNING)
+    chosen = load_questions(questions, None if split == "all" else split)  # type: ignore[arg-type]
+
+    def show(result: runner.Result) -> None:
+        # Test questions stay anonymous. Whoever knows which one failed starts to tune for it.
+        label = result.question.id if result.question.split == "dev" else "(test question)"
+        typer.echo(f"{'ok  ' if result.passed else 'FAIL'} {result.seconds:6.2f} s  {label}")
+
+    async def run() -> list[runner.Result]:
+        judge_model = create_chat_model(settings, "judge") if with_judge else None
+        async with _services() as services:
+            return await runner.run(
+                services,
+                chosen,
+                judge_model=judge_model,
+                parallel=parallel,
+                on_result=show,
+            )
+
+    results = asyncio.run(run())
+    numbers = runner.summarise(results)
+    path = report.write(out, name, settings, numbers, results)
+    if settings.mlflow_tracking_uri:
+        report.log_to_mlflow(settings, name, numbers, out)
+    typer.echo("\n".join(f"{key:24} {value:g}" for key, value in numbers.items()) + f"\n\n{path}")
+    if gate and (problems := runner.below(numbers, yaml.safe_load(gate.read_text(encoding="utf-8")))):
+        typer.echo("The quality gate failed:\n" + "\n".join(problems), err=True)
+        raise typer.Exit(1)
+
+
+@app.command()
+def openapi(target: Path) -> None:
+    """Write the OpenAPI description, from which the web app generates its types."""
+    from niryat_api.main import create_app
+
+    schema = create_app().openapi()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(schema, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    typer.echo(f"{target}: {len(schema['paths'])} paths")
+
+
+@app.command()
+def staff(email: str) -> None:
+    """Give an existing account access to the back office."""
+    from sqlalchemy import update
+
+    from niryat_api.database.models import User
+    from niryat_api.database.session import Database
+
+    async def run() -> int:
+        database = Database(get_settings())
+        async with database.session() as session:
+            result = await session.execute(
+                update(User).where(User.email == email.lower()).values(is_staff=True)
+            )
+        await database.close()
+        return int(getattr(result, "rowcount", 0))
+
+    typer.echo("Done." if asyncio.run(run()) else "There is no account with this email.")
+
+
+if __name__ == "__main__":
+    app()

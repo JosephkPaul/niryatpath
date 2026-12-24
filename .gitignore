@@ -46,3 +46,7 @@ terraform.tfvars
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+playwright-report/
+test-results/
+.claude/

@@ -14,18 +14,28 @@ import os
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 from tradecore.duty import parse_duty
-from tradecore.gsp import GspEntry, current_rate, parse_annex_v
+from tradecore.gsp import (
+    CLOTHING_AND_TEXTILES,
+    GspEntry,
+    current_rate,
+    find_entry,
+    parse_annex_v,
+    reduced_rate,
+)
+from tradecore.gsp_older import older_share, parse_groups, read_correlation
 from tradecore.schedules import ScheduleLine, parse_eu_schedule, parse_india_schedule
 from tradecore.staging import describe
 
 EU_LINES = "tariff_lines_eu.csv.gz"
 IN_LINES = "tariff_lines_in.csv.gz"
 GSP = "gsp_annex_v.csv"
+GSP_OLDER = "gsp_older_rates.csv"
 RULES = "origin_rules.json"
 TRADE = "eu_imports_hs6.csv.gz"
 FX = "fx_rates.csv"
@@ -99,6 +109,34 @@ def _parse_rules(official: Path) -> list[dict[str, Any]]:
     return [rule.as_dict() for rule in parse_psr(official / "ST-13066-2026-ADD-7.pdf")]
 
 
+def _older_rates(official: Path, lines: Iterable[ScheduleLine], gsp: Sequence[GspEntry]) -> list[GspEntry]:
+    """Lines where an older GSP rate is lower than the standard cut of 3.5 percentage points."""
+    groups = list(parse_groups(official / "31998R2820.pdf"))
+    correlation = read_correlation(official / "HS2022toHS1996.xlsx")
+    found: dict[str, GspEntry] = {}
+    for line in lines:
+        entry = find_entry(gsp, line.code)
+        if entry is None or not entry.sensitive or entry.section in CLOTHING_AND_TEXTILES:
+            continue
+        older = older_share(line.code, correlation, groups)
+        rate = parse_duty(line.base_rate).ad_valorem
+        if older is None or rate * older.share >= reduced_rate(entry, rate):
+            continue
+        found[line.code] = GspEntry(
+            entry.section, line.code, line.code, True, older_share=older.share, older_is_sure=older.is_sure
+        )
+    return list(found.values())
+
+
+def _older_row(entry: GspEntry) -> dict[str, Any]:
+    return {
+        "code": entry.low,
+        "section": entry.section,
+        "share": entry.older_share,
+        "is_sure": entry.older_is_sure,
+    }
+
+
 def build(official: Path, target: Path) -> dict[str, int]:
     """Parse the treaty and write the reference files. The three parsers run in parallel processes."""
     with ProcessPoolExecutor(max_workers=3) as pool:
@@ -106,9 +144,17 @@ def build(official: Path, target: Path) -> dict[str, int]:
         india = pool.submit(_parse_india, official)
         rules = pool.submit(_parse_rules, official)
         gsp = list(parse_annex_v(official / "32012R0978.html"))
+        older = _older_rates(official, eu.result(), gsp)
+        annex_columns = ("section", "low", "high", "sensitive", "partial")
+        by_chapter: dict[str, list[GspEntry]] = {}
+        for entry in (*gsp, *older):
+            by_chapter.setdefault(entry.low[:2], []).append(entry)
         counts = {
-            GSP: write_csv(target / GSP, (asdict(entry) for entry in gsp)),
-            EU_LINES: write_csv(target / EU_LINES, (enrich(line, gsp) for line in eu.result())),
+            GSP: write_csv(target / GSP, ({name: getattr(e, name) for name in annex_columns} for e in gsp)),
+            GSP_OLDER: write_csv(target / GSP_OLDER, map(_older_row, older)),
+            EU_LINES: write_csv(
+                target / EU_LINES, (enrich(line, by_chapter.get(line.code[:2], [])) for line in eu.result())
+            ),
             IN_LINES: write_csv(target / IN_LINES, (enrich(line, gsp) for line in india.result())),
             RULES: len(rules.result()),
         }
@@ -122,13 +168,34 @@ def load_lines(side: str) -> list[dict[str, str]]:
 
 
 @cache
+def load_partners() -> dict[str, tuple[str, str]]:
+    """English and Hindi names (Unicode CLDR) of the countries we have trade data for."""
+    rows = read_csv(data_dir() / "reference" / "partners.csv")
+    return {row["code"]: (row["name"], row["name_hi"]) for row in rows}
+
+
+@cache
 def load_rules() -> tuple[dict[str, Any], ...]:
     return tuple(json.loads((data_dir() / "reference" / RULES).read_text(encoding="utf-8")))
 
 
 @cache
 def load_gsp() -> tuple[GspEntry, ...]:
-    return tuple(
+    """Annex V, followed by the single lines that keep an older and lower rate."""
+    folder = data_dir() / "reference"
+    annex = [
         GspEntry(r["section"], r["low"], r["high"], r["sensitive"] == "True", r["partial"] == "True")
-        for r in read_csv(data_dir() / "reference" / GSP)
-    )
+        for r in read_csv(folder / GSP)
+    ]
+    older = [
+        GspEntry(
+            r["section"],
+            r["code"],
+            r["code"],
+            sensitive=True,
+            older_share=Decimal(r["share"]),
+            older_is_sure=r["is_sure"] == "True",
+        )
+        for r in read_csv(folder / GSP_OLDER)
+    ]
+    return (*annex, *older)

@@ -27,6 +27,27 @@ def test_process_combinations_are_expanded() -> None:
     assert rule[0][0].any_of == [["WEAVING", "MAKING_UP"], ["KNITTING_OR_CROCHETING", "MAKING_UP"]]
 
 
+def test_making_up_joined_with_and_is_a_further_step() -> None:
+    assert parse_alternatives("Knitting and making-up in one operation")[0][0].any_of == [
+        ["KNITTING_OR_CROCHETING", "MAKING_UP"]
+    ]
+    sacks = (
+        "Extrusion of man-made fibres, combined with weaving or with knitting and making-up including cutting"
+    )
+    assert parse_alternatives(sacks)[0][0].any_of == [
+        ["EXTRUSION", "WEAVING", "MAKING_UP"],
+        ["EXTRUSION", "KNITTING_OR_CROCHETING", "MAKING_UP"],
+    ]
+
+
+def test_standalone_printing_carries_its_value_cap() -> None:
+    process, cap = parse_alternatives(
+        "Making-up including cutting of fabric preceded by printing (as standalone operation)"
+    )[0]
+    assert process.any_of == [["PRINTING_STANDALONE", "MAKING_UP"]]
+    assert (cap.kind, cap.pct, cap.pct_fob, cap.codes) == ("MAX_VALUE", 50, 45, [])
+
+
 def test_conditions_in_a_list_must_all_hold() -> None:
     """Biscuits (19.05): reading the list as alternatives would wrongly pass almost any recipe."""
     rule = next(r for r in load_rules() if r["hsFrom"] == "1905")

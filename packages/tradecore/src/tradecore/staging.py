@@ -36,6 +36,7 @@ class Staging:
     category: str
     treatment: Treatment
     explanation: str
+    explanation_hi: str
     free_from_year: int | None = None
     treaty_ref: str = "Annex 2-A"
 
@@ -73,51 +74,60 @@ def _round_pct(value: Decimal) -> Decimal:
 
 
 def describe(category: str) -> Staging:
-    """Explain a staging category in plain language."""
+    """Explain a staging category in plain English and Hindi."""
     cat = category.strip()
     if cat in ("A", "EIF"):
-        return Staging(cat, Treatment.DUTY_FREE, "Duty-free from the first day the agreement is in force.", 1)
+        text = "Duty-free from the first day the agreement is in force."
+        return Staging(cat, Treatment.DUTY_FREE, text, "समझौता लागू होने के पहले दिन से शुल्क-मुक्त।", 1)
     base = cat.removeprefix("GSP-")
     if base in _EQUAL_STAGES:
         stages = _EQUAL_STAGES[base]
         text = f"Duty is removed in {stages} equal yearly cuts and is zero from 1 January of year {stages}."
+        text_hi = f"शुल्क {stages} बराबर सालाना कटौतियों में हटता है और वर्ष {stages} की 1 जनवरी से शून्य है।"
         if cat.startswith("GSP-"):
             text += " If today's GSP rate is lower than the staged rate, the GSP rate applies until the end of year 7."
-        return Staging(cat, Treatment.PHASED, text, stages)
+            text_hi += " अगर आज की GSP दर इससे कम है, तो वर्ष 7 के अंत तक GSP दर लागू रहती है।"
+        return Staging(cat, Treatment.PHASED, text, text_hi, stages)
     if cat in ("X", "EL"):
-        return Staging(
-            cat, Treatment.EXCLUDED, "Excluded: the normal most-favoured-nation duty continues to apply."
-        )
+        text = "Excluded: the normal most-favoured-nation duty continues to apply."
+        return Staging(cat, Treatment.EXCLUDED, text, "समझौते से बाहर: सामान्य शुल्क बना रहेगा।")
     if cat == "TR GSP":
-        return Staging(
-            cat, Treatment.GSP_LEVEL, "Duty falls to the EU's GSP level as applied on 1 January 2025."
-        )
+        text = "Duty falls to the EU's GSP level as applied on 1 January 2025."
+        return Staging(cat, Treatment.GSP_LEVEL, text, "शुल्क 1 जनवरी 2025 की EU की GSP दर तक घटता है।")
     if cat == "TR EP":
         text = "The percentage duty is removed at once; the entry-price duty stays if the import price is too low."
-        return Staging(cat, Treatment.REDUCED, text)
+        text_hi = "प्रतिशत वाला शुल्क तुरंत हट जाता है। आयात मूल्य बहुत कम हो, तो प्रवेश-मूल्य शुल्क लगता है।"
+        return Staging(cat, Treatment.REDUCED, text, text_hi)
     if cat in ("TR EA", "TR EA-HSC"):
-        return Staging(
-            cat, Treatment.REDUCED, "The percentage duty is removed at once; the specific duty stays."
-        )
+        text = "The percentage duty is removed at once; the specific duty stays."
+        text_hi = "प्रतिशत वाला शुल्क तुरंत हट जाता है। वज़न या मात्रा वाला शुल्क बना रहता है।"
+        return Staging(cat, Treatment.REDUCED, text, text_hi)
     if match := re.match(r"^TR of (\d+) %$", cat):
-        return Staging(
-            cat, Treatment.REDUCED, f"Duty is cut by {match[1]} % of the base rate from the first day."
-        )
+        text = f"Duty is cut by {match[1]} % of the base rate from the first day."
+        return Staging(cat, Treatment.REDUCED, text, f"पहले दिन से शुल्क मूल दर से {match[1]} % कम हो जाता है।")
     if cat.upper().startswith("TEP 10"):
         text = "No change for five years, then six equal yearly cuts; duty-free from 1 January of year 11."
-        return Staging(cat, Treatment.PHASED, text, 11)
+        text_hi = "पाँच साल तक बदलाव नहीं, फिर छह बराबर सालाना कटौतियाँ। वर्ष 11 की 1 जनवरी से शुल्क-मुक्त।"
+        return Staging(cat, Treatment.PHASED, text, text_hi, 11)
     if cat in ("AB 10", "AB 7"):
         years = int(cat.split()[1])
         text = f"The duty drops to 75 % at once, then in equal yearly cuts to 40 % by 1 January of year {years + 1}."
-        return Staging(cat, Treatment.REDUCED, text)
+        text_hi = (
+            f"शुल्क तुरंत 75 % रह जाता है, फिर वर्ष {years + 1} की 1 जनवरी तक सालाना कटौतियों में 40 % तक घटता है।"
+        )
+        return Staging(cat, Treatment.REDUCED, text, text_hi)
     if match := _REDUCE_TO.match(cat):
         first = "after a five-year wait, " if match["late"] else ""
         text = f"Duty falls in equal yearly cuts, {first}to {match['z']} % by 1 January of year {int(match['x']) + 1}."
-        return Staging(cat, Treatment.REDUCED, text)
+        first_hi = "पाँच साल बाद " if match["late"] else ""
+        text_hi = f"शुल्क {first_hi}सालाना कटौतियों में वर्ष {int(match['x']) + 1} की 1 जनवरी तक {match['z']} % तक घटता है।"
+        return Staging(cat, Treatment.REDUCED, text, text_hi)
     text = (
         "A quota applies: a set volume enters at the lower rate, and anything above it pays the normal duty."
     )
-    return Staging(cat, Treatment.QUOTA, text, treaty_ref="Annex 2-A, Sections B to D; Annex 2-B for steel")
+    text_hi = "कोटा लागू है: तय मात्रा पर कम शुल्क लगता है। उससे ऊपर की मात्रा पर सामान्य शुल्क लगता है।"
+    treaty_ref = "Annex 2-A, Sections B to D; Annex 2-B for steel"
+    return Staging(cat, Treatment.QUOTA, text, text_hi, treaty_ref=treaty_ref)
 
 
 def remaining_share(category: str, year: int) -> Fraction | None:

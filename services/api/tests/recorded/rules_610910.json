@@ -1,0 +1,83 @@
+{
+ "method": "GET",
+ "path": "/v1/origin/rules/610910",
+ "body": null,
+ "status": 200,
+ "response": {
+  "hsCode": "610910",
+  "rules": [
+   {
+    "id": "6101-6117@64#obtained-by-sewing-together-or-otherwise-assembling-two-or-m",
+    "hsFrom": "6101",
+    "hsTo": "6117",
+    "level": 4,
+    "condition": "Obtained by sewing together or otherwise assembling, two or more pieces of knitted or crocheted fabric which have been either cut to form or obtained directly to form",
+    "text": "Knitting or crocheting combined with making-up including cutting of fabric.",
+    "source": "Annex 3-B",
+    "page": 64,
+    "alternatives": [
+     [
+      {
+       "kind": "PROCESS",
+       "anyOf": [
+        [
+         "KNITTING_OR_CROCHETING",
+         "MAKING_UP"
+        ]
+       ],
+       "text": "Knitting or crocheting combined with making-up including cutting of fabric"
+      }
+     ]
+    ]
+   },
+   {
+    "id": "6101-6117@65#others",
+    "hsFrom": "6101",
+    "hsTo": "6117",
+    "level": 4,
+    "condition": "Others",
+    "text": "Spinning of natural or man-made staple fibres combined with knitting or with crocheting; Extrusion of man-made filament yarn combined with knitting or with crocheting; or Knitting and making-up in one operation.",
+    "source": "Annex 3-B",
+    "page": 65,
+    "alternatives": [
+     [
+      {
+       "kind": "PROCESS",
+       "anyOf": [
+        [
+         "SPINNING",
+         "KNITTING_OR_CROCHETING"
+        ]
+       ],
+       "text": "Spinning of natural or man-made staple fibres combined with knitting or with crocheting"
+      }
+     ],
+     [
+      {
+       "kind": "PROCESS",
+       "anyOf": [
+        [
+         "EXTRUSION",
+         "KNITTING_OR_CROCHETING"
+        ]
+       ],
+       "text": "Extrusion of man-made filament yarn combined with knitting or with crocheting"
+      }
+     ],
+     [
+      {
+       "kind": "PROCESS",
+       "anyOf": [
+        [
+         "KNITTING_OR_CROCHETING",
+         "MAKING_UP"
+        ]
+       ],
+       "text": "Knitting and making-up in one operation"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}
