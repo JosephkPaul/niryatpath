@@ -151,6 +151,7 @@ export async function startLocal({
   async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? "/", "http://local");
     if (url.pathname.startsWith("/storage/")) return storage(request, response, folder, url);
+    if (url.pathname === "/mail" && request.method === "GET") return sendJson(response, 200, mails);
     const body = JSON.parse((await bodyOf(request)).toString() || "{}");
     if (url.pathname === "/sql") {
       try {

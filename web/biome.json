@@ -4,6 +4,7 @@
     "includes": [
       "**",
       "!dist",
+      "!dist-live",
       "!openapi.json",
       "!src/api/schema.d.ts",
       "!playwright-report",

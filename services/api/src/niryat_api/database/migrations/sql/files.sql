@@ -5,10 +5,10 @@
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
+-- Roles belong to the whole server and not to one database, so it may exist already.
 DO $$ BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'niryat_edge') THEN
-        CREATE ROLE niryat_edge NOLOGIN;
-    END IF;
+    CREATE ROLE niryat_edge NOLOGIN;
+EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
 END $$;
 
 CREATE FUNCTION me() RETURNS uuid LANGUAGE sql STABLE

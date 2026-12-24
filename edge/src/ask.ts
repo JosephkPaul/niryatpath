@@ -5,6 +5,7 @@ import {
   type FileConversation,
   type FileSource,
   LIMITS,
+  NOT_IN_FILES,
   type Outcome,
   type Question,
 } from "../../web/src/files/contract.ts";
@@ -22,7 +23,7 @@ import {
   tokens,
   writingUnits,
 } from "./models.ts";
-import { messagesFor, NOT_FOUND, type Turn } from "./prompt.ts";
+import { messagesFor, type Turn } from "./prompt.ts";
 import { type Hit, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
@@ -133,7 +134,7 @@ function judge(raw: string, { question, hits, before }: Asked) {
     [file_name, heading, text, next ?? "", page].join("\n"),
   );
   const checked = checkAnswer(text, passages, [question, ...before.map((turn) => turn.question)].join("\n"));
-  const isFound = checked.used.length > 0 && !text.includes(NOT_FOUND);
+  const isFound = checked.used.length > 0 && !text.includes(NOT_IN_FILES);
   const sources = sourcesOf(hits);
   return {
     usage,

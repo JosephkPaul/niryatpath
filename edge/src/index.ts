@@ -90,6 +90,8 @@ const OPEN_ROUTES: Record<string, (call: Omit<Call, "person" | "id">) => Promise
     sendCode(request, env, db, await readJson(request), later),
   "POST sign-in": async ({ request, env, db }) => signIn(request, env, db, await readJson(request)),
   "POST sign-out": async ({ request }) => done(sessionCookie(request)),
+  // The address that the pages of the Python API use.
+  "POST auth/logout": async ({ request }) => done(sessionCookie(request)),
 };
 
 async function respond(request: Request, env: Env, later: Call["later"]): Promise<Response> {

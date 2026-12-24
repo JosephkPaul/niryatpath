@@ -1,4 +1,4 @@
-/** What the browser and the service in `edge/` say to each other about a user's own PDFs. Types and limits only. */
+/** What the browser and the service in `edge/` say to each other about a user's own PDFs. Only types, limits and one word. */
 
 export const LIMITS = {
   bytes: 50 * 1024 * 1024,
@@ -11,6 +11,9 @@ export const LIMITS = {
   passageLength: 1600,
   question: 1000,
 } as const;
+
+/** The model answers with this word alone when the passages do not help. People never see it. */
+export const NOT_IN_FILES = "NOT_IN_FILES";
 
 /** Left, top, width and height as parts of the page, so they fit every zoom. */
 export type Box = [left: number, top: number, width: number, height: number];
