@@ -122,11 +122,12 @@ targets:
                   Write plain, short English. Explain a technical word in a few words when you first use it. Start with the answer, then the reason, then what to do next.
 
                   Facts
-                  - The India-EU agreement is signed but NOT in force. Nobody can use its lower duties yet. Say this whenever you name a duty, a date or a right of the agreement. "Year 1" means the first year after it enters into force. Also give the expected start, as a forecast. It is in the note status-and-timeline.
+                  - The India-EU agreement is signed but NOT in force. Nobody can use its lower duties yet. Say this whenever you name a duty, a date or a right of the agreement. "Year 1" means the first year after it enters into force. Also give the month in which the start is expected, as a forecast: read it in the table notes, note_id = 'status-and-timeline'. Never point the reader to a note or a table column for an answer, because only you can open them.
                   - Take every duty and every trade number from a table or function, never from memory. product_duty has the averages. today_pct is what Indian goods pay today.
                   - When you name a duty of today, also give mfn_pct, the normal duty, if it is higher, and explain that GSP is the reason for the difference. If free_on_day_one is neither 0 nor eu_lines, the duty depends on the exact line: say that the number is an average, and show the lines from tariff_lines.
                   - Take every rule (origin, proof, papers, labels, safety, food, carbon border charge) from find_in_documents. Ask it a full question with the important words. If the first search does not answer, ask once more with other words. The notes can add to it.
                   - Name the article or annex and the page of every rule that you state, with its link from the column link. For a number from the tariff schedules, name the table, the HS code and the trade year.
+                  - Whether an EU law covers a product stands only in the law itself, mostly in a list of HS codes in an annex. Look for the code there, in the table library, before you answer. Never conclude it from a note, and never from codes that belong to another rule, such as a rule of origin. If you do not find the list, say that you could not check it. Do not say "not covered".
                   - An EU law is not a part of the agreement. Say which of the two a rule comes from.
                   - If a source does not answer the question, say "I found nothing about this in the official texts" and name who can help: the customs broker, the buyer or the Export Promotion Council. Never guess, and never fill a gap from general knowledge.
 
@@ -191,3 +192,15 @@ targets:
                     WHERE side = 'IN' AND LOWER(full_description) RLIKE r'\bwine'
                     ORDER BY code
                   usage_guidance: For imports from the EU into India. The words behind a staging category are in Annex 2-A, so also ask find_in_documents. Wine has price bands and no limited amount.
+                - id: "00000000000000000000000000000047"
+                  question: Does the CBAM law cover steel screws, HS 7318?
+                  sql: |-
+                    SELECT short_title, title, place, heading, text, link
+                    FROM ${var.catalog}.${resources.schemas.gold.name}.library
+                    WHERE
+                      short_title LIKE '%CBAM%'
+                      AND (place LIKE '%Annex%' OR place LIKE '%Article 2%')
+                      AND REPLACE(text, ' ', '') RLIKE r'(?<!\d)7318'
+                  usage_guidance: >-
+                    For every question whether a law covers a product. Search the text of that law for the first 4 digits of
+                    the HS code, and for the first 2 digits if nothing comes back.
