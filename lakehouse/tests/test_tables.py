@@ -1,11 +1,14 @@
 """Needs no Spark."""
 
+import shutil
 from pathlib import Path
 
 import pytest
-from niryat_lakehouse.landing import copy_documents, write_invented_events, write_library
+from niryat_lakehouse.landing import copy_documents, write_invented_events, write_library, write_reference
 from niryat_lakehouse.tables import LAYER_OF, gold_statements, qualify
+from tradecore.knowledge import load_passages
 from tradecore.library import DocumentPassage, load_documents
+from tradecore.reference import data_dir
 
 
 def test_only_known_tables_get_a_schema() -> None:
@@ -73,3 +76,40 @@ def test_a_text_that_did_not_change_keeps_its_file_name(tmp_path: Path) -> None:
     before = names(first, second)
     assert names(first, second) == before
     assert names(first, second.model_copy(update={"text": "Six years."})) != before
+
+
+def test_changed_product_names_get_a_new_file_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    data = tmp_path / "data"
+    shutil.copytree(data_dir(), data)
+    monkeypatch.setattr("niryat_lakehouse.landing.data_dir", lambda: data)
+
+    def names() -> list[str]:
+        write_reference(tmp_path / "landing")
+        return [file.name for file in (tmp_path / "landing" / "product_names").iterdir()]
+
+    before = names()
+    assert len(before) == 1
+    assert names() == before
+    with (data / "knowledge" / "product_names.csv").open("a", encoding="utf-8") as file:
+        file.write("999999,A new product,,\n")
+    after = names()
+    assert len(after) == 1
+    assert after != before
+
+
+def test_changed_notes_get_a_new_file_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Auto Loader reads each name only once, so it would never see a corrected note under the old name."""
+
+    def names() -> list[str]:
+        write_reference(tmp_path)
+        return [file.name for file in (tmp_path / "notes").iterdir()]
+
+    before = names()
+    assert len(before) == 1
+    assert names() == before
+    first, *others = load_passages()
+    corrected = [first.model_copy(update={"text": "Corrected."}), *others]
+    monkeypatch.setattr("niryat_lakehouse.landing.load_passages", lambda: corrected)
+    after = names()
+    assert len(after) == 1
+    assert after != before

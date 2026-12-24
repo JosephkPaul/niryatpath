@@ -83,7 +83,9 @@ def _source(passage: DocumentPassage) -> str:
 
 def _share_found(passage: DocumentPassage) -> float:
     source, windows = _source(passage), []
-    for piece in re.split(r"\n| \| |\[…\]", passage.text):
+    # In a header with two levels, "Price: Quota" stands on the page as two cells.
+    text = "\n".join(row.replace(": ", " | ") if " | " in row else row for row in passage.text.split("\n"))
+    for piece in re.split(r"\n| \| |\[…\]", text):
         letters = _letters(piece)
         windows += [letters[n : n + _WINDOW] for n in range(0, max(len(letters) - _WINDOW, 0) + 1, 6)]
     return sum(window in source for window in windows) / len(windows)

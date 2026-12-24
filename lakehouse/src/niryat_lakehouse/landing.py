@@ -35,6 +35,11 @@ STATES = (
 OUTCOMES = ("answered",) * 85 + ("clarify",) * 6 + ("refused",) * 4 + ("fallback",) * 5
 
 
+def _version(rows: list[dict[str, Any]]) -> str:
+    """Auto Loader reads each file name only once, so the name of a file that we edit comes from its content."""
+    return hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+
+
 def write_reference(target: Path) -> int:
     """Real data: tariff lines, chapters, and imports with one file per year, as a new year would arrive."""
     reference = data_dir() / "reference"
@@ -46,15 +51,15 @@ def write_reference(target: Path) -> int:
         files += 1
     (target / "chapters").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(reference / "hs_chapters.csv", target / "chapters" / "hs_chapters.csv")
-    (target / "product_names").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(
-        data_dir() / "knowledge" / "product_names.csv", target / "product_names" / "product_names.csv"
-    )
+    names = data_dir() / "knowledge" / "product_names.csv"
+    version = hashlib.sha256(names.read_text(encoding="utf-8").encode()).hexdigest()  # equal on every system
+    shutil.rmtree(target / "product_names", ignore_errors=True)
+    (target / "product_names").mkdir(parents=True)
+    shutil.copyfile(names, target / "product_names" / f"product_names-{version[:12]}.csv")
     fields = {"id", "note_id", "title", "heading", "text", "topics", "hs", "confidence"}
-    _json_lines(
-        target / "notes" / "notes.json.gz",
-        (p.model_dump(mode="json", include=fields) for p in load_passages()),
-    )
+    notes = [p.model_dump(mode="json", include=fields) for p in load_passages()]
+    shutil.rmtree(target / "notes", ignore_errors=True)
+    _json_lines(target / "notes" / f"notes-{_version(notes)[:12]}.json.gz", notes)
     years: dict[str, list[dict[str, str]]] = {}
     for row in read_csv(reference / "eu_imports_hs6.csv.gz"):
         years.setdefault(row["year"], []).append(row)
@@ -90,7 +95,7 @@ def write_library(target: Path, documents: Iterable[Document], passages: Iterabl
             }
             for passage in own
         ]
-        version = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+        version = _version(rows)
         _json_lines(
             target / "passages" / f"{document.id}-{version[:12]}.json.gz",
             ({**row, "made_from": version} for row in rows),
@@ -106,8 +111,7 @@ def write_library(target: Path, documents: Iterable[Document], passages: Iterabl
             }
         )
     if listed:
-        version = hashlib.sha256(json.dumps(listed, sort_keys=True).encode()).hexdigest()
-        _json_lines(target / "documents" / f"{version[:12]}.json.gz", listed)
+        _json_lines(target / "documents" / f"{_version(listed)[:12]}.json.gz", listed)
     else:  # the folders must exist, or the pipeline cannot read them
         for name in ("documents", "passages"):
             (target / name).mkdir(parents=True, exist_ok=True)
