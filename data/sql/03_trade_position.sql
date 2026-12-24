@@ -35,12 +35,16 @@ SELECT
     ROUND(CAST(share - LAG(share) OVER (PARTITION BY hs6, partner ORDER BY year) AS DECIMAL(18, 9)), 5) AS DOUBLE
   ) AS share_change,
   -- Compound yearly growth since the first year in the data.
-  ROUND(
-    POWER(
-      value_eur / NULLIF(FIRST_VALUE(value_eur) OVER (PARTITION BY hs6, partner ORDER BY year), 0),
-      1.0 / NULLIF(year - first_year, 0)
-    ) - 1,
-    4
+  CAST(
+    ROUND(
+      CAST(
+        POWER(
+          value_eur / NULLIF(FIRST_VALUE(value_eur) OVER (PARTITION BY hs6, partner ORDER BY year), 0),
+          1.0 / NULLIF(year - first_year, 0)
+        ) - 1 AS DECIMAL(24, 8)
+      ),
+      4
+    ) AS DOUBLE
   ) AS growth,
   CASE WHEN year = latest_year THEN 1 ELSE 0 END AS is_latest
 FROM suppliers

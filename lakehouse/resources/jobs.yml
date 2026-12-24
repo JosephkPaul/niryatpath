@@ -104,6 +104,8 @@ resources:
             parameters:
               - --catalog={{job.parameters.catalog}}
               - --schema=${resources.schemas.silver.name}
+              - --readers=${var.privacy_readers}
+              - --policy=${var.privacy_policy}
         - task_key: console
           environment_key: python
           spark_python_task:

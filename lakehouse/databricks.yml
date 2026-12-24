@@ -36,6 +36,16 @@ variables:
       The group that may read the shared gold tables. It must be a group of the account: Unity Catalog does not know the
       group "users" of a workspace. Your own copy (dev) is for you alone.
     default: account users
+  privacy_policy:
+    description: >-
+      "required", or "skip" for a copy with invented people. The policy needs a governed tag, which an admin of the account
+      creates once, see jobs/protect_people.py.
+    default: required
+  privacy_readers:
+    description: >-
+      A group of the account that may see the references to persons, for example of the people who answer data requests.
+      Empty: nobody except the identity that deploys.
+    default: ""
 
 artifacts:
   wheels:
@@ -58,6 +68,8 @@ targets:
   dev:
     mode: development # your name in front of every resource, triggers paused, one run at a time
     default: true
+    variables:
+      privacy_policy: skip # everyone in this copy is invented
 
   staging:
     # The release workflow deploys here first and runs the whole job once.
