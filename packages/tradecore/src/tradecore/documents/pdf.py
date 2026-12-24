@@ -96,7 +96,7 @@ class _Box(NamedTuple):
     bottom: float
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, eq=False)
 class _Row:
     """A table row and the borders of its cells."""
 
@@ -258,6 +258,9 @@ def _paragraphs(
         row, previous = last_cell or cell, line
     for table_row in rows:
         table_row.split()
+    joined = _join_header_levels(rows)
+    rows = [table_row for table_row in rows if table_row not in joined]
+    paragraphs = [p for p in paragraphs if not any(p is table_row.paragraph for table_row in joined)]
     _repeat_merged_cells(rows)
     _continue_merged_cells(rows_before, rows, horizontal, vertical)
     return _place_notes(paragraphs, notes, cited_in), rows
@@ -272,6 +275,45 @@ def _add_boxes(
                 r.at for r in horizontal if r.at <= char.y and r.start <= char.x + 1 and char.x <= r.end
             )
             boxes.append(_Box(cell[1], cell[0], bottom))
+
+
+def _join_header_levels(rows: Sequence[_Row]) -> list[_Row]:
+    """In a header, "Price below EUR 15,000" can stand over the two columns "Duty" and "Quota". One row names every
+    column in full: "Price below EUR 15,000: Duty". Returns the rows of a second level that are now part of the first."""
+    joined: list[_Row] = []
+    for number, row in enumerate(rows):
+        if len(row.cells) < 2 or row in joined:
+            continue
+        # The first column has one level only, so its cell is as high as the whole header.
+        header = row.boxes[0]
+        following = rows[number + 1] if number + 1 < len(rows) else row
+        second = [cell for cell in following.cells if following is not row]
+        if not all(_is_near(box.bottom, header.bottom) for box, _ in second):
+            second = []
+        cells = [*row.cells, *second]
+        upper = sorted(cell for cell in cells if _is_near(cell[0].top, header.top))
+        lower = [cell for cell in cells if cell not in upper]
+        if not all(_is_near(box.bottom, header.bottom) for box, _ in lower):
+            continue
+        columns: list[tuple[_Box, str]] = []
+        most = 0
+        for (box, text), after in itertools.zip_longest(upper, upper[1:]):
+            right = after[0].left if after else float("inf")
+            below = [
+                cell
+                for cell in lower
+                if _is_near(cell[0].top, box.bottom) and box.left - 3 < cell[0].left < right - 3
+            ]
+            columns += [(part, f"{text}: {name}") for part, name in below] or [(box, text)]
+            most = max(most, len(below))
+        if most < 2 or len(columns) != len(lower) + sum(_is_near(b.bottom, header.bottom) for b, _ in upper):
+            continue
+        row.cells = [(box._replace(top=header.top), text) for box, text in sorted(columns)]
+        row.boxes = [box for box, _ in row.cells]
+        row.paragraph.text = " | ".join(text for _, text in row.cells)
+        if second:
+            joined.append(following)
+    return joined
 
 
 def _repeat_merged_cells(rows: Sequence[_Row]) -> None:
@@ -413,7 +455,7 @@ def _text(line: _Line, vertical: Sequence[Segment]) -> str:
     for number, char in enumerate(line.chars):
         before = line.chars[number - 1] if number else None
         if before and any(
-            before.x < rule.at <= char.x and rule.start <= char.y <= rule.end
+            min(before.x, char.x) < rule.at <= max(before.x, char.x) and rule.start <= char.y <= rule.end
             for rule in vertical
             if not char.is_tab
         ):

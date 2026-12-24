@@ -51,10 +51,11 @@ def write_reference(target: Path) -> int:
         files += 1
     (target / "chapters").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(reference / "hs_chapters.csv", target / "chapters" / "hs_chapters.csv")
-    (target / "product_names").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(
-        data_dir() / "knowledge" / "product_names.csv", target / "product_names" / "product_names.csv"
-    )
+    names = data_dir() / "knowledge" / "product_names.csv"
+    version = hashlib.sha256(names.read_text(encoding="utf-8").encode()).hexdigest()  # equal on every system
+    shutil.rmtree(target / "product_names", ignore_errors=True)
+    (target / "product_names").mkdir(parents=True)
+    shutil.copyfile(names, target / "product_names" / f"product_names-{version[:12]}.csv")
     fields = {"id", "note_id", "title", "heading", "text", "topics", "hs", "confidence"}
     notes = [p.model_dump(mode="json", include=fields) for p in load_passages()]
     shutil.rmtree(target / "notes", ignore_errors=True)
