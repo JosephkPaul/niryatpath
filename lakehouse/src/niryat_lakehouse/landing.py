@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from tradecore.knowledge import load_passages
-from tradecore.library import Document, DocumentPassage, fingerprint
+from tradecore.library import Document, DocumentPassage, copy_of, fingerprint
 from tradecore.reference import data_dir, read_csv, write_csv
 
 STATES = (
@@ -107,6 +107,34 @@ def write_library(target: Path, documents: Iterable[Document], passages: Iterabl
             (target / name).mkdir(parents=True, exist_ok=True)
             (target / name / "nothing.json").touch()
     return len(listed)
+
+
+#: Genie skips longer files.
+MOST_PAGES = 500
+
+
+def copy_documents(target: Path, documents: Iterable[Document], shared: Path) -> tuple[list[str], list[str]]:
+    """The official PDF files under names that a person understands: (copied, too long).
+
+    Laws of the EU and web pages are HTML files, which Genie does not read. Their text is in the passages.
+    """
+    import pypdfium2
+
+    copied, too_long = [], []
+    target.mkdir(parents=True, exist_ok=True)
+    for document in documents:
+        path = copy_of(document, shared)
+        if path is None or path.suffix != ".pdf" or not document.is_searched:
+            continue
+        name = f"{document.short_title}, {document.title.partition(': ')[2] or document.title}.pdf"
+        with pypdfium2.PdfDocument(path) as pdf:
+            pages = len(pdf)
+        if pages > MOST_PAGES:
+            too_long.append(f"{name} ({pages} pages)")
+        else:
+            shutil.copyfile(path, target / name)
+            copied.append(name)
+    return copied, too_long
 
 
 def _json_lines(path: Path, rows: Iterable[dict[str, Any]]) -> None:

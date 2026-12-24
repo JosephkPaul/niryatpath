@@ -12,8 +12,8 @@ COMMENT 'How the assistant did, per day.'
 AS SELECT
   event_date,
   COUNT(*) AS answers,
-  AVG(CASE WHEN outcome IN ('answered', 'approval', 'clarify') THEN 1.0 ELSE 0.0 END) AS answered_share,
-  AVG(CASE WHEN rating IS NOT NULL THEN CASE WHEN rating > 0 THEN 1.0 ELSE 0.0 END END) AS helpful_share,
+  CAST(AVG(CASE WHEN outcome IN ('answered', 'approval', 'clarify') THEN 1 ELSE 0 END) AS DOUBLE) AS answered_share,
+  CAST(AVG(CASE WHEN rating IS NOT NULL THEN CASE WHEN rating > 0 THEN 1 ELSE 0 END END) AS DOUBLE) AS helpful_share,
   SUM(cost_usd) AS cost_usd
 FROM ${niryat.silver}.answers
 GROUP BY event_date;

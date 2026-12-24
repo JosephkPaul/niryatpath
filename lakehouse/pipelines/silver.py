@@ -156,8 +156,12 @@ def hs_chapters() -> DataFrame:
 
 
 def next_snapshot(done: dt.date | None) -> tuple[DataFrame, dt.date] | None:
-    """The oldest day that is not in the history yet. The pipeline calls this again until it returns None."""
-    days = transforms.exporters(spark.read.table(here.table("bronze", EXPORTERS.name)))
+    """The oldest day that is not in the history yet. The pipeline calls this again until it returns None.
+
+    It reads the files and not the bronze table: Lakeflow calls it for the first time before any table exists.
+    """
+    files = spark.read.format(EXPORTERS.format).schema(EXPORTERS.schema).option("recursiveFileLookup", True)
+    days = transforms.exporters(files.load(f"{here.landing}/{EXPORTERS.name}"))
     if done is not None:
         days = days.where(F.col("taken_on") > F.lit(done))
     first = days.agg(F.min("taken_on")).first()

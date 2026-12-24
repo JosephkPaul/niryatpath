@@ -1,4 +1,4 @@
-"""``niryat-lakehouse landing``, ``niryat-lakehouse run`` and ``niryat-lakehouse sql``."""
+"""``niryat-lakehouse landing``, ``niryat-lakehouse documents``, ``niryat-lakehouse run`` and ``niryat-lakehouse sql``."""
 
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     landing = commands.add_parser("landing", help="write the files that the lakehouse ingests")
     landing.add_argument("target", type=Path)
+    pdfs = commands.add_parser("documents", help="collect the official PDF files that Genie may read")
+    pdfs.add_argument("target", type=Path)
     run = commands.add_parser("run", help="build all tables with open-source Spark and Delta Lake")
     run.add_argument("--landing", type=Path, required=True)
     run.add_argument("--warehouse", type=Path, required=True)
@@ -35,6 +37,17 @@ def main() -> None:
         print(
             f"\nSend them to Databricks:\n  databricks fs cp -r {arguments.target.as_posix()} {volume} --overwrite"
         )
+    elif arguments.command == "documents":
+        from tradecore.library import load_documents, shared_dir
+
+        from niryat_lakehouse.landing import copy_documents
+
+        shared = shared_dir()
+        if shared is None:
+            raise SystemExit("There are no documents yet. Run: tradecore library fetch")
+        copied, too_long = copy_documents(arguments.target, load_documents(), shared)
+        print("Copied:", *copied, sep="\n  ")
+        print("Too long for Genie:", *too_long, sep="\n  ")
     elif arguments.command == "run":
         from niryat_lakehouse import open_source
 

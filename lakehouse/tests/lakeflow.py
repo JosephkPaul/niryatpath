@@ -53,9 +53,9 @@ class _Reader:
     def __init__(self, pipeline: Pipeline) -> None:
         self._pipeline = pipeline
 
-    def format(self, name: str) -> _Files:
-        assert name == "cloudFiles"
-        return _Files(self._pipeline.real)
+    def format(self, name: str) -> Any:
+        real = self._pipeline.real
+        return _Files(real) if name == "cloudFiles" else real.read.format(name)
 
     def table(self, name: str) -> DataFrame:
         return self._pipeline.table(name)
@@ -147,6 +147,7 @@ class Pipeline:
     ) -> None:
         assert target in self.streaming_tables, "the target must be created first"
         assert options["stored_as_scd_type"] == 2
+        source(None)  # like Lakeflow, which asks once before it has built any table
 
         def apply() -> None:
             version = None

@@ -101,7 +101,13 @@ def passages(raw: DataFrame) -> DataFrame:
 def library(passages: DataFrame, documents: DataFrame) -> DataFrame:
     """Every passage with its document. Text of an older version of a document has no partner here and drops out."""
     about = documents.select(
-        F.col("id").alias("document_id"), "made_from", "short_title", "publisher", "version", "licence"
+        F.col("id").alias("document_id"),
+        "made_from",
+        "short_title",
+        "title",
+        "publisher",
+        "version",
+        "licence",
     )
     joined = passages.join(about, ["document_id", "made_from"])
     # The same words as in the search of the app, so that both searches can be compared.
@@ -110,6 +116,7 @@ def library(passages: DataFrame, documents: DataFrame) -> DataFrame:
         "id",
         "document_id",
         "short_title",
+        "title",
         "place",
         "heading",
         "text",

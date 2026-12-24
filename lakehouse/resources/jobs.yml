@@ -78,7 +78,7 @@ resources:
     # After the first run of the pipeline and after every change of these files. Every step can run twice.
     govern:
       name: niryat-govern
-      description: Functions for agents, metrics for everyone, and masks for personal data.
+      description: Functions for agents, metrics for everyone, masks for personal data, and rights for the console.
       parameters:
         - {name: catalog, default: "${var.catalog}"}
         - {name: gold, default: "${resources.schemas.gold.name}"}
@@ -104,3 +104,11 @@ resources:
             parameters:
               - --catalog={{job.parameters.catalog}}
               - --schema=${resources.schemas.silver.name}
+        - task_key: console
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/share_with_console.py
+            parameters:
+              - --catalog={{job.parameters.catalog}}
+              - --schema={{job.parameters.gold}}
+              - --reader=${resources.apps.console.service_principal_client_id}

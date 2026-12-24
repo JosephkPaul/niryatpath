@@ -6,12 +6,14 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
 from fake_workspace import fake_workspace
 
 LAKEHOUSE = Path(__file__).parents[1]
+CACHE = LAKEHOUSE / ".databricks"  # git ignores it
 CLI = shutil.which("databricks") or shutil.which(
     "databricks", path=str(LAKEHOUSE.parent / ".tools" / "databricks")
 )
@@ -22,6 +24,7 @@ RESOURCES = {
     "apps.console",
     "dashboards.markets",
     "experiments.assistant",
+    "genie_agents.trade_deal",
     "jobs.evaluate",
     "jobs.govern",
     "jobs.refresh",
@@ -31,18 +34,23 @@ RESOURCES = {
     "schemas.gold",
     "schemas.ops",
     "schemas.silver",
+    "volumes.documents",
     "volumes.exports",
     "volumes.landing",
 }
 
 
 def bundle(command: str, target: str) -> tuple[str, str]:
-    with fake_workspace() as (address, _):
+    # Not the state of a real deployment. The CLI wants the folder inside the bundle.
+    CACHE.mkdir(exist_ok=True)
+    with fake_workspace() as (address, _), tempfile.TemporaryDirectory(dir=CACHE) as state:
         environment = {
             **os.environ,
             "DATABRICKS_HOST": address,
             "DATABRICKS_TOKEN": "only-for-the-pretend-workspace",
             "DATABRICKS_CONFIG_FILE": os.devnull,
+            "DATABRICKS_CONFIG_PROFILE": "",
+            "DATABRICKS_BUNDLE_TMP": state,
         }
         assert CLI is not None
         done = subprocess.run(  # noqa: S603 - a fixed program with fixed arguments
