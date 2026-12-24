@@ -9,6 +9,7 @@ from pathlib import Path
 
 from niryat_api.evaluation.runner import Result
 from niryat_api.llm.provider import model_name
+from niryat_api.search.embedding import FASTEMBED_MODEL
 from niryat_api.settings import Settings
 
 
@@ -17,7 +18,9 @@ def setup(settings: Settings) -> dict[str, str]:
     return {
         "llm": f"{settings.llm_provider}/{model_name(settings)}",
         "planner": model_name(settings, "plan"),
-        "embedder": settings.embedding_model if settings.embedder == "fastembed" else settings.embedder,
+        "embedder": (settings.embedding_model or FASTEMBED_MODEL)
+        if settings.embedder == "fastembed"
+        else settings.embedder,
         "index": settings.index_backend,
         "reranker": settings.reranker_model if settings.rerank else "off",
     }
