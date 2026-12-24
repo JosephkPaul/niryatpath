@@ -42,7 +42,7 @@ services:
       retries: 30
 
   aws:
-    image: motoserver/moto:5.2.2
+    image: motoserver/moto:5.2.7
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:5000/moto-api/', timeout=2)"]
       interval: 2s
