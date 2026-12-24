@@ -145,6 +145,7 @@ def words(element: Element) -> Iterator[str]:
 def tidy(text: str) -> str:
     """Without marks of amendments and needless spaces. Text without any letter or number becomes empty."""
     text = _AMENDMENT_MARK.sub("", text).replace("\u00ad", "")
+    text = re.sub(r"—{3,}", "", text)  # stands for words that a later law has deleted
     text = _REMARK_MARK.sub(lambda mark: f" ({mark[1].translate(_LOWERED)})", text)
     text = re.sub(r"\s*\(\s*\)", "", text)  # the brackets around the link to a footnote
     text = re.sub(r"\s+", " ", text).strip()

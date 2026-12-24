@@ -10,8 +10,11 @@
 # Only the parts named here are searched.
 #
 # Checked on 22 December 2026: every download address answers with the format given here, and for the PDF and Excel files
-# also with the size of our copy. NOT VERIFIED are the pages for people on EUR-Lex (`url` of the EU laws), because that
-# website refuses automated requests. What is not known about a licence stands in a comment next to it.
+# also with the size of our copy. Only a person can check the pages for people on EUR-Lex (`url` of the EU laws), because
+# that website refuses automated requests. So the app opens our copy at the cited place, where the place is checked.
+#
+# Checked on 24 December 2026: the terms of reuse, on the pages named with each licence. `may_be_shown: false` means that
+# the publisher wants to be asked first. Such a text is neither searched nor shown, the app only links to it.
 
 templates:
   treaty: &treaty
@@ -32,8 +35,7 @@ templates:
     download: "http://publications.europa.eu/resource/celex/{number}"
     accept: application/xhtml+xml
     file: "eu-law/{number}.html"
-    # NOT VERIFIED: the exact terms of reuse, see https://eur-lex.europa.eu/content/legal-notice/legal-notice.html
-    licence: "© European Union, https://eur-lex.europa.eu"
+    licence: &eur_lex "© European Union, https://eur-lex.europa.eu. Reuse allowed if the source is named"
     note: Text with all changes up to its date. It is made for information, only the Official Journal has legal effect.
     reader: eu-law
 
@@ -43,8 +45,7 @@ templates:
     download: "http://publications.europa.eu/resource/celex/{number}"
     accept: application/xhtml+xml
     file: "eu-law/{number}.html"
-    # NOT VERIFIED: the exact terms of reuse, see https://eur-lex.europa.eu/content/legal-notice/legal-notice.html
-    licence: "© European Union, https://eur-lex.europa.eu"
+    licence: *eur_lex
     note: Text as published in the Official Journal, without later changes.
     reader: eu-law
 
@@ -135,15 +136,18 @@ documents:
     title: "Free Trade Agreement between the European Union and the Republic of India: Annexes 3-A to 6-B with the rules of origin"
     sha256: df5dbcb18d00fc87500eaed4f6123df32d61cd120a576c508eb107096fb5904b
     topics: [origin]
-    pages: [[3, 20], [114, 162]]
+    pages: [[3, 162]]
     parts:
       - {name: "Annex 3-A, Notes 5-8", topics: [origin, textiles, tolerance], hs: ["50-63"]}
       - {name: Annex 3-A, topics: [origin, processing]}
+      # What the assistant says about a product comes from data/reference. These passages only show where it stands.
+      - {name: Annex 3-B, topics: [origin]}
       - {name: Appendix 3-B-1, topics: [origin]}
       - {name: Appendix 3-B-2, topics: [origin]}
       - {name: Appendix 3-B-3, topics: [origin]}
       - {name: Appendix 3-B-4, topics: [origin, quotas, seafood, aluminium], hs: ["0306", "1605", "7610-7616"]}
       - {name: Annex 3-C, topics: [origin, documents]}
+      - {name: Appendix 3-C-1, topics: [origin, documents]}
       - {name: Annex 3-D, topics: [origin, documents]}
       - {name: Annex 3-E, topics: [origin, documents]}
       - {name: Appendix 3-E-1, topics: [origin, documents]}
@@ -159,14 +163,22 @@ documents:
     title: "Free Trade Agreement between the European Union and the Republic of India: Annexes on trade in services"
     sha256: 13d5a340bc428d727a51b74480614b38416a6c60c2c4c5e55978b21328e969ca
     topics: [services]
-    reader: null
+    pages: [[3, 298]]
   - <<: *treaty
     id: fta-other-annexes
     number: ST-13066-2026-ADD-9
-    title: "Free Trade Agreement between the European Union and the Republic of India: Annexes 8-B to 18-A with the annex on carbon border adjustment"
+    title: "Free Trade Agreement between the European Union and the Republic of India: Annexes 8-F to 18-A with the annex on carbon border adjustment"
     sha256: f6131a327e15148bc150a4c6b51b3aff6095a4cea20118e0054d0af5cf6ede72
-    pages: [[250, 254], [286, 295]]
+    topics: [services]
+    pages: [[3, 295]]
     parts:
+      - Annex 8-F
+      - Annex 8-G
+      - Annex 8-H
+      - Appendix 8-H-1
+      - {name: Annex 17-A, topics: [disputes]}
+      - {name: Annex 17-B, topics: [disputes]}
+      - {name: Annex 17-C, topics: [disputes]}
       - {name: Annex 14-A, topics: [cbam, carbon, steel, aluminium]}
       - {name: Annex 18-A, topics: [status]}
 
@@ -667,9 +679,9 @@ documents:
     file: india/HBP_07_2026_Chapter_02.pdf
     sha256: 1a1b30c43f5ce68fa21183b1900ec2e482d56f1289c348a6990fb30dce34a80e
     version: "2026-07-30"
-    # NOT VERIFIED: whether this file was published in the Gazette of India. What stands in the Gazette may be reproduced
-    # (Copyright Act 1957, section 52(1)(q)); otherwise the website asks for permission by email.
+    # https://www.dgft.gov.in/CP/?opt=website-policy. As soon as the permission is there, delete `may_be_shown`.
     licence: "© Directorate General of Foreign Trade, India. Its website asks for permission by email before a copy is published"
+    may_be_shown: false
     note: Text with the changes up to July 2026, by the date of the PDF file.
     topics: [india, documents, customs]
     reader: handbook
@@ -689,6 +701,7 @@ documents:
     file: data/HS2022toHS1996.xlsx
     sha256: 4e53fca0670141762b72b31f5650e63236502bed5cf34b966ded4ba3ff33a4ed
     version: "2022-01-01"
-    # NOT VERIFIED: the terms of use. The file only helps to build data/reference, the app does not show it.
+    # The website names no terms. The file only helps to build data/reference.
     licence: © United Nations
+    may_be_shown: false
     topics: [customs]

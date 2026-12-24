@@ -41,7 +41,7 @@ def build(
     new = PassageIndex(made_from={}, passages=[])
     for document in load_documents(agreement):
         path = path_of(document, shared)
-        if document.reader is None or not path.is_file():
+        if not document.is_searched or not path.is_file():
             continue
         made_from = fingerprint(document)
         if old.made_from.get(document.id) == made_from:

@@ -286,6 +286,18 @@ def test_an_index_that_does_not_fit_says_why(small: SmallLibrary) -> None:
     assert reasons() == {"labels": "not indexed yet", "page": "not indexed yet"}
 
 
+def test_a_text_is_not_searched_before_its_publisher_agrees(small: SmallLibrary) -> None:
+    small.fetch()
+    build.build(small.shared, "example")
+    path = small.data / "library" / "example.yaml"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("reader: web-page", "reader: web-page\n    may_be_shown: false"), "utf-8")
+    load_documents.cache_clear()
+    assert {p.document_id for p in load_document_passages(small.shared, "example")} == {"labels"}
+    assert why_not_searchable(small.shared, "example") == {}
+    assert build.build(small.shared, "example") == 2
+
+
 def test_a_new_reader_makes_all_passages_again(small: SmallLibrary, monkeypatch: pytest.MonkeyPatch) -> None:
     small.fetch()
     build.build(small.shared, "example")

@@ -28,7 +28,7 @@ from tradecore.reference import data_dir
 
 AGREEMENT = "india-eu"
 #: Raise this number when a reader or the cutting changes: then all passages are made again.
-READER_VERSION = 3
+READER_VERSION = 4
 
 #: "Articles 5-30" or "Annex 3-A, Notes 5-8".
 _RANGE = re.compile(r"^(.*\w)s (\d[\d.]*)-(\d[\d.]*)$")
@@ -92,6 +92,8 @@ class Document(BaseModel):
     #: Day of the text, such as "2026-08-29" for a consolidated law.
     version: str
     licence: str
+    #: False: the publisher wants to be asked first. Then the text is neither searched nor shown, only linked.
+    may_be_shown: bool = True
     #: What a reader has to know about this text, for example that a newer one exists.
     note: str = ""
     topics: list[str] = Field(default_factory=list)
@@ -108,6 +110,10 @@ class Document(BaseModel):
     def _names_alone(cls, parts: list[Any]) -> list[Any]:
         """Most parts need no more than a name, so the list may say "Articles" instead of {name: Articles}."""
         return [{"name": part} if isinstance(part, str) else part for part in parts]
+
+    @property
+    def is_searched(self) -> bool:
+        return self.reader is not None and self.may_be_shown
 
     def link(self, page: int | None = None, anchor: str = "") -> str:
         """The official address, opened at the cited place if we know it."""
@@ -204,7 +210,11 @@ def load_document_passages(shared: Path, agreement: str = AGREEMENT) -> tuple[Do
     index = load_index(shared, agreement)
     if index is None:
         return ()
-    current = {d.id for d in load_documents(agreement) if index.made_from.get(d.id) == fingerprint(d)}
+    current = {
+        document.id
+        for document in load_documents(agreement)
+        if document.is_searched and index.made_from.get(document.id) == fingerprint(document)
+    }
     return tuple(passage for passage in index.passages if passage.document_id in current)
 
 
@@ -213,7 +223,7 @@ def why_not_searchable(shared: Path, agreement: str = AGREEMENT) -> dict[str, st
     index = load_index(shared, agreement)
     reasons: dict[str, str] = {}
     for document in load_documents(agreement):
-        if document.reader is None or (index and index.made_from.get(document.id) == fingerprint(document)):
+        if not document.is_searched or (index and index.made_from.get(document.id) == fingerprint(document)):
             continue
         if not path_of(document, shared).is_file():
             reasons[document.id] = "not downloaded, run: tradecore library fetch"

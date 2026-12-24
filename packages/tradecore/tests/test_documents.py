@@ -8,8 +8,10 @@ from pathlib import Path
 import pytest
 from tradecore.documents.build import read_passages
 from tradecore.documents.eu_law import read_eu_law
+from tradecore.documents.markup import tidy
+from tradecore.documents.pdf import Paragraph
 from tradecore.documents.sections import LIMIT, Block, Section, cut
-from tradecore.documents.treaty import read_handbook, read_treaty
+from tradecore.documents.treaty import _blocks, read_handbook, read_treaty
 from tradecore.documents.web_page import read_web_page
 from tradecore.library import DocumentPassage, Part, load_documents, path_of, shared_dir
 
@@ -261,6 +263,22 @@ ORIGINAL = """
 <p class="oj-note"><a id="ntr5">(<span class="oj-super">5</span>)</a> OJ L 1, 1.1.2025, p. 1.</p>
 </body></html>
 """
+
+
+def test_a_footnote_does_not_take_the_header_from_the_rest_of_its_table() -> None:
+    def row(text: str) -> Paragraph:
+        return Paragraph(text, page=1, indent=0, is_row=True)
+
+    note = Paragraph("Note: Only until 2030.", page=1, indent=0, is_note=True)
+    *_, last = _blocks([row("Code | Rule"), row("03.06 | CTH"), note, row("03.07 | CTSH")])
+    assert (last.text, last.header) == ("03.07 | CTSH", "Code | Rule")
+
+
+def test_words_that_a_later_law_has_deleted_leave_no_dashes() -> None:
+    assert (
+        tidy("Regulation (EC) No 1272/2008 ————— . It applies.")
+        == "Regulation (EC) No 1272/2008. It applies."
+    )
 
 
 def read_law(tmp_path: Path, markup: str, *parts: Part) -> list[Section]:

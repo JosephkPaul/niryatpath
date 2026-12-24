@@ -106,7 +106,7 @@ def _blocks(paragraphs: Iterable[Paragraph]) -> tuple[Block, ...]:
     header: list[str] = []
     is_header = False
     for paragraph in paragraphs:
-        if not paragraph.is_row:
+        if not (paragraph.is_row or paragraph.is_note):  # a footnote stands in the middle of its table
             header = []
         elif paragraph.text in header:  # printed again at the top of the next page
             continue

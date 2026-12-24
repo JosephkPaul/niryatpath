@@ -49,8 +49,10 @@ def library_status(args: argparse.Namespace) -> None:
             sources.verify(document, path.read_bytes())
         except sources.ChecksumError as error:
             return str(error)
-        if document.reader is None:
-            return "not searched"
+        if not document.is_searched:
+            return (
+                "not searched" if document.may_be_shown else "not searched, the publisher has to agree first"
+            )
         return reasons.get(document.id) or f"{passages[document.id]:,} passages"
 
     for document in library.load_documents(args.agreement):
