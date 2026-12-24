@@ -66,15 +66,26 @@ docker compose --project-directory infra/compose --profile lakehouse run --rm --
 ```
 cd lakehouse
 databricks auth login --host https://<your workspace>
-databricks bundle deploy
-databricks bundle run refresh
+databricks bundle deploy          # makes everything but the Genie agent, which needs the tables
+databricks bundle run refresh     # after the input files are in the volume
+databricks bundle run govern
+databricks bundle run search
+databricks bundle deploy          # now also the Genie agent
 ```
 
-**What nobody has tested yet:** this bundle was checked with the real Databricks CLI, but against a pretend workspace, because this project had no account. `validate` and `plan` pass for
-all targets, and the pipeline code runs on open-source Spark. The first real deployment can still show surprises, most likely in the parts that exist only on Databricks: the event log
-query, the policy, the dashboard, the app and AI Search.
+The Genie agent "EU-India trade deal" (`resources/genie.yml`) answers questions in plain English. It takes duties and trade numbers from the gold tables, and rules from the official texts with the
+function `find_in_documents`, which returns the text, the article, the page and a link. Only you can open it.
+
+**What ran on Databricks:** in December 2026 the target `dev` was deployed to a real workspace (Free Edition). The pipeline, its checks, the event log query, the export, the functions, the metric view,
+the dashboard, the console, AI Search, the evaluation and the Genie agent work there. The gold tables have the same numbers as the files in `data/marts`.
+
+**What nobody has tested yet:**
+
+- The targets `staging` and `prod`, with their grants and the release workflow. They only pass `validate` and `plan` against a pretend workspace.
+- The policy that hides the references to persons. It needs a tag that an admin of the account creates, so `dev` leaves it out. All persons there are invented.
+- PDF files as a source of the Genie agent. The workspace refused them ("Volumes are not available in this workspace"), so the agent reads the same texts from `gold.library`.
 
 ## What it costs
 
 Nothing on the Free Edition (for learning only). On a paid workspace everything here is serverless and runs only when files arrive. Three habits keep it cheap: the pipeline is triggered and not
-continuous, jobs use the performance target `STANDARD`, and the AI Search endpoint exists only while you practise. An alert watches the cost of 7 days, and `sql/costs.sql` shows where it goes.
+continuous, jobs use the performance target `STANDARD`, and the AI Search endpoint exists only while you use it (`databricks bundle run search --params remove=true` deletes it). An alert watches the cost of 7 days, and `sql/costs.sql` shows where it goes.
