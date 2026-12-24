@@ -7,6 +7,14 @@ x-small: &small
   mem_limit: 512m
   memswap_limit: 512m
 
+x-api: &api
+  NIRYAT_DATABASE_URL: postgresql://postgres:local@db/postgres
+  NIRYAT_JWT_SECRET: local-secret-that-protects-nothing-0123456789
+  NIRYAT_EDGE_KEY: local-edge-key
+  NIRYAT_RULES_ENGINE_URL: http://engine:8081
+  # Without an account at Cloudflare. It compares letters instead of meanings.
+  NIRYAT_EMBEDDER: hashing
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -26,13 +34,9 @@ services:
       args:
         EXTRAS: --extra postgres
     command: niryat prepare
-    environment: &api
-      NIRYAT_DATABASE_URL: postgresql://postgres:local@db/postgres
-      NIRYAT_JWT_SECRET: local-secret-that-protects-nothing-0123456789
-      NIRYAT_EDGE_KEY: local-edge-key
-      NIRYAT_RULES_ENGINE_URL: http://engine:8081
-      # Without an account at Cloudflare. It compares letters instead of meanings.
-      NIRYAT_EMBEDDER: hashing
+    environment:
+      <<: *api
+      NIRYAT_MIGRATE_ON_START: "true"
     depends_on:
       db: { condition: service_healthy }
 
