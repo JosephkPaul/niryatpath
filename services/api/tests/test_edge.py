@@ -197,7 +197,13 @@ async def test_official_texts_are_loaded_once(settings: Settings, services: Serv
         found = [tuple(row) for row in rows]
         await session.execute(text("DELETE FROM files WHERE owner_id IS NULL"))
     assert found == [
-        ("Agreement: Chapters 1 to 20 (text of 1 January 2026)", 64, "https://eu.example/a.pdf#page=64", "ready", None),
+        (
+            "Agreement: Chapters 1 to 20 (text of 1 January 2026)",
+            64,
+            "https://eu.example/a.pdf#page=64",
+            "ready",
+            None,
+        ),
         ("Law (applies from 1 August 2030)", 0, "https://eu.example/law#art_1", "ready", None),
         ("Law (applies from 1 August 2030)", 0, "https://eu.example/law", "ready", None),
     ]

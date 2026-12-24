@@ -45,9 +45,11 @@ async def name_official(database: Database, documents: Sequence[Document]) -> in
     """Brings the names of the loaded texts up to date. That needs no model, so every release does it."""
     async with database.session() as session:
         rows = await session.execute(text("SELECT id, name FROM files WHERE owner_id IS NULL"))
-        loaded = dict(rows.tuples().all())
-        names = [{"id": _id(document), "name": _name(document)} for document in documents]
-        new = [row for row in names if row["id"] in loaded and loaded[row["id"]] != row["name"]]
+        loaded = {UUID(str(row.id)): str(row.name) for row in rows}
+        names = {_id(document): _name(document) for document in documents}
+        new = [
+            {"id": id_, "name": names[id_]} for id_, name in loaded.items() if names.get(id_, name) != name
+        ]
         if new:
             await session.execute(text("UPDATE files SET name = :name WHERE id = :id"), new)
     return len(new)
