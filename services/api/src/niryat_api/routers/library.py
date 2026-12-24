@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from tradecore.library import Document, load_documents, path_of
+from tradecore.library import copy_of, load_documents
 
 from niryat_api.deps import ServicesDep
 from niryat_api.errors import NotFound
@@ -32,12 +30,6 @@ class LibraryDocument(BaseModel):
     is_available: bool = Field(description="We have a copy that GET /library/{document_id} returns")
 
 
-def _copy(document: Document, shared: Path) -> Path | None:
-    """Our copy, if there is one and its publisher lets us show it."""
-    path = path_of(document, shared)
-    return path if document.file and document.may_be_shown and path.is_file() else None
-
-
 @router.get("")
 async def documents(services: ServicesDep) -> list[LibraryDocument]:
     """Every official document behind the answers."""
@@ -47,7 +39,7 @@ async def documents(services: ServicesDep) -> list[LibraryDocument]:
             **document.model_dump(include={"id", "title", "publisher", "version", "licence", "note"}),
             url=document.link(),
             is_searched=document.is_searched,
-            is_available=_copy(document, shared) is not None,
+            is_available=copy_of(document, shared) is not None,
         )
         for document in load_documents()
     ]
@@ -57,7 +49,7 @@ async def documents(services: ServicesDep) -> list[LibraryDocument]:
 async def document(document_id: str, services: ServicesDep) -> FileResponse:
     """Our copy of one document. Add #page=64 (PDF) or #art_38 (web page) to open it at a cited place."""
     wanted = next((document for document in load_documents() if document.id == document_id), None)
-    path = _copy(wanted, services.settings.shared) if wanted else None
+    path = copy_of(wanted, services.settings.shared) if wanted else None
     if path is None:
         raise NotFound("We have no copy of this document.")
     is_pdf = path.suffix == ".pdf"

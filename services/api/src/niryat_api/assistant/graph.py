@@ -86,6 +86,7 @@ from niryat_api.errors import AppError
 from niryat_api.language import Text
 from niryat_api.observability import NODE_SECONDS
 from niryat_api.search.knowledge import PassageHit
+from niryat_api.search.library import LawHit
 from niryat_api.search.products import NOT_A_PRODUCT, ProductHit, ProductSearch
 from niryat_api.search.text import tokenize
 
@@ -97,8 +98,11 @@ MAX_ATTEMPTS = 2
 Node = Callable[[State, Runtime[Context]], Awaitable[dict[str, Any]]]
 
 #: Relevance of the best note, chosen with the "dev" questions of evals/questions.yaml. Clear answers score 4 to 10,
-#: questions that depend on the product mostly less, and questions about other subjects less than -9.
-CLEAR_ANSWER, UNRELATED = 3.9, -9.0
+#: questions that depend on the product mostly less, and questions about other subjects less than -9. Between -9 and -7 no
+#: note was right, so there the assistant says that it does not know.
+CLEAR_ANSWER, UNKNOWN, UNRELATED = 3.9, -7.0, -9.0
+#: Places in the official texts that an answer may use. A small model reads slowly, and two are enough to check a note.
+MAX_LAWS = 2
 
 
 def _timed(name: str, node: Node) -> Any:
@@ -400,16 +404,43 @@ def _source(number: int, hit: PassageHit) -> Source:
     )
 
 
+def _law_source(number: int, hit: LawHit) -> Source:
+    return Source(
+        number=number,
+        passage_id=hit.passage.id,
+        title=hit.document.short_title,
+        heading=hit.passage.heading,
+        text=hit.excerpt,
+        confidence="official",
+        url=hit.url,
+        publisher=hit.document.publisher,
+        kind="law",
+        place=hit.passage.place,
+        file_url=hit.copy_url,
+        version=hit.document.note,
+    )
+
+
 async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[str, Any]:
     step("search", PARTS["search"], "active")
-    hits = await runtime.context.services.knowledge.search(
-        call["queries"], code=call["code"], topic=call["topic"], limit=24 if call["topic"] else 5
+    found = await runtime.context.services.knowledge.find(
+        call["queries"],
+        code=call["code"],
+        topic=call["topic"],
+        limit=24 if call["topic"] else 5,
+        laws=MAX_LAWS if call["is_question"] else 0,
     )
+    hits, laws = found.notes, [law for law in found.laws if law.is_a_match]
     best = max((hit.relevance for hit in hits if hit.relevance is not None), default=None)
-    if best is not None and call["refuse_below"] is not None and best < call["refuse_below"]:
-        is_unclear = call["is_short"] and not call["is_question"]
+    refuse_below = call["refuse_below"]
+    if best is not None and refuse_below is not None and best < max(refuse_below, UNKNOWN) and not laws:
+        if best < refuse_below:
+            is_unclear = call["is_short"] and not call["is_question"]
+            text = ANSWERS["nothing_known"] if is_unclear else REFUSALS["off_topic"]
+        else:
+            is_unclear, text = True, ANSWERS["not_found"]
         refusal = answer(
-            (ANSWERS["nothing_known"] if is_unclear else REFUSALS["off_topic"]).to(call["language"]),
+            text.to(call["language"]),
             "clarify" if is_unclear else "refused",
             {"language": call["language"], "topics": ["general"]},
             question=ask_product(),
@@ -426,13 +457,26 @@ async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[
         hits = hits[:6]
     if call["needs_product"]:
         hits = [hit for hit in hits if _is_about(call["queries"][0], hit, call["codes"])]
-    line = FOUND_NOTE.fill(title=hits[0].passage.title) if hits else FOUND_NOTHING
+        laws = [law for law in laws if law.is_named]  # the rule depends on the product
+    # A note says it in plain words. The official text itself answers if it is named and no note was written from it, or
+    # if no note fits.
+    names_law = bool(laws) and laws[0].is_named
+    has_note = bool(hits) and (laws[0].is_behind_note if names_law else best is None or best >= 0)
+    law_leads = bool(laws) and not is_clear and not has_note
+    if law_leads:
+        hits = [hit for hit in hits if (hit.relevance or 0) >= 0]
+    ordered: list[LawHit | PassageHit] = [*laws, *hits] if law_leads else [*hits, *laws]
+    sources = [
+        _law_source(number, hit) if isinstance(hit, LawHit) else _source(number, hit)
+        for number, hit in enumerate(ordered, start=1)
+    ]
+    line = FOUND_NOTE.fill(title=sources[0].title) if sources else FOUND_NOTHING
     return {
         # "How long must I keep records?" is about origin but needs no product
-        "note_is_enough": is_clear,
+        "note_is_enough": is_clear or law_leads or names_law,
         # Few translated words score low even when the note is right, so this only counts for English.
-        "notes_are_weak": call["language"] == "en" and best is not None and best < 0,
-        "sources": plain(_source(number, hit) for number, hit in enumerate(hits, start=1)),
+        "notes_are_weak": call["language"] == "en" and best is not None and best < 0 and not law_leads,
+        "sources": plain(sources),
         "steps": [step("search", line)],
     }
 
@@ -544,6 +588,10 @@ async def verify(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     elif material.failed and not material.results:
         outcome = "fallback"
     cited = [source for source in material.sources if f"[{source.number}]" in text]
+    # The place in the law belongs to an answer from a note, also if the model did not mention it.
+    law = next((source for source in material.sources if source.kind == "law"), None)
+    if cited and law and law not in cited:
+        cited.append(law)
     text, cited = _numbered(text, cited)
     # Without a citation, a note is only worth a look if it fits the question.
     is_far_off = state["notes_are_weak"] and "services" not in state["topics"]

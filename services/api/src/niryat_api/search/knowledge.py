@@ -82,7 +82,7 @@ class KnowledgeSearch:
     ) -> Found:
         """The notes that answer a question, and the places in the official texts."""
         notes = await self.search(queries, code=code, topic=topic, limit=limit)
-        if self.library is None or not queries:
+        if self.library is None or not queries or not laws:
             return Found(notes)
         best = notes[0] if notes else None
         found = await self.library.search(

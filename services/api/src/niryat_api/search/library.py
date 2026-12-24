@@ -11,7 +11,7 @@ import asyncio
 import hashlib
 import re
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
@@ -48,8 +48,25 @@ class LawHit:
     passage: DocumentPassage
     document: Document
     relevance: float | None = None
-    #: The question names this article, or the document that it stands in.
+    #: The question names this place.
     is_named: bool = False
+    #: The best note was written from this place, so the note says the same in plain words.
+    is_behind_note: bool = False
+    #: The part of the passage that shares most words with the question.
+    excerpt: str = ""
+    #: Opens our own copy at this place. Empty if we have none.
+    copy_url: str = ""
+
+    @property
+    def is_a_match(self) -> bool:
+        """A place that does not fit is worse than none. With the "dev" questions, 3 of 4 places above 0 were right,
+        and 1 of 4 places below."""
+        return self.is_named or self.relevance is None or self.relevance >= 0
+
+    @property
+    def url(self) -> str:
+        address: str = self.document.link(self.passage.page, self.passage.anchor)
+        return address
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,12 +177,15 @@ class LibrarySearch:
         passages: Sequence[DocumentPassage],
         index: LibraryIndex,
         reranker: Reranker | None = None,
+        copies: Set[str] = frozenset(),
     ) -> None:
+        """``copies``: the documents that we have a copy of and may show."""
         self._documents = {document.id: document for document in documents}
         self._passages = passages
         self._row = {passage.id: row for row, passage in enumerate(passages)}
         self._index = index
         self._reranker = reranker
+        self._copies = copies
         self._reader = CitationReader(self._documents.values())
         self._links: dict[str, _Links] = {}
         self._by_place: dict[str, list[int]] = defaultdict(list)
@@ -174,13 +194,25 @@ class LibrarySearch:
             self._by_place[re.sub(r", page \d+$", "", passage.place).lower()].append(row)
             self._by_document[passage.document_id].append(row)
 
-    def get(self, passage_id: str) -> LawHit | None:
-        row = self._row.get(passage_id)
-        return None if row is None else self._hit(row)
+    def _copy_url(self, passage: DocumentPassage) -> str:
+        if passage.document_id not in self._copies:
+            return ""
+        place = f"page={passage.page}" if passage.page else passage.anchor
+        return f"/api/v1/library/{passage.document_id}{f'#{place}' if place else ''}"
 
-    def _hit(self, row: int, relevance: float | None = None, *, is_named: bool = False) -> LawHit:
+    def _hit(
+        self, row: int, relevance: float | None, links: _Links, named: Sequence[int], excerpt: str
+    ) -> LawHit:
         passage = self._passages[row]
-        return LawHit(passage, self._documents[passage.document_id], relevance, is_named)
+        return LawHit(
+            passage,
+            self._documents[passage.document_id],
+            relevance,
+            is_named=row in named,
+            is_behind_note=row in links.in_text or row in links.in_sources,
+            excerpt=excerpt,
+            copy_url=self._copy_url(passage),
+        )
 
     def _at(self, cited: Cited) -> list[int]:
         """The passages of the places that a text names. "Article 5" alone could stand in any law, so it finds nothing."""
@@ -206,7 +238,11 @@ class LibrarySearch:
             in_text = self._at(Cited(words.places, words.laws or laws))
             self._links[note.id] = _Links(
                 tuple(in_text),
-                tuple(dict.fromkeys(row for source in sources for row in self._at(source))),
+                tuple(
+                    row
+                    for row in dict.fromkeys(row for source in sources for row in self._at(source))
+                    if not self._is_only_if_named(row)
+                ),
                 tuple(
                     row
                     for law in sorted(laws)
@@ -261,20 +297,21 @@ class LibrarySearch:
         law = (await self._index.closest(both, links.whole_law))[:_FROM_THE_LAW]
         mixed = [row for pair in zip_longest(general, law) for row in pair if row is not None]
         pool = list(dict.fromkeys([*named, *behind_note, *mixed]))
-        if not self._reranker or not pool:
-            return [self._hit(row, is_named=row in named) for row in pool[:limit]]
-
         wanted = set(tokenize(both))
-        texts = [
-            f"{self._passages[row].heading} {best_part(self._passages[row].text, wanted)}" for row in pool
-        ]
+        excerpts = {row: best_part(self._passages[row].text, wanted) for row in pool}
+        if not self._reranker or not pool:
+            return [self._hit(row, None, links, named, excerpts[row]) for row in pool[:limit]]
+
+        texts = [f"{self._passages[row].heading} {excerpts[row]}" for row in pool]
         direct = dict(zip(pool, await self._reranker.scores(query, texts), strict=True))
         relevance = {row: self._relevance(row, direct[row], links, note_relevance, product) for row in pool}
         # Two opinions are better than one, as for the notes.
         by_model = {row: rank for rank, row in enumerate(sorted(pool, key=lambda row: -relevance[row]))}
         order = {row: rank + 2 * by_model[row] for rank, row in enumerate(pool)}
-        ranked = sorted(pool, key=lambda row: (row not in named, order[row]))
-        return [self._hit(row, relevance[row], is_named=row in named) for row in ranked[:limit]]
+        # Pages of a named annex that fit equally well stay in the order of reading.
+        first = sorted(named, key=lambda row: (-round(relevance[row]), row))
+        ranked = first + sorted((row for row in pool if row not in named), key=order.__getitem__)
+        return [self._hit(row, relevance[row], links, named, excerpts[row]) for row in ranked[:limit]]
 
     def _relevance(self, row: int, direct: float, links: _Links, of_note: float | None, code: str) -> float:
         """A model of everyday language finds little in common between a question and the law that answers it. If a note

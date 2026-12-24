@@ -26,7 +26,7 @@ templates:
     file: "agreements/india-eu/{number}.pdf"
     version: "2026-09-11"
     licence: "© European Union. Reuse allowed if the source is named and the meaning is kept (Council Decision (EU) 2017/1842)"
-    note: Text as proposed for signature on 11 September 2026.
+    note: Text as proposed for signature on 11 September 2026. Signed on 16 December 2026, not in force yet.
     reader: treaty
 
   consolidated: &consolidated

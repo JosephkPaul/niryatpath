@@ -185,6 +185,12 @@ def path_of(document: Document, shared: Path) -> Path:
     return shared / "documents" / document.file
 
 
+def copy_of(document: Document, shared: Path) -> Path | None:
+    """Our copy, if there is one and its publisher lets us show it."""
+    path = path_of(document, shared)
+    return path if document.file and document.may_be_shown and path.is_file() else None
+
+
 def index_path(shared: Path, agreement: str = AGREEMENT) -> Path:
     return shared / "index" / f"passages-{agreement}.json.gz"
 

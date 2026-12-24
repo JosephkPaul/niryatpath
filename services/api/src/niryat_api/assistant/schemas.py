@@ -89,6 +89,9 @@ class Source(BaseModel):
         default="", description="Where it stands in the document, such as 'Article 3.22, page 64'"
     )
     file_url: str = Field(default="", description="Our copy of the document, opened at the right place")
+    version: str = Field(
+        default="", description="Which text this is, such as one that was proposed for signature"
+    )
 
 
 class ReadMaterial(BaseModel):

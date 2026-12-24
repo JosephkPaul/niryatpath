@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 import structlog
 from sqlalchemy import select
-from tradecore.library import load_document_passages, load_documents
+from tradecore.library import copy_of, load_document_passages, load_documents
 
 from niryat_api.database.models import CatalogueProduct, KnowledgePassage
 from niryat_api.database.session import Database
@@ -72,7 +72,8 @@ def _open_library(settings: Settings, embedder: Embedder, reranker: Reranker | N
     if index is None:
         log.warning("library_not_indexed", run="python -m niryat_api index-library")
         return None
-    return LibrarySearch(documents.values(), passages, index, reranker)
+    copies = {id_ for id_, document in documents.items() if copy_of(document, settings.shared)}
+    return LibrarySearch(documents.values(), passages, index, reranker, copies)
 
 
 async def build_search(

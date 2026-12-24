@@ -73,8 +73,9 @@ ANSWERS: dict[str, Text] = {
         hi="ठीक है, इसे अभी छोड़ देते हैं। जब आगे बढ़ना हो, तो मुझसे पूछें।",
         ta="சரி, இதை இப்போதைக்கு விட்டுவிடுவோம். தொடர விரும்பும்போது என்னிடம் கேளுங்கள்.",
     ),
+    "official_text": Text(en="Official text", hi="आधिकारिक पाठ", ta="அதிகாரப்பூர்வ உரை"),
     "not_found": Text(
-        en="I could not find this in my notes. Please ask in other words, or name a product. For a binding answer, ask a"
+        en="I could not find this in my notes or in the official texts. Please ask in other words, or name a product. For a binding answer, ask a"
         " customs broker or the DGFT.",
         hi="मुझे अपने नोट्स में इसका उत्तर नहीं मिला। कृपया दूसरे शब्दों में पूछें या उत्पाद का नाम बताएँ। पक्के उत्तर के लिए कस्टम ब्रोकर या DGFT"
         " से पूछें।",
