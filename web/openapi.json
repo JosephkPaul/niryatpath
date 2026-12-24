@@ -3142,6 +3142,22 @@
       "type": "string",
       "title": "Id"
      },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "agreement",
+       "eu-law",
+       "guidance",
+       "india",
+       "table"
+      ],
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "Short, for a list"
+     },
      "title": {
       "type": "string",
       "title": "Title"
@@ -3177,11 +3193,18 @@
       "type": "boolean",
       "title": "Is Available",
       "description": "We have a copy that GET /library/{document_id} returns"
+     },
+     "is_pdf": {
+      "type": "boolean",
+      "title": "Is Pdf",
+      "description": "Our copy is a PDF file, not a web page"
      }
     },
     "type": "object",
     "required": [
      "id",
+     "kind",
+     "name",
      "title",
      "publisher",
      "url",
@@ -3189,7 +3212,8 @@
      "licence",
      "note",
      "is_searched",
-     "is_available"
+     "is_available",
+     "is_pdf"
     ],
     "title": "LibraryDocument"
    },

@@ -8,6 +8,7 @@ const PAGES = [
   { to: "/opportunities", key: "markets" },
   { to: "/origin", key: "origin" },
   { to: "/landed-cost", key: "cost" },
+  { to: "/documents", key: "library" },
   { to: "/my/products", key: "products" },
   { to: "/my/documents", key: "documents" },
   { to: "/my/plans", key: "plans" },

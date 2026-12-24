@@ -8,6 +8,7 @@ const PAGES = {
   origin: { path: "/origin?code=610910", ready: "What do you do in India?" },
   cost: { path: "/landed-cost?code=610910", ready: "Goods value (EUR)" },
   markets: { path: "/opportunities?sort=saving", ready: "25 of" },
+  documents: { path: "/documents", ready: "Chapters 1 to 20" },
   "sign-in": { path: "/sign-in", ready: "I have no account yet" },
 };
 
@@ -53,6 +54,7 @@ test("the start page has only the assistant, and one link leads to every other p
     "Markets",
     "Origin check",
     "Landed cost",
+    "Documents",
     "My products",
     "My documents",
     "Export plans",

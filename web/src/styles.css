@@ -915,6 +915,21 @@ summary .tag {
   align-items: center;
   gap: 0.3rem 0.8rem;
 }
+.library h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.library li > div:first-child {
+  display: block;
+  flex: 1 1 18rem;
+}
+.library details p {
+  margin: 0.25rem 0;
+  color: var(--muted);
+}
+.library .buttons {
+  margin: 0;
+}
 .sheet dl > div {
   display: grid;
   grid-template-columns: minmax(8rem, 14rem) 1fr;

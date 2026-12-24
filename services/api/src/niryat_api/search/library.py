@@ -208,6 +208,24 @@ class LibrarySearch:
         place = f"page={passage.page}" if passage.page else passage.anchor
         return f"/api/v1/library/{passage.document_id}{f'#{place}' if place else ''}"
 
+    def open_source(self, label: str, url: str) -> tuple[str, str]:
+        """The official page and our copy for a source of a note, both opened at the first place that the source names.
+
+        The copy is empty if we have none, or if it is not clear which document is meant.
+        """
+        address, _, place = url.partition("#")
+        cited = self._reader.read(label, address)
+        if rows := self._at(cited):
+            passage = self._passages[rows[0]]
+            return self._documents[passage.document_id].link(passage.page, passage.anchor), self._copy_url(
+                passage
+            )
+        if len(cited.laws) != 1 or not cited.laws <= self._copies:
+            return url, ""
+        (law,) = cited.laws
+        # A link such as "…/en/pdf#page=187" already leads to a chapter. The anchors of other websites are not in our copy.
+        return url, f"/api/v1/library/{law}{f'#{place}' if place.startswith('page=') else ''}"
+
     def _hit(
         self, row: int, relevance: float | None, links: _Links, named: Sequence[int], excerpt: str
     ) -> LawHit:

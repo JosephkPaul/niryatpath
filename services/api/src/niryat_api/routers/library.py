@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -18,6 +20,8 @@ _ONLY_TEXT = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sand
 
 class LibraryDocument(BaseModel):
     id: str
+    kind: Literal["agreement", "eu-law", "guidance", "india", "table"]
+    name: str = Field(description="Short, for a list")
     title: str
     publisher: str
     url: str = Field(description="The official page")
@@ -28,6 +32,7 @@ class LibraryDocument(BaseModel):
     )
     is_searched: bool = Field(description="Answers can cite it")
     is_available: bool = Field(description="We have a copy that GET /library/{document_id} returns")
+    is_pdf: bool = Field(description="Our copy is a PDF file, not a web page")
 
 
 @router.get("")
@@ -36,10 +41,12 @@ async def documents(services: ServicesDep) -> list[LibraryDocument]:
     shared = services.settings.shared
     return [
         LibraryDocument(
-            **document.model_dump(include={"id", "title", "publisher", "version", "licence", "note"}),
+            **document.model_dump(include={"id", "kind", "title", "publisher", "version", "licence", "note"}),
+            name=document.name,
             url=document.link(),
             is_searched=document.is_searched,
             is_available=copy_of(document, shared) is not None,
+            is_pdf=document.file.endswith(".pdf"),
         )
         for document in load_documents()
     ]

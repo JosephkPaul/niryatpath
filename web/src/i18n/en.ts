@@ -13,6 +13,7 @@ export const en = {
     markets: { name: "Markets", text: "Which Indian products have good chances in the EU" },
     origin: { name: "Origin check", text: "Does your product count as Indian?" },
     cost: { name: "Landed cost", text: "What your buyer pays, today and under the agreement" },
+    library: { name: "Documents", text: "The agreement, EU laws and guidance behind the answers" },
     products: { name: "My products", text: "The products that you saved" },
     documents: { name: "My documents", text: "Your Statements on Origin" },
     plans: { name: "Export plans", text: "Step by step to the first shipment" },
@@ -42,6 +43,28 @@ export const en = {
   footer:
     "NiryatPath gives estimates from official texts. It is not legal or customs advice. Check the duty in TARIC before you quote a price.",
   notFound: { title: "This page does not exist", back: "Go to the start page" },
+
+  library: {
+    title: "Documents behind the answers",
+    lead: "Open every official text that the assistant works with.",
+    find: "Find a document",
+    count: (found: number, all: number) =>
+      found === all ? `${all} documents` : `${found} of ${all} documents`,
+    kinds: {
+      agreement: "India-EU agreement",
+      "eu-law": "EU laws",
+      guidance: "Guidance and news",
+      india: "Indian rules",
+      table: "Tables",
+    },
+    openPdf: "Open the PDF",
+    openPage: "Open our copy",
+    official: "Official website",
+    about: "About this text",
+    version: (date: string) => `Text of ${date}.`,
+    cited: "Answers can quote this text.",
+    notCited: "Answers do not quote this text.",
+  },
 
   search: {
     label: "Product name or HS code",
