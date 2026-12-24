@@ -22,6 +22,9 @@ lakehouse/app/build/*
 *.egg-info/
 *.tsbuildinfo
 
+# models and trade documents, stored once for all stages (see docs/adr/0014)
+/shared/
+
 # local state and secrets
 .env
 .env.*

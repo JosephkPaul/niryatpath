@@ -18,7 +18,8 @@ export function fakeApi(replies: Record<string, Reply>): Sent[] {
   const sent: Sent[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
-    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    // Recordings and forms arrive as they are, everything else as JSON.
+    const body = typeof init.body === "string" ? JSON.parse(init.body) : (init.body ?? undefined);
     sent.push({ method, url, body });
     const reply = replies[`${method} ${url}`];
     if (reply === undefined) return problem(404, "not_found", `No reply for ${method} ${url}`);
@@ -30,6 +31,13 @@ export function fakeApi(replies: Record<string, Reply>): Sent[] {
 
 export function problem(status: number, code: string, detail: string): Response {
   return Response.json({ type: `/problems/${code}`, status, detail }, { status });
+}
+
+/** A stream of server-sent events, as the assistant sends them. */
+export function events(...list: [event: string, data: unknown][]): Response {
+  return new Response(
+    list.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(""),
+  );
 }
 
 export function open(path: string, routes: RouteObject[]) {

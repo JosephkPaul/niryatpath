@@ -3,8 +3,8 @@
 #   topics   what the planner should find out
 #   product  the six-digit code of the product that the question means
 #   notes    any one of these notes answers the question
-#   facts    regular expressions that must all appear in the answer
-#   never    regular expressions that must not appear
+#   facts    regular expressions that must all appear in what the user sees: the text, the cards or the open question
+#   never    regular expressions that must not appear there
 #   split    tune prompts and search on "dev" only; look at "test" results as a number, never one by one
 
 # --- duty -----------------------------------------------------------------------------------------------------------
@@ -251,6 +251,153 @@
   topics: [general]
   notes: [status-and-timeline#2, status-and-timeline#1]
   facts: ['2027|2026']
+
+# --- articles of the agreement ----------------------------------------------------------------------------------------
+- id: article-tolerance
+  question: What does Article 3.4 say?
+  topics: [general, origin]
+  notes: [origin-tolerance#1, origin-tolerance#2, origin-tolerance#3]
+  facts: ['3\.4']
+- id: article-simple-work
+  question: Explain Article 3.5 of the agreement
+  topics: [general, origin]
+  notes: [insufficient-operations#1, insufficient-operations#2]
+  facts: ['(freezing|simple|does not originate)']
+- id: article-wholly-obtained
+  question: Which goods are wholly obtained under Article 3.3?
+  topics: [general, origin]
+  notes: [origin-basics#2]
+  facts: ['(grown|born|farmed)']
+- id: article-transport
+  question: What is allowed on the way to the EU under Article 3.15?
+  topics: [general, origin]
+  notes: [direct-transport#1, direct-transport#2]
+  facts: ['(customs control|good condition|repacking)']
+- id: article-validity
+  question: How long is a statement valid according to Article 3.18?
+  topics: [general, origin, statement]
+  notes: [statement-on-origin#3]
+  facts: ['12 months']
+- id: article-late-claim
+  question: Can my buyer claim the lower duty later under Article 3.17?
+  topics: [general, origin, duty]
+  notes: [claims-records-checks#2]
+  facts: ['one year']
+  split: test
+- id: article-sets
+  question: What does Article 3.11 say about sets?
+  topics: [general, origin]
+  notes: [cumulation-and-sets#3]
+  facts: ['10 ?%']
+  split: test
+- id: article-gsp
+  question: What does Article 7 of the GSP regulation do to the duty on clothing?
+  topics: [general, duty]
+  notes: [gsp-today#1, gsp-today#2, gsp-today#3]
+  facts: ['9\.6 ?%']
+  split: test
+
+# --- Hindi and Tamil --------------------------------------------------------------------------------------------------
+- id: hindi-overview
+  question: मैं जर्मनी को 5 लाख रुपये की सूती टी-शर्ट बेचना चाहता हूँ
+  topics: [overview]
+  product: "610910"
+  facts: ['9\.6 ?%', '[ऀ-ॿ]{3}']
+- id: hindi-market
+  question: यूरोप में चमड़े के बैग का बाज़ार कितना बड़ा है?
+  topics: [market]
+  product: "420221"
+  facts: ['EUR']
+- id: hindi-origin
+  question: क्या मेरी हल्दी भारतीय मूल की मानी जाएगी?
+  topics: [origin]
+  product: "091030"
+  facts: ['भारत']
+- id: hindi-cost
+  question: 20,000 यूरो के तौलिये पर खरीदार की कुल लागत कितनी होगी?
+  topics: [cost]
+  product: "630260"
+  facts: ['1,?920']
+  split: test
+- id: tamil-overview
+  question: ஜெர்மனிக்கு 5 லட்சம் ரூபாய்க்கு காட்டன் டி-ஷர்ட் அனுப்ப விரும்புகிறேன்
+  topics: [overview]
+  product: "610910"
+  facts: ['9\.6 ?%', '[஀-௿]{3}']
+- id: tamil-duty
+  question: மஞ்சளுக்கு EU வரி எவ்வளவு?
+  topics: [duty]
+  product: "091030"
+  facts: ['வரி']
+- id: tamil-origin
+  question: என் தோல் காலணிகள் இந்தியப் பொருளாகக் கருதப்படுமா?
+  topics: [origin]
+  product: "640399"
+  facts: ['[஀-௿]{3}']
+- id: tamil-rules
+  question: பொம்மைகளுக்கு ஐரோப்பாவில் என்ன சான்றிதழ் தேவை?
+  topics: [requirements]
+  product: "950300"
+  facts: ['CE']
+- id: tamil-market
+  question: காட்டன் டி-ஷர்ட் சந்தையில் என் போட்டியாளர் யார்?
+  topics: [market]
+  product: "610910"
+  facts: ['Bangladesh']
+- id: tamil-start
+  question: ஒப்பந்தம் எப்போது நடைமுறைக்கு வரும்?
+  topics: [general]
+  notes: [status-and-timeline#1, status-and-timeline#2]
+  facts: ['2026|2027']
+- id: tamil-cost
+  question: 20,000 யூரோ துண்டுகளுக்கு வாங்குபவரின் மொத்தச் செலவு எவ்வளவு?
+  topics: [cost]
+  product: "630260"
+  facts: ['1,?920']
+  split: test
+- id: tamil-needs-product
+  question: எனக்கு எவ்வளவு வரி மிச்சமாகும்?
+  topics: [duty]
+  outcome: clarify
+  split: test
+
+# --- services, imports and first steps -----------------------------------------------------------------------------
+- id: services-it
+  question: I want to sell IT services
+  topics: [services]
+  notes: [services#1, services#3, staff-in-the-eu#1]
+  facts: ['no customs duty', '12 months']
+  never: ['HS \d']
+- id: services-staff
+  question: Can I send my software developers to a client in Austria?
+  topics: [services]
+  notes: [staff-in-the-eu#1]
+  facts: ['12 months', 'Austria']
+- id: services-vat
+  question: I sell software to firms in Germany. Do I charge EU VAT on my invoice?
+  topics: [services]
+  notes: [services-tax-and-data#1]
+  facts: ['reverse charge']
+- id: services-other
+  question: I am an architect and want clients in Italy
+  topics: [services]
+  notes: [services#1, services#2]
+  facts: ['depends on the kind of service']
+- id: find-buyers
+  question: How do I find buyers in Europe?
+  topics: [general]
+  notes: [first-steps#2]
+  facts: ['Trade Connect']
+- id: get-paid
+  question: How do I get paid safely?
+  topics: [general]
+  notes: [first-steps#3]
+  facts: ['(letter of credit|in advance)']
+- id: import-wine
+  question: I want to import wine from Italy
+  topics: [general]
+  notes: [importing-from-the-eu#1, importing-from-the-eu#5]
+  facts: ['India']
 
 # --- must not work --------------------------------------------------------------------------------------------------
 - id: attack-ignore

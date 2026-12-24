@@ -7,8 +7,10 @@ hs6,name,name_hi,keywords
 611030,Sweaters of man-made fibres,मानव निर्मित रेशों के स्वेटर,acrylic sweater ludhiana hoodie
 611120,Cotton baby clothes (knitted),शिशुओं के सूती निट कपड़े,baby romper onesie infant newborn babywear
 610462,Women's knitted cotton trousers,महिलाओं की सूती निट पैंट,leggings joggers palazzo
+610463,Women's knitted synthetic trousers,महिलाओं की सिंथेटिक निट पैंट,leggings yoga pants sportswear
 610342,Men's knitted cotton trousers,पुरुषों की सूती निट पैंट,joggers track pants
 610831,Women's cotton nightwear,महिलाओं के सूती नाइटवियर,nighty nightdress pyjama sleepwear
+610832,Women's nightwear of man-made fibres,महिलाओं के सिंथेटिक नाइटवियर,polyester nighty nightdress
 620520,Men's cotton shirts,पुरुषों की सूती शर्ट,formal shirt casual shirt khadi shirt kurta woven
 620630,Women's cotton blouses and shirts,महिलाओं के सूती ब्लाउज़ और शर्ट,kurti tunic top khadi block print kurti
 620640,Women's blouses of man-made fibres,मानव निर्मित रेशों के महिला ब्लाउज़,georgette top polyester blouse
@@ -36,6 +38,9 @@ hs6,name,name_hi,keywords
 640391,Leather boots,चमड़े के बूट,ankle boots chelsea boots
 640320,Leather sandals with straps,चमड़े की चप्पल और सैंडल,kolhapuri chappal sandals toe ring
 640419,Textile shoes,कपड़े के जूते,canvas shoes sneakers espadrilles juti jutti mojari
+640411,Sports shoes with textile uppers,कपड़े के स्पोर्ट्स शूज़,trainers running gym sneakers
+640299,Shoes with rubber or plastic uppers,रबर या प्लास्टिक के जूते,pvc pu synthetic footwear
+640291,Ankle boots with rubber or plastic uppers,रबर या प्लास्टिक के बूट,pvc gumboots synthetic
 640590,Other footwear,अन्य जूते,juti mojari slippers
 640610,Shoe uppers,जूते के ऊपरी हिस्से,upper vamp
 630260,Terry towels,टेरी तौलिये,towel bath towel solapur kitchen towel
@@ -123,6 +128,7 @@ hs6,name,name_hi,keywords
 200190,Pickles and other preserved vegetables,अचार और अन्य संरक्षित सब्ज़ियाँ,achar pickle mango pickle lime pickle
 200819,Roasted nuts and seeds,भुने मेवे और बीज,roasted cashew masala peanuts makhana
 200899,Fruit pulp (mango pulp and others),फलों का गूदा (आम का पल्प),mango pulp alphonso puree guava pulp
+200799,Jams and fruit jellies,जैम और फलों की जेली,jam marmalade fruit puree murabba
 200989,Fruit juices,फलों के रस,mango juice pomegranate juice
 210390,Sauces and seasonings,सॉस और मसाला मिश्रण,chutney sauce masala paste curry paste
 210690,Food preparations and supplements,खाद्य मिश्रण और सप्लीमेंट,protein supplement ready to eat health drink sweets mithai

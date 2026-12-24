@@ -3,9 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const url = process.env.NIRYAT_URL ?? "http://127.0.0.1:8000";
 
 /**
- * The journeys run against the real API and the real rules engine. In CI the servers are started here.
- * On a developer machine `scripts/dev.ps1` has usually started them already. With NIRYAT_URL, the system runs somewhere
- * else, for example in containers, and nothing is started.
+ * The journeys run against the real API and the real rules engine. `NIRYAT_URL` names a running app, as `check.cmd` does,
+ * for example one in containers. Without it the servers are started here, unless they run already.
  */
 export default defineConfig({
   testDir: "e2e",
@@ -25,7 +24,7 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /pages/ },
   ],
   webServer: process.env.NIRYAT_URL
-    ? []
+    ? undefined
     : [
         {
           command: "java -jar ../services/rules-engine/target/rules-engine.jar",

@@ -1,8 +1,10 @@
 # NiryatPath
 
-NiryatPath helps Indian business owners use the India-EU Free Trade Agreement. Type in a product and it shows
-the duty you save, whether your product counts as "made in India" under the treaty, which EU rules apply, and what to
-prepare before the first shipment. An AI assistant answers questions and cites the treaty article behind each answer.
+NiryatPath helps Indian business owners use the India-EU Free Trade Agreement. Tell the assistant what you sell, in English,
+Hindi or Tamil. It works out the duty you save, whether your product counts as "made in India" under the treaty and which EU
+rules apply. It asks one question at a time, only when the answer changes the result, prepares the Statement on Origin for
+your approval, and names the article of the treaty or law behind each answer. The start page is the assistant alone, and no
+account is needed. The single tools are behind one link, "More tools".
 
 **New here?** [See it in 10 minutes](docs/portfolio.md): a short demo, and the code behind each technology.
 
@@ -16,15 +18,24 @@ prepare before the first shipment. An AI assistant answers questions and cites t
 You need Python 3.12 and Java 17 or newer. Everything else is installed inside this folder.
 
 ```powershell
-.\scripts\dev.ps1
+.\run.cmd
 ```
 
 Open http://127.0.0.1:8000. The first start takes a few minutes, because it installs packages and downloads two small open
-search models (150 MB). To let a local model write the answers, install [Ollama](https://ollama.com) and name the model:
+search models (150 MB). It answers from rules and templates.
+
+To let the assistant write in its own words, install [Ollama](https://ollama.com) and download the open model once (6 GB):
 
 ```powershell
-.\scripts\dev.ps1 -Model qwen2.5:7b-instruct
+winget install Ollama.Ollama
+ollama pull gemma4:e4b-it-qat
 ```
+
+The next start finds it by itself. A graphics card with 8 GB of memory is recommended.
+
+Not in this version yet: speaking instead of typing, reading invoices and photos, and opening the official documents at the
+cited page. The addresses for them exist and say so. The plan is in decisions [14](docs/adr/0014-shared-library.md) and
+[16](docs/adr/0016-open-models.md).
 
 Other ways in:
 
@@ -70,7 +81,8 @@ It runs on AWS Lambda and sleeps when nobody uses it. You can try it on your com
 
 The numbers and the yes/no decisions never come from a language model. They come from the official tariff schedules
 (9,728 EU lines and 12,638 Indian lines, parsed from the treaty) and from a rules engine that evaluates the origin rules.
-The language model only plans, explains and cites.
+The language model only understands, explains and cites. Code chooses the next step, so the assistant works the same way with
+every model, and also without one.
 
 ## Status
 
@@ -89,13 +101,20 @@ The language model only plans, explains and cites.
 | `services/api` | REST API, assistant, export plans, MCP server, evaluation | Python, FastAPI, SQLAlchemy, LangGraph, CrewAI |
 | `services/backoffice` | Reviews, notes, news and cost, for the staff | Python, Django |
 | `services/console` | Markets, search laboratory and evaluation, for analysts | Python, Streamlit |
-| `web` | Web app in English and Hindi | TypeScript, React |
+| `web` | Web app: the assistant in English, Hindi and Tamil, the other pages in English and Hindi | TypeScript, React |
 | `lakehouse` | Bronze, silver and gold tables | PySpark, Delta Lake |
 | `infra/aws` | The cloud version: functions, queue, CloudFront, alarms | OpenTofu, AWS Lambda |
 | `infra/compose` | The stack in Docker with metrics and traces | Compose, PostgreSQL, Prometheus, Grafana, MLflow |
-| `data` | Parsed official data, curated notes, SQL | CSV, JSON, Markdown |
+| `data` | Parsed official data, curated notes, SQL | CSV, JSON, YAML, Markdown |
 | `evals` | Questions that measure the assistant | YAML |
 | `loadtest` | 100 exporters at the same time | Python |
+
+Run the checks of the local version with one command, also the whole app in a browser. It uses its own ports and an empty
+database. The checks of the stack, the lakehouse and the cloud version need Docker and run in CI:
+
+```powershell
+.\check.cmd
+```
 
 ## Data
 

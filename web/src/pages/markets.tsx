@@ -1,19 +1,30 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Schema } from "~/api/client";
 import { type OpportunityFilter, queries } from "~/api/queries";
+import { Bars } from "~/components/charts";
 import { Checkbox, Loaded, Select } from "~/components/common";
+import { ProductSearch } from "~/components/product-search";
 import { nameOf, useLanguage } from "~/i18n";
 import { euroShort, hsCode, percent, share } from "~/lib/format";
 
 type Sort = NonNullable<OpportunityFilter["sort"]>;
 const SORTS: Sort[] = ["score", "saving", "market", "india", "growth"];
 const STEP = 25;
+const EXAMPLES = [
+  { code: "610910", en: "Cotton T-shirts", hi: "सूती टी-शर्ट", ta: "பருத்தி டி-ஷர்ட்" },
+  { code: "030617", en: "Frozen shrimp", hi: "जमी हुई झींगा", ta: "உறைந்த இறால்" },
+  { code: "640399", en: "Leather shoes", hi: "चमड़े के जूते", ta: "தோல் காலணிகள்" },
+  { code: "690721", en: "Ceramic tiles", hi: "सिरेमिक टाइल", ta: "செராமிக் டைல்ஸ்" },
+  { code: "711319", en: "Gold jewellery", hi: "सोने के गहने", ta: "தங்க நகைகள்" },
+  { code: "401110", en: "Car tyres", hi: "कार के टायर", ta: "கார் டயர்கள்" },
+] as const;
 
 /** The filter lives in the address, so a filtered list can be shared and the back button works. */
 export function MarketsPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [limit, setLimit] = useState(STEP);
   const sector = params.get("sector") ?? "";
@@ -26,19 +37,62 @@ export function MarketsPage() {
   });
   const update = (key: string, value: string) => {
     setLimit(STEP);
-    setParams((current) => {
-      if (value) current.set(key, value);
-      else current.delete(key);
-      return current;
-    });
+    setParams(
+      (current) => {
+        if (value) current.set(key, value);
+        else current.delete(key);
+        return current;
+      },
+      { preventScrollReset: true },
+    );
   };
   return (
     <>
       <title>{`${t.nav.markets} – NiryatPath`}</title>
-      <header className="page-head">
+      <section className="hero">
         <h1>{t.markets.title}</h1>
         <p className="lead">{t.markets.lead}</p>
-      </header>
+        <ProductSearch onSelect={(hs6) => navigate(`/products/${hs6}`)} />
+        <p className="chips">
+          <span className="muted">{t.markets.examples}:</span>
+          {EXAMPLES.map((example) => (
+            <Link key={example.code} to={`/products/${example.code}`} className="chip">
+              {example[language]}
+            </Link>
+          ))}
+        </p>
+        <p className="chips">
+          <span className="muted">{t.markets.calculators}:</span>
+          <Link to="/origin" className="chip">
+            {t.nav.origin}
+          </Link>
+          <Link to="/landed-cost" className="chip">
+            {t.nav.cost}
+          </Link>
+        </p>
+      </section>
+      <section>
+        <h2>{t.markets.sectorsTitle}</h2>
+        <Loaded query={sectors}>
+          {(data) => (
+            <Bars
+              title={t.markets.sectorsLead}
+              bars={data.slice(0, 8).map((item) => ({
+                key: item.sector,
+                label: (
+                  <Link to={`/opportunities?sector=${encodeURIComponent(item.sector)}#list`}>
+                    {item.sector}
+                  </Link>
+                ),
+                value: item.yearly_saving_eur,
+                text: euroShort(item.yearly_saving_eur, language),
+              }))}
+            />
+          )}
+        </Loaded>
+      </section>
+      <h2 id="list">{t.markets.listTitle}</h2>
+      <p className="muted">{t.markets.listLead}</p>
       <div className="fields filters">
         <Select
           label={t.markets.sector}

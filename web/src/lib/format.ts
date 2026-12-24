@@ -1,7 +1,7 @@
 import type { Language } from "~/i18n";
 
-/** Western digits in both languages, because invoices and customs forms use them. */
-const LOCALE: Record<Language, string> = { en: "en-GB", hi: "hi-IN-u-nu-latn" };
+/** Western digits in all languages, because invoices and customs forms use them. */
+const LOCALE: Record<Language, string> = { en: "en-GB", hi: "hi-IN-u-nu-latn", ta: "ta-IN-u-nu-latn" };
 
 export function euro(amount: number, language: Language, digits = 0): string {
   return new Intl.NumberFormat(LOCALE[language], {

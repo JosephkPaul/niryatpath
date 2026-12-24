@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 import uuid
 from collections.abc import Iterator
 from decimal import Decimal
@@ -17,14 +18,18 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatResult
 from niryat_api import jobs
 from niryat_api.assistant.agent import ask_agent, toolbox_tools
+from niryat_api.assistant.case import Case, CaseFacts, Material, NextQuestion
 from niryat_api.assistant.graph import Context, build_graph
 from niryat_api.assistant.planner import ModelPlanner, RulePlanner
 from niryat_api.assistant.schemas import Plan, Reading
 from niryat_api.assistant.toolbox import Toolbox
-from niryat_api.assistant.writer import ModelWriter
+from niryat_api.assistant.writer import ModelWriter, TemplateWriter
 from niryat_api.database.models import Job
+from niryat_api.language import Text
 from niryat_api.llm.usage import PRICES, UNKNOWN_CLAUDE, Usage
+from niryat_api.plans.builder import collect_evidence, write_plan
 from niryat_api.plans.schemas import ExportPlan, PlanRequest, PlanStep
+from niryat_api.plans.service import create_plan
 from niryat_api.services import Services
 from pydantic import Field
 
@@ -100,16 +105,20 @@ async def _run(services: Services, model: ScriptedModel, **plan: Any) -> dict[st
 
 async def test_an_invented_number_is_repaired_once(services: Services) -> None:
     model = scripted("The duty falls to 3 % for you soon.", "The duty falls from 9.6 % to zero for you.")
-    answer = await _run(services, model, topics=["duty"], product="cotton t-shirt", searches=["duty"])
+    answer = await _run(
+        services, model, topics=["duty"], facts=CaseFacts(product="cotton t-shirt"), searches=["duty"]
+    )
     assert answer["outcome"] == "answered"
-    assert answer["text"] == "The duty falls from 9.6 % to zero for you."
+    assert answer["text"].startswith("The duty falls from 9.6 % to zero for you.")
     assert "not in the facts" in answer["checks"][0]
     assert "Your previous answer was rejected" in str(model.asked[-1][-1].content)
 
 
 async def test_a_model_that_keeps_inventing_is_replaced_by_checked_facts(services: Services) -> None:
     model = scripted("The duty falls to 3 % for you soon.", "Sorry, the duty falls to 4 % for you soon.")
-    answer = await _run(services, model, topics=["duty"], product="cotton t-shirt", searches=["duty"])
+    answer = await _run(
+        services, model, topics=["duty"], facts=CaseFacts(product="cotton t-shirt"), searches=["duty"]
+    )
     assert answer["outcome"] == "fallback"
     assert "EUR" in answer["text"] and "3 %" not in answer["text"]
 
@@ -120,10 +129,79 @@ async def test_a_broken_model_still_gives_an_answer(services: Services) -> None:
             raise ConnectionError("model server is down")
 
     answer = await _run(
-        services, Broken(messages=iter([])), topics=["duty"], product="turmeric", searches=["duty"]
+        services,
+        Broken(messages=iter([])),
+        topics=["duty"],
+        facts=CaseFacts(product="turmeric"),
+        searches=["duty"],
     )
     assert answer["outcome"] == "fallback"
     assert "Turmeric" in answer["text"]
+
+
+async def test_the_model_gets_the_facts_and_the_open_question_stays_out_of_the_text(
+    services: Services,
+) -> None:
+    model = scripted("Your buyer would save EUR 960, so it is worth a call. Which steps do you do in India?")
+    answer = await _run(
+        services, model, topics=["overview"], facts=CaseFacts(product="cotton t-shirt"), searches=["duty"]
+    )
+    assert answer["outcome"] == "answered" and answer["checks"] == []
+    prompt = str(model.asked[-1][-1].content)
+    assert answer["question"]["text"]["en"] not in prompt  # what the model does not know, it cannot repeat
+    assert answer["text"].startswith("Your buyer would save EUR 960, so it is worth a call.\n\nI assumed")
+    assert "EUR 10,000" in prompt
+    assert [step["id"] for step in answer["steps"]][-1] == "write"
+
+
+async def test_a_reply_about_the_work_is_not_a_new_product(services: Services) -> None:
+    context = Context(
+        services=services,
+        toolbox=Toolbox(services),
+        planner=FixedPlanner(topics=["overview"], facts=CaseFacts(product="wooden kitchenware"), searches=[]),
+        writer=TemplateWriter(),
+    )
+    asked = NextQuestion(id="steps", text=Text(en="Which steps do you do in India?"))
+    before = Case(product="cotton t-shirt", hs_code="610910").model_dump(mode="json")
+    message = {"question": "weaving and stitching", "case": before, "asked": asked.model_dump(mode="json")}
+    state = await build_graph().ainvoke(message, context=context)
+    assert state["answer"]["product_code"] == "610910"
+
+
+async def test_the_model_never_judges_origin_before_the_check(services: Services) -> None:
+    claim = "The bag is not of Indian origin because of the zip."
+    facts = CaseFacts(
+        product="leather handbags", materials=[Material(name="zip", origin="other", country="CN")]
+    )
+    answer = await _run(services, scripted(claim, claim), topics=["overview"], facts=facts, searches=["zip"])
+    assert answer["outcome"] == "fallback" and claim not in answer["text"]
+    model = scripted()
+    answer = await _run(services, model, topics=["origin"], facts=facts, searches=["zip"])
+    assert model.asked == [] and answer["question"]["id"] == "steps"  # rule and question need no model
+
+
+async def test_an_answer_in_the_wrong_language_is_replaced(services: Services) -> None:
+    context = Context(
+        services=services,
+        toolbox=Toolbox(services),
+        planner=FixedPlanner(topics=["duty"], facts=CaseFacts(product="turmeric"), searches=["duty"]),
+        writer=ModelWriter(scripted("There is no duty on it today.", "It is free of duty today.")),
+    )
+    state = await build_graph().ainvoke({"question": "மஞ்சள் வரி எவ்வளவு?"}, context=context)
+    assert state["answer"]["outcome"] == "fallback" and "வரி" in state["answer"]["text"]
+
+
+async def test_templates_write_the_languages_that_the_model_does_not(services: Services) -> None:
+    model = scripted()
+    context = Context(
+        services=services,
+        toolbox=Toolbox(services),
+        planner=FixedPlanner(topics=["duty"], facts=CaseFacts(product="turmeric"), searches=["duty"]),
+        writer=ModelWriter(model, languages=frozenset({"en"})),
+    )
+    state = await build_graph().ainvoke({"question": "मेरी हल्दी पर शुल्क कितना है?"}, context=context)
+    assert state["answer"]["outcome"] == "answered" and "शुल्क" in state["answer"]["text"]
+    assert model.asked == []
 
 
 async def test_model_and_rules_plan_together() -> None:
@@ -141,14 +219,23 @@ async def test_model_and_rules_plan_together() -> None:
 
     question = "Mein buyer in Berlin wants a better price for 40,000 euro of shirts, is the origin fine?"
     reading = Reading(
-        product="shirt", topics=["duty", "statement"], searches=["", "origin of shirts"], off_topic=False
+        product="shirt",
+        topics=["duty", "statement"],
+        buyer_country="DE",
+        amount=40000,
+        currency="EUR",
+        weight_kg=0,
+        materials=[],
+        all_indian=False,
+        searches=["", "origin of shirts"],
+        off_topic=False,
     )
-    plan = await ModelPlanner(Structured(reading), RulePlanner()).plan(question, [], "")  # type: ignore[arg-type]
+    plan = await ModelPlanner(Structured(reading), RulePlanner()).plan(question, [], Case())  # type: ignore[arg-type]
     assert plan.topics == ["duty", "origin"]  # no document without a clear request
-    assert plan.shipment_value_eur == 40000
+    assert plan.facts.value_eur == 40000
     assert plan.searches == [question, "origin of shirts"]  # the plain question finds most notes
 
-    broken = await ModelPlanner(Structured(TimeoutError()), RulePlanner()).plan(question, [], "")  # type: ignore[arg-type]
+    broken = await ModelPlanner(Structured(TimeoutError()), RulePlanner()).plan(question, [], Case())  # type: ignore[arg-type]
     assert broken.topics == ["origin"]
 
 
@@ -216,6 +303,46 @@ async def test_a_plan_is_written_in_the_background(asha: httpx.AsyncClient, serv
     }
 
 
+@pytest.mark.parametrize(
+    ("code", "price", "origin"),
+    [
+        (
+            "610910",
+            "Your buyer pays 9.6 % duty today with your GSP proof of origin, and 12 % without it.",
+            "For all other goods:",
+        ),
+        (
+            "030617",
+            "Confirm your 8-digit code before you quote a price.",
+            "is grown, caught or farmed in India",
+        ),
+        ("420221", "already free of EU duty today", ", or: Foreign materials cost at most 50 %"),
+    ],
+)
+async def test_the_rules_write_whole_sentences_for_every_kind_of_duty(
+    services: Services, code: str, price: str, origin: str
+) -> None:
+    from niryat_api.plans.checks import check_plan
+
+    request = PlanRequest(product_code=code)
+    evidence = await collect_evidence(Toolbox(services), request)
+    plan = write_plan(evidence, request, services.settings.entry_into_force)
+    assert price in plan.price
+    assert origin in plan.origin
+    assert check_plan(plan, evidence, request) == []
+    asks_for_a_share = any("shares the duty saving" in step.action for step in plan.steps)
+    assert asks_for_a_share == (code != "420221")
+
+
+async def test_a_local_model_does_not_write_plans(
+    services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(services.settings, "llm_provider", "ollama")
+    monkeypatch.setitem(sys.modules, "niryat_api.plans.crew", None)  # importing it would fail
+    document = await create_plan(services, {"product_code": "610910"})
+    assert (document["written_by"], document["checks"]) == ("rules", [])
+
+
 async def test_plans_are_private_and_need_a_real_product(asha: httpx.AsyncClient, sign_up: Any) -> None:
     ordered = (await asha.post("/api/v1/my/plans", json={"product_code": "091030"})).json()
     assert (await (await sign_up("Ravi")).get(f"/api/v1/my/plans/{ordered['id']}")).status_code == 404
@@ -274,12 +401,11 @@ async def test_a_job_that_stops_the_program_every_time_is_given_up(
 
 async def test_the_crew_returns_a_checked_plan(services: Services) -> None:
     from crewai import BaseLLM
-    from niryat_api.plans.builder import collect_evidence
     from niryat_api.plans.crew import run_crew
 
     good = ExportPlan(
         summary="Worth it. The duty of 9.6 % ends. Chemicals tests are the main obstacle.",
-        market="The market is large and India already sells there. Bangladesh is the strongest rival.",
+        market="The market is large and India already sells there. Of the five countries we compare, Bangladesh sells most.",
         price="Today the duty is 9.6 %. It becomes zero.",
         origin="Knit and sew in India.",
         rules=["REACH limits chemicals."],

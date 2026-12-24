@@ -39,9 +39,9 @@ test.describe("staff", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText(/was changed successfully/)).toBeVisible();
 
-    await page.goto("/");
+    await page.goto("/tools");
     await expect(page.getByRole("link", { name: title.slice(0, 40) })).toBeVisible();
-    await picture(page, "home-with-news");
+    await picture(page, "tools-with-news");
   });
 
   for (const path of ["answer", "note", "task", "exporter"]) {

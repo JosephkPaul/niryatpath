@@ -48,6 +48,7 @@ ignore = [
 "lakehouse/jobs/**" = ["S608"] # names of catalogs and schemas come from the bundle
 "lakehouse/pipelines/**" = ["F821"]
 "loadtest/**" = ["S101", "S105"]
+"scripts/**" = ["S603", "S607"] # starts the tools of this repository
 
 [tool.mypy]
 python_version = "3.12"

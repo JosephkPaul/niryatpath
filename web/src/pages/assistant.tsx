@@ -1,302 +1,331 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type KeyboardEvent, useEffect, useReducer, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { api, send } from "~/api/client";
+import { useQuery } from "@tanstack/react-query";
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
+import type { Schema } from "~/api/client";
 import { queries } from "~/api/queries";
-import { readEvents } from "~/api/stream";
-import { ErrorNote, Loaded } from "~/components/common";
-import { Icon } from "~/components/icons";
+import { CaseChips } from "~/components/assistant/case-chips";
+import { Composer } from "~/components/assistant/composer";
+import { History } from "~/components/assistant/history";
+import { Answer, LiveAnswer, OwnMessage, QuestionPointer } from "~/components/assistant/message";
+import { ReadingCard } from "~/components/assistant/reading-card";
+import { useChat } from "~/components/assistant/use-chat";
+import { useDocument } from "~/components/assistant/use-document";
+import { ErrorNote } from "~/components/common";
 import { StatementSheet } from "~/components/statement";
-import { nameOf, useLanguage } from "~/i18n";
-import { type ChatMessage, chatReducer, EMPTY_CHAT } from "~/lib/chat";
-import { Markdown } from "~/lib/markdown";
-import { SignInForm } from "./sign-in";
+import { nameOf, say, useLanguage } from "~/i18n";
+import { EXAMPLES, languageOf, useAssistantTexts } from "~/i18n/assistant";
+import { isBusy, type Problem, turnsOf } from "~/lib/chat";
+import "../assistant.css";
+
+/** Marks a change of the address that only gives the running conversation its name. */
+const SAME_CHAT = { isSameChat: true };
 
 export function AssistantPage() {
-  const { t } = useLanguage();
-  const account = useQuery(queries.account());
-  return (
-    <>
-      <title>{`${t.nav.assistant} – NiryatPath`}</title>
-      <Loaded query={account}>
-        {(user) =>
-          user ? (
-            <Chat />
-          ) : (
-            <>
-              <p className="lead">{t.assistant.signIn}</p>
-              <SignInForm />
-            </>
-          )
-        }
-      </Loaded>
-    </>
-  );
-}
-
-function Chat() {
-  const { t, language } = useLanguage();
-  const client = useQueryClient();
+  const { t, language, setLanguage } = useLanguage();
+  const texts = useAssistantTexts();
+  const navigate = useNavigate();
+  const navigation = useNavigationType();
+  const location = useLocation();
   const [params] = useSearchParams();
   const code = params.get("code") ?? "";
+  const wanted = params.get("chat") ?? "";
+
+  const { chat, ask, open, decide, retry, stop, rate } = useChat((id) => {
+    if (id !== wanted) {
+      navigate(`/?chat=${id}`, { replace: true, preventScrollReset: true, state: SAME_CHAT });
+    }
+  });
+  const { data: abilities } = useQuery(queries.abilities());
   const product = useQuery(queries.product(code));
-  const conversations = useQuery(queries.conversations());
-  const [chat, dispatch] = useReducer(chatReducer, EMPTY_CHAT);
-  const [question, setQuestion] = useState("");
-  const running = useRef<AbortController | null>(null);
-  const end = useRef<HTMLDivElement>(null);
-  const isBusy = chat.step !== "";
+  const paper = useDocument(abilities);
+  const [words, setWords] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const newest = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => running.current?.abort(), []);
-  const { length } = chat.messages;
+  const busy = isBusy(chat);
+  const turns = useMemo(() => turnsOf(chat.messages), [chat.messages]);
+  const lastMessage = chat.messages.at(-1);
+  const newestId = turns.at(-1)?.[0]?.id;
+  const isEmpty = !newestId && !chat.conversationId && !chat.problem && !paper.shown;
+  const openQuestion = lastMessage?.role === "assistant" && lastMessage.details?.question;
+
+  /** Words that the user typed or said. Their script decides about the language, a tap does not. */
+  function sendWords(text: string, heard?: Schema["Heard"], isNew = false) {
+    const question = text.trim();
+    if (question.length < 2 || (busy && !isNew)) return;
+    const spokenLanguage = heard && heard.language !== "en" ? heard.language : null;
+    const found = languageOf(question) ?? spokenLanguage ?? language;
+    if (found !== language) setLanguage(found);
+    setWords("");
+    ask({ question, language: found, spoken: Boolean(heard), product_code: code }, question, isNew);
+  }
+
+  function sendTap(label: Schema["Text"], tap: Pick<Schema["Question"], "facts" | "topic">) {
+    if (!busy) ask({ question: say(label, language), language, product_code: code, ...tap });
+  }
+
+  function sendFacts(facts: Schema["CaseFacts"], title: string) {
+    if (busy || !paper.shown) return;
+    const question = words.trim();
+    ask({ question, language, facts, document: paper.shown.name, product_code: code }, question || title);
+    setWords("");
+    paper.clear();
+  }
+
+  function write(text: string) {
+    setWords(text);
+    input.current?.focus();
+  }
+
+  const arrive = useEffectEvent(() => {
+    const isSame = wanted === chat.conversationId;
+    if (isSame && (wanted || location.state?.isSameChat)) return;
+    paper.clear();
+    void open(wanted);
+    const asked = params.get("ask") ?? "";
+    if (wanted || !asked) return;
+    // Only a link inside the app may speak for the user. Another website or a reload only fills in the words.
+    if (navigation === "PUSH" && location.state?.send) {
+      navigate("/", { replace: true, state: SAME_CHAT });
+      sendWords(asked, undefined, true);
+    } else setWords(asked);
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every navigation has its own key, also to the same address
+  useEffect(() => arrive(), [location.key]);
+
+  // A new question moves to the top, and its answer grows below it. Nothing moves while people read.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for a new question and after a decision
   useEffect(() => {
-    if (length > 0 || isBusy) end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [length, isBusy]);
+    const turn = newest.current;
+    if (!turn) return;
+    const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!chat.approval) turn.scrollIntoView({ block: "start", behavior: isCalm ? "auto" : "smooth" });
+    // The button that was tapped is gone now, so the keyboard goes on from here.
+    if (document.activeElement === document.body) turn.focus({ preventScroll: true });
+  }, [newestId, chat.approval]);
 
-  async function follow(url: string, body: unknown) {
-    const controller = new AbortController();
-    running.current = controller;
-    try {
-      const response = await send("post", url, body, controller.signal);
-      if (response.body) for await (const event of readEvents(response.body)) dispatch(event);
-      await client.invalidateQueries({ queryKey: ["conversations"] });
-    } catch (error) {
-      const detail = controller.signal.aborted ? "" : (error as Error).message;
-      dispatch({ event: "error", data: { detail } });
-    }
-  }
-
-  function ask(text: string) {
-    const asked = text.trim();
-    if (asked.length < 2 || isBusy) return;
-    setQuestion("");
-    dispatch({ event: "ask", question: asked, id: crypto.randomUUID() });
-    void follow("/api/v1/assistant/ask", {
-      question: asked,
-      conversation_id: chat.conversationId || null,
-      product_code: code,
-    });
-  }
-
-  function decide(approved: boolean) {
-    dispatch({ event: "decide" });
-    void follow(`/api/v1/assistant/conversations/${chat.conversationId}/decision`, { approved });
-  }
-
-  async function open(id: string) {
-    const messages = await api.get("/api/v1/assistant/conversations/{conversation_id}", {
-      path: { conversation_id: id },
-    });
-    dispatch({
-      event: "open",
-      conversationId: id,
-      messages: messages.map(({ role, id: messageId, text, details, rating }) =>
-        role === "user" ? { role, id: messageId, text } : { role, id: messageId, text, details, rating },
-      ),
-    });
-  }
-
-  async function remove() {
-    await api.delete("/api/v1/assistant/conversations/{conversation_id}", {
-      path: { conversation_id: chat.conversationId },
-    });
-    dispatch({ event: "open", conversationId: "", messages: [] });
-    await client.invalidateQueries({ queryKey: ["conversations"] });
-  }
-
-  function submit(event: FormEvent) {
+  function onDrop(event: DragEvent) {
     event.preventDefault();
-    ask(question);
+    setIsDragging(false);
+    show(event.dataTransfer.files);
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    // While a Hindi word is being composed, Enter belongs to the keyboard and not to us.
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      ask(question);
-    }
+  function onPaste(event: ClipboardEvent) {
+    if (event.clipboardData.files.length === 0) return;
+    event.preventDefault();
+    show(event.clipboardData.files);
   }
 
+  function show(files: FileList) {
+    const [file] = files;
+    if (file && canRead && !busy) void paper.read(file);
+  }
+
+  const canRead = abilities?.photos || abilities?.documents;
   return (
-    <div className="chat">
-      <aside>
-        <button type="button" onClick={() => dispatch({ event: "open", conversationId: "", messages: [] })}>
-          <Icon name="plus" /> {t.assistant.newChat}
-        </button>
-        {conversations.data && conversations.data.length > 0 && (
-          <details>
-            <summary>{t.assistant.history}</summary>
-            <ul>
-              {conversations.data.map((item) => (
-                <li key={item.id}>
-                  <button type="button" className="quiet" onClick={() => void open(item.id)}>
-                    {item.title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        {chat.conversationId && !isBusy && (
-          <button type="button" className="quiet" onClick={() => void remove()}>
-            {t.assistant.deleteChat}
-          </button>
-        )}
-      </aside>
-      <div className="chat-main">
-        {chat.messages.length === 0 && (
-          <div className="chat-start">
-            <h1>{t.assistant.title}</h1>
-            <p className="lead">{t.assistant.lead}</p>
-            <ul className="examples">
-              {t.assistant.examples.map((example) => (
-                <li key={example}>
-                  <button type="button" onClick={() => ask(example)}>
-                    {example}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div role="log" className="messages">
-          {chat.messages.map((message) => (
-            <Message
-              key={message.id}
-              message={message}
-              onRate={(rating) => {
-                dispatch({ event: "rate", id: message.id, rating });
-                void api.put("/api/v1/assistant/messages/{message_id}/feedback", {
-                  path: { message_id: message.id },
-                  body: { rating },
-                });
-              }}
-            />
-          ))}
-        </div>
-        {chat.removed.length > 0 && <p className="note">{t.assistant.removed}</p>}
-        {isBusy && (
-          <div className="message assistant" aria-busy="true">
-            <p className="muted" role="status">
-              {t.assistant.steps[chat.step] ?? t.loading}…
-            </p>
-            {chat.draft && <Markdown text={chat.draft} />}
-          </div>
-        )}
-        {chat.approval && (
-          <section className="panel approval">
-            <h2>{t.assistant.approvalTitle}</h2>
-            <p>{t.assistant.approvalText}</p>
-            <StatementSheet content={chat.approval} />
-            <div className="buttons">
-              <button type="button" className="primary" onClick={() => decide(true)}>
-                {t.assistant.approve}
-              </button>
-              <button type="button" onClick={() => decide(false)}>
-                {t.assistant.reject}
-              </button>
+    // biome-ignore lint/a11y/noStaticElementInteractions: a larger target for the mouse, the paperclip does the same
+    <div
+      className={isEmpty ? "assistant empty" : "assistant"}
+      onDragOver={(event) => {
+        if (!canRead || !event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
+      }}
+      onDrop={onDrop}
+      onPaste={onPaste}
+    >
+      <title>{isEmpty ? "NiryatPath" : `${texts.page} – NiryatPath`}</title>
+      <History
+        conversationId={chat.conversationId}
+        isEmpty={isEmpty}
+        isBusy={busy}
+        onNew={() => navigate("/")}
+      />
+      {isEmpty ? (
+        <header className="welcome">
+          <h1>{texts.title}</h1>
+          <p className="lead">{texts.lead}</p>
+        </header>
+      ) : (
+        <h1 className="visually-hidden">{texts.page}</h1>
+      )}
+      <div role="log" className="turns" hidden={isEmpty}>
+        {turns.map((turn, index) => {
+          const isNewest = index === turns.length - 1;
+          // Room below the question, so that it can move to the top before its answer is long enough.
+          const isTall = isNewest && !chat.problem && !paper.shown;
+          return (
+            <div
+              key={turn[0]?.id}
+              className={isTall ? "turn tall" : "turn"}
+              ref={isNewest ? newest : undefined}
+              tabIndex={-1}
+            >
+              {turn.map((message) =>
+                message.role === "user" ? (
+                  <OwnMessage
+                    key={message.id}
+                    message={message}
+                    {...(isNewest &&
+                      message.spoken && {
+                        onEdit: () => {
+                          if (busy) stop();
+                          write(message.text);
+                        },
+                      })}
+                  />
+                ) : (
+                  <Answer
+                    key={message.id}
+                    message={message}
+                    isLast={message === lastMessage && !busy}
+                    onChoice={({ label, facts }) => sendTap(label, { facts: facts ?? null })}
+                    onSuggestion={({ label, topic }) => sendTap(label, { topic: topic ?? null })}
+                    onRate={(rating) => void rate(message, rating)}
+                  />
+                ),
+              )}
+              {isNewest && chat.hasRemoved && <p className="note">{texts.removed}</p>}
+              {isNewest && chat.run && <LiveAnswer run={chat.run} isWaiting={!busy} />}
+              {isNewest && chat.approval && (
+                <Approval content={chat.approval} onDecide={(approved) => decide(approved, language)} />
+              )}
             </div>
-          </section>
-        )}
-        {chat.error && <ErrorNote error={new Error(chat.error)} />}
-        <div ref={end} />
-        <form className="composer" onSubmit={submit} hidden={chat.approval !== null}>
-          {product.data && <p className="muted">{t.assistant.about(nameOf(product.data, language))}</p>}
-          <textarea
-            aria-label={t.assistant.placeholder}
-            placeholder={t.assistant.placeholder}
-            rows={2}
-            maxLength={2000}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            onKeyDown={onKeyDown}
-          />
-          {isBusy ? (
-            <button type="button" onClick={() => running.current?.abort()}>
-              {t.assistant.stop}
-            </button>
-          ) : (
-            <button type="submit" className="primary" disabled={question.trim().length < 2}>
-              {t.assistant.send}
-            </button>
-          )}
-        </form>
+          );
+        })}
       </div>
+      {!isEmpty && !newestId && !chat.problem && !paper.shown && (
+        <p className="muted" role="status">
+          {t.loading}
+        </p>
+      )}
+      {chat.problem && (
+        <ProblemNote
+          problem={chat.problem}
+          // A document without words cannot be asked again after a reload.
+          onRetry={lastMessage?.text === "" ? undefined : () => retry(language)}
+        />
+      )}
+      {paper.shown && <ReadingCard document={paper.shown} onUse={sendFacts} onDiscard={paper.clear} />}
+      <div className="composer-dock" hidden={chat.approval !== null}>
+        {openQuestion && !busy && <QuestionPointer question={openQuestion} />}
+        {paper.problem && (
+          <p className="note" role="alert">
+            {paper.problem}
+          </p>
+        )}
+        {chat.case ? (
+          <CaseChips
+            facts={chat.case}
+            onCorrect={(start) => write(words.trim() ? `${words.trim()} ${start}` : start)}
+          />
+        ) : (
+          product.data && <p className="muted">{texts.about(nameOf(product.data, language))}</p>
+        )}
+        <Composer
+          words={words}
+          onWords={setWords}
+          onSend={() => sendWords(words)}
+          onStop={stop}
+          onHeard={(heard) => sendWords(heard.text, heard)}
+          onFile={(file) => void paper.read(file)}
+          placeholder={
+            isEmpty ? texts.placeholder : openQuestion ? texts.placeholderAnswer : texts.placeholderNext
+          }
+          isBusy={busy}
+          abilities={abilities}
+          input={input}
+        />
+      </div>
+      {isEmpty && (
+        <ul className="examples" aria-label={texts.examples}>
+          {EXAMPLES[language].map((example) => (
+            <li key={example}>
+              <button type="button" onClick={() => sendWords(example)}>
+                {example}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="disclaimer">{texts.disclaimer}</p>
+      {isDragging && (
+        <p className="drop" aria-hidden="true">
+          {texts.file.drop}
+        </p>
+      )}
     </div>
   );
 }
 
-function Message({ message, onRate }: { message: ChatMessage; onRate: (rating: 1 | -1) => void }) {
-  const { t, language } = useLanguage();
-  if (message.role === "user") return <div className="message user">{message.text}</div>;
-  const { details } = message;
-  const sources = details?.sources ?? [];
-  const results = details?.results ?? [];
-  const anchor = (number: number) => `source-${message.id}-${number}`;
+function ProblemNote({ problem, onRetry }: { problem: Problem; onRetry: (() => void) | undefined }) {
+  const { t } = useLanguage();
+  const texts = useAssistantTexts();
+  const { data: account } = useQuery(queries.account());
+  if (problem.kind === "stopped") {
+    return (
+      <p className="stopped muted">
+        {texts.stopped}{" "}
+        {onRetry && (
+          <button type="button" className="quiet" onClick={onRetry}>
+            {t.tryAgain}
+          </button>
+        )}
+      </p>
+    );
+  }
+  const error = new Error(problem.detail);
+  if (problem.kind === "failed") return <ErrorNote error={error} {...(onRetry && { onRetry })} />;
   return (
-    <article className="message assistant">
-      <Markdown
-        text={message.text}
-        reference={(number) =>
-          sources.some((source) => source.number === number) ? (
-            <a
-              className="cite"
-              href={`#${anchor(number)}`}
-              title={sources.find((s) => s.number === number)?.heading}
-            >
-              {number}
-            </a>
-          ) : (
-            `[${number}]`
-          )
-        }
-      />
-      {details?.outcome === "fallback" && <p className="note">{t.assistant.simple}</p>}
-      {results.some((result) => result.link) && (
-        <p className="chips">
-          {results
-            .filter((result) => result.link)
-            .map((result) => (
-              <Link key={result.tool} to={result.link ?? "/"} className="chip">
-                {t.assistant.open}: {language === "hi" ? result.title_hi : result.title}
-              </Link>
-            ))}
+    <>
+      <ErrorNote error={error} />
+      {account?.is_guest && (
+        <p className="buttons">
+          <Link to="/sign-in">{t.keep}</Link>
         </p>
       )}
-      {sources.length > 0 && (
-        <details className="sources">
-          <summary>
-            {t.assistant.sources} ({sources.length})
-          </summary>
-          <ol>
-            {sources.map((source) => (
-              <li key={source.passage_id} id={anchor(source.number)} value={source.number}>
-                <strong>{source.heading}</strong> {source.text}{" "}
-                {source.url && (
-                  <a href={source.url} target="_blank" rel="noreferrer">
-                    {source.publisher}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
-      <div className="rating">
-        <span className="muted">{t.assistant.helpful}</span>
-        {([1, -1] as const).map((rating) => (
-          <button
-            key={rating}
-            type="button"
-            className="quiet"
-            aria-label={rating === 1 ? t.yes : t.no}
-            aria-pressed={message.rating === rating}
-            onClick={() => onRate(rating)}
-          >
-            <Icon name={rating === 1 ? "up" : "down"} />
-          </button>
-        ))}
+    </>
+  );
+}
+
+/** A Statement on Origin is a legal declaration, so the user sees all of it before it is saved. */
+function Approval({
+  content,
+  onDecide,
+}: {
+  content: Schema["StatementContent"];
+  onDecide: (approved: boolean) => void;
+}) {
+  const texts = useAssistantTexts();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <section className="panel approval">
+      <h2 ref={heading} tabIndex={-1}>
+        {texts.approvalTitle}
+      </h2>
+      <p>{texts.approvalText}</p>
+      <StatementSheet content={content} />
+      <div className="buttons">
+        <button type="button" className="primary" onClick={() => onDecide(true)}>
+          {texts.approve}
+        </button>
+        <button type="button" onClick={() => onDecide(false)}>
+          {texts.reject}
+        </button>
       </div>
-    </article>
+    </section>
   );
 }

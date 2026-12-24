@@ -1,0 +1,681 @@
+/* The conversation. Colors, sizes and buttons come from styles.css. */
+
+#root:has(.assistant) {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+main:has(> .assistant) {
+  flex: 1;
+  display: grid;
+  padding-block: 0.75rem calc(var(--dock) + 0.5rem);
+}
+.assistant {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, 46rem);
+  margin-inline: auto;
+  /* Long words, such as codes, must not widen the page. */
+  min-inline-size: 0;
+}
+.assistant ul,
+.assistant ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The tools above the conversation */
+.chat-tools {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  font-size: 0.93rem;
+}
+.chat-tools button {
+  font-weight: 450;
+  white-space: nowrap;
+}
+.history {
+  inset: 4.5rem max(1rem, calc(50vw - 23rem)) auto auto;
+  inline-size: min(22rem, 100vw - 2rem);
+  max-block-size: min(70dvh, 32rem);
+  overflow-y: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.history a {
+  display: block;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history a:hover,
+.history [aria-current] {
+  background: var(--tint);
+}
+.history > button {
+  inline-size: 100%;
+  margin-block-start: 0.5rem;
+  padding-inline: 0.75rem;
+  color: var(--bad);
+}
+
+/* The first visit: one sentence, one field, three examples */
+.assistant.empty .welcome {
+  margin-block: auto 0.5rem;
+  text-align: center;
+}
+.welcome h1 {
+  font-size: clamp(1.75rem, 1.2rem + 2.6vw, 2.75rem);
+}
+/* Tamil words are long and their letters are wide. */
+.welcome h1:lang(ta) {
+  font-size: clamp(1.45rem, 1.1rem + 1.6vw, 2.1rem);
+}
+.welcome .lead {
+  margin-inline: auto;
+}
+.empty .composer textarea {
+  flex-basis: 100%;
+  min-block-size: 4.5rem;
+  font-size: 1.15rem;
+}
+.assistant .examples {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem auto;
+}
+.examples button {
+  inline-size: 100%;
+  border-color: transparent;
+  background: var(--tint);
+  font-weight: 450;
+  text-align: start;
+}
+.disclaimer {
+  margin: 0;
+  padding-block: 0.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+/* Messages */
+.turn {
+  padding-block-end: 1.5rem;
+}
+.turn:focus {
+  outline: none;
+}
+.turn.tall:last-child {
+  min-block-size: calc(100dvh - var(--dock) - 11rem);
+}
+.own {
+  display: grid;
+  justify-items: end;
+  margin-block: 0.5rem 1.25rem;
+}
+.own-words {
+  max-inline-size: 90%;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.own .quiet {
+  font-size: 0.9rem;
+}
+.mark {
+  margin-inline-end: 0.4rem;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.answer {
+  display: grid;
+  gap: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.answer > *,
+.answer section {
+  min-inline-size: 0;
+  margin: 0;
+}
+.answer > ul {
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.answer summary {
+  inline-size: fit-content;
+  padding-block: 0.35rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* The work, one line per step */
+.assistant .steps {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 1.3rem 1fr;
+  gap: 0.6rem;
+  color: var(--muted);
+}
+.steps .icon {
+  margin-block-start: 0.12rem;
+}
+.steps .done .icon {
+  color: var(--good);
+}
+.steps .failed .icon {
+  color: var(--bad);
+}
+.steps .active {
+  color: var(--ink);
+}
+.folded {
+  border: 0;
+  font-size: 0.93rem;
+}
+.folded .steps {
+  padding-block: 0.35rem;
+}
+
+/* Results: the one thing that matters is large */
+.result-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.75rem;
+}
+.result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1.1rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.result-card h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.93rem;
+  font-weight: 550;
+}
+.result-card p {
+  margin: 0;
+}
+.result-card .big {
+  font-size: 1.45rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.result-card .good,
+.result-card .warning,
+.result-card .bad {
+  background: none;
+}
+.big.good {
+  color: var(--good);
+}
+.big.warning {
+  color: var(--warning);
+}
+.big.bad {
+  color: var(--bad);
+}
+.result-card details {
+  border: 0;
+  font-size: 0.93rem;
+}
+.result-card details > :not(summary) {
+  margin-inline-start: 0;
+}
+.card-more {
+  margin-block-start: auto;
+}
+.card-more a {
+  display: inline-block;
+  padding-block: 0.35rem;
+}
+.improvements li {
+  margin-block: 0.25rem 0.5rem;
+}
+.result-card dl,
+.reading dl {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.result-card dt,
+.reading dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.result-card dd,
+.reading dd {
+  margin: 0;
+}
+.result-card .from-to {
+  grid-template-columns: auto auto 1fr;
+  align-items: end;
+  gap: 0.75rem;
+}
+.from-to dd {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.from-to .now {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+}
+.from-to .now::before {
+  content: "→";
+  grid-row: 1 / 3;
+  align-self: end;
+  color: var(--muted);
+}
+.from-to .now dd {
+  font-weight: 650;
+}
+.result-card .required li,
+.result-card .best li {
+  padding-block: 0.15rem;
+}
+.best small {
+  display: block;
+}
+.either li + li::before {
+  content: attr(data-or);
+  display: block;
+  color: var(--muted);
+}
+
+/* The one question, and what else could be next */
+.answer .question {
+  padding: 1rem 1.1rem;
+  border-inline-start: 4px solid var(--brand);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--tint);
+}
+.question h2 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+.question .muted {
+  margin: 0.25rem 0 0;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}
+.choices button {
+  border-color: var(--brand);
+  color: var(--brand-ink);
+  text-align: start;
+}
+.assistant .suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.suggestions button,
+.suggestions a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
+  background: var(--surface);
+  color: var(--brand-ink);
+  font-size: 0.95rem;
+  font-weight: 450;
+  text-align: start;
+  text-decoration: none;
+}
+.suggestions a:hover {
+  border-color: var(--brand);
+}
+
+/* Sources and rating */
+.assistant .answer-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  padding: 0;
+  border: 0;
+}
+.cite {
+  display: inline-block;
+  min-inline-size: 1.5rem;
+  padding-inline: 0.3rem;
+  border-radius: 6px;
+  background: var(--tint);
+  font-size: 0.8rem;
+  line-height: 1.5rem;
+  text-align: center;
+  text-decoration: none;
+}
+.sources {
+  flex: 1;
+  border: 0;
+  font-size: 0.93rem;
+}
+.assistant .sources ol {
+  padding-inline-start: 1.75rem;
+  list-style: decimal;
+}
+.sources li {
+  margin-block-end: 0.9rem;
+  color: var(--ink);
+}
+.sources li:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+}
+.sources p {
+  margin: 0.15rem 0;
+}
+.rating {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.rating button {
+  color: var(--muted);
+}
+.rating [aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--brand-ink);
+}
+.stopped {
+  margin: 0 0 1rem;
+}
+
+/* The field at the bottom, always in reach */
+.composer-dock {
+  position: sticky;
+  inset-block-end: var(--dock);
+  z-index: 2;
+  margin-block-start: auto;
+  padding-block: 0.5rem 0.25rem;
+  background: var(--page);
+}
+.empty .composer-dock {
+  position: static;
+  margin-block-start: 0;
+}
+.composer-dock > p {
+  margin-block: 0 0.5rem;
+  font-size: 0.93rem;
+}
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--muted) 55%, var(--surface));
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgb(11 40 50 / 7%);
+}
+.composer:has(textarea:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 0;
+  border-color: var(--brand);
+}
+.composer textarea {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  max-block-size: 12rem;
+  padding: 0.6rem 0.5rem 0.6rem 0.75rem;
+  border: 0;
+  outline: none;
+  background: none;
+  resize: none;
+  field-sizing: content;
+}
+.composer textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.composer-tools {
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+.composer-tools button,
+.tool {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--brand-ink);
+  cursor: pointer;
+}
+.composer-tools button:hover:not(:disabled),
+.tool:hover {
+  background: var(--tint);
+}
+.composer-tools button.primary {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.composer-tools button.primary:disabled {
+  background: var(--context);
+}
+.tool {
+  position: relative;
+}
+.tool input {
+  position: absolute;
+  inline-size: 1px;
+  min-block-size: 0;
+  block-size: 1px;
+  padding: 0;
+  opacity: 0;
+}
+.tool:has(:focus-visible) {
+  outline: 3px solid var(--brand);
+}
+.tool:has(:disabled) {
+  opacity: 0.55;
+}
+.tool.camera {
+  display: none;
+}
+@media (pointer: coarse) {
+  .tool.camera {
+    display: grid;
+  }
+}
+@media (max-width: 560px) {
+  /* Without words everything fits in one line. With words they get the whole width. */
+  .composer textarea:not(:placeholder-shown) {
+    flex-basis: 100%;
+  }
+}
+
+.pointer {
+  display: block;
+  max-inline-size: 100%;
+  min-block-size: 2.5rem;
+  margin: 0 auto 0.4rem;
+  padding-block: 0.3rem;
+  border-color: var(--brand);
+  border-radius: 1.4rem;
+  overflow: hidden;
+  background: var(--tint);
+  color: var(--brand-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The case as chips */
+.assistant .case {
+  display: flex;
+  gap: 0.4rem;
+  margin-block-end: 0.4rem;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.case li {
+  flex: none;
+}
+.case button {
+  max-inline-size: 16rem;
+  min-block-size: 2.25rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 99px;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 450;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.case .assumed {
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+/* Speaking */
+.recorder {
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+}
+.recorder p {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+.meter {
+  --level: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--brand-ink);
+}
+.meter.listening {
+  background: var(--brand);
+  box-shadow: 0 0 0 calc(var(--level) * 0.6rem) color-mix(in srgb, var(--brand) 30%, transparent);
+  color: var(--on-brand);
+}
+
+/* Documents */
+.reading {
+  margin-block: 0 1rem;
+}
+.reading:focus,
+.approval h2:focus {
+  outline: none;
+}
+.reading-wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.reading-wait p {
+  margin: 0;
+}
+.reading .buttons,
+.approval .buttons {
+  margin-block-start: 1rem;
+}
+.reading dl {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  margin-block: 0.75rem 1rem;
+}
+.reading fieldset {
+  margin-block-end: 1rem;
+  border-color: var(--warning);
+}
+.reading .fields {
+  margin: 0;
+}
+.document-text {
+  max-block-size: 16rem;
+  overflow-y: auto;
+  white-space: pre-line;
+}
+.drop {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border: 4px dashed var(--brand);
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  font-size: 1.4rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .steps .active .icon,
+  .thinking {
+    animation: breathe 1.4s ease-in-out infinite;
+  }
+  .meter {
+    transition: box-shadow 0.08s linear;
+  }
+  .steps li,
+  .result-card,
+  .question {
+    animation: appear 0.25s ease-out;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
+  }
+}

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { api } from "~/api/client";
@@ -18,7 +18,10 @@ export function SignInPage() {
 export function SignInForm({ onDone }: { onDone?: () => void }) {
   const { t, language } = useLanguage();
   const client = useQueryClient();
-  const [isNew, setIsNew] = useState(false);
+  const isGuest = useQuery(queries.account()).data?.is_guest ?? false;
+  const [choice, setChoice] = useState<"new" | "known" | null>(null);
+  // Guests come here to keep what they did, and everybody else usually has an account already.
+  const isNew = choice === null ? isGuest : choice === "new";
   const submit = useMutation({
     mutationFn: (form: FormData) => {
       const text = (key: string) => String(form.get(key) ?? "");
@@ -31,7 +34,9 @@ export function SignInForm({ onDone }: { onDone?: () => void }) {
     },
     onSuccess: async (account) => {
       client.setQueryData(queries.account().queryKey, account);
-      await client.invalidateQueries({ queryKey: ["my"] });
+      await Promise.all(
+        [["my"], ["conversations"]].map((queryKey) => client.invalidateQueries({ queryKey })),
+      );
       onDone?.();
     },
   });
@@ -42,7 +47,8 @@ export function SignInForm({ onDone }: { onDone?: () => void }) {
   return (
     <section className="narrow">
       <title>{`${t.signIn} – NiryatPath`}</title>
-      <h1>{isNew ? t.account.registerTitle : t.account.signInTitle}</h1>
+      <h1>{!isNew ? t.account.signInTitle : isGuest ? t.account.keepTitle : t.account.registerTitle}</h1>
+      {isNew && isGuest && <p>{t.account.keepText}</p>}
       <form className="panel stack" onSubmit={onSubmit}>
         {isNew && (
           <>
@@ -69,7 +75,7 @@ export function SignInForm({ onDone }: { onDone?: () => void }) {
           className="quiet"
           onClick={() => {
             submit.reset();
-            setIsNew(!isNew);
+            setChoice(isNew ? "known" : "new");
           }}
         >
           {isNew ? t.account.toSignIn : t.account.toRegister}

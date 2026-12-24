@@ -18,17 +18,16 @@ from typing import Any
 os.environ.setdefault("CREWAI_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("CREWAI_TRACING_ENABLED", "false")
 
-import httpx
 from crewai import LLM, Agent, BaseLLM, Crew, Process, Task
 from crewai.tools import BaseTool
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, PrivateAttr
 
 from niryat_api.assistant.agent import as_langchain_tool
-from niryat_api.assistant.guard import check_answer
 from niryat_api.assistant.schemas import ToolResult
 from niryat_api.assistant.toolbox import Toolbox
 from niryat_api.llm.provider import model_name
+from niryat_api.plans.checks import check_plan
 from niryat_api.plans.schemas import ExportPlan, PlanRequest
 from niryat_api.settings import Settings
 
@@ -66,15 +65,6 @@ def _shared(
     return tool
 
 
-async def can_call_tools(settings: Settings) -> bool:
-    """Ollama refuses tools for models that were not trained to call them. The crew then works with the facts alone."""
-    if settings.llm_provider != "ollama":
-        return True
-    async with httpx.AsyncClient(base_url=settings.ollama_url, timeout=10) as http:
-        answer = await http.post("/api/show", json={"model": model_name(settings)})
-    return "tools" in answer.json().get("capabilities", [])
-
-
 def _claude(name: str, client: Callable[[], Any], async_client: Callable[[], Any]) -> BaseLLM:
     """CrewAI reaches Bedrock and Databricks through older interfaces, which do not know the newest Claude models. Both
     also speak the language of the Claude API. So we use CrewAI's class for Claude and give it the right client."""
@@ -94,8 +84,8 @@ def create_llm(settings: Settings) -> BaseLLM:
     """CrewAI has its own model classes. The settings are the same as for the assistant."""
     name = model_name(settings)
     match settings.llm_provider:
-        case "offline":
-            raise ValueError("A crew needs a model.")
+        case "offline" | "ollama":  # see WITHOUT_CREW in service.py
+            raise ValueError("A crew needs a model in the cloud.")
         case "bedrock":
             from anthropic import AnthropicBedrock, AsyncAnthropicBedrock
 
@@ -105,14 +95,6 @@ def create_llm(settings: Settings) -> BaseLLM:
             from niryat_api.llm.databricks import async_claude, claude
 
             return _claude(name, partial(claude, MODEL_TIMEOUT_S), partial(async_claude, MODEL_TIMEOUT_S))
-        case "ollama":
-            return LLM(
-                model=f"ollama/{name}",
-                base_url=settings.ollama_url,
-                temperature=0,
-                timeout=MODEL_TIMEOUT_S,
-                context_window_size=8192,
-            )
         case provider:
             return LLM(model=f"{provider}/{name}", max_tokens=8000, timeout=MODEL_TIMEOUT_S)
 
@@ -194,23 +176,6 @@ def build_crew(llm: BaseLLM, tools: dict[str, SharedTool], check: Callable[[Any]
     )
 
 
-def _text(plan: ExportPlan) -> str:
-    steps = [f"{step.when}: {step.action}. {step.why}" for step in plan.steps]
-    return "\n".join([plan.summary, plan.market, plan.price, plan.origin, *plan.rules, *steps, *plan.risks])
-
-
-def check_plan(plan: ExportPlan, evidence: list[ToolResult], request: PlanRequest) -> list[str]:
-    context = (
-        f"{request.product_code} {request.yearly_value_eur or ''} {date.today().year} {date.today().year + 1}"
-    )
-    problems = check_answer(_text(plan), question=context, results=evidence, sources=[])
-    rival = next((f.value for r in evidence for f in r.facts if f.label.startswith("Strongest rival")), "")
-    # Weak models like to guess here, and a wrong rival would lead to a wrong price strategy.
-    if rival and rival.split(" with ")[0] not in plan.market:
-        problems.append(f"The market section must name the strongest rival from the facts: {rival}.")
-    return problems
-
-
 async def run_crew(
     llm: BaseLLM,
     toolbox: Toolbox,
@@ -219,12 +184,10 @@ async def run_crew(
     *,
     product: str,
     start: date,
-    with_tools: bool = True,
 ) -> ExportPlan:
     loop = asyncio.get_running_loop()
     seen = list(evidence)
-    offered = toolbox.functions() if with_tools else []
-    tools = {function.__name__: _shared(function, loop, seen) for function in offered}
+    tools = {function.__name__: _shared(function, loop, seen) for function in toolbox.functions()}
 
     def check(output: Any) -> tuple[bool, Any]:
         if not isinstance(output.pydantic, ExportPlan):

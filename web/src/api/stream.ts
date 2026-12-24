@@ -10,7 +10,9 @@ export type FinalAnswer = Schema["AnswerDetails"] & {
 
 /** A discriminated union: after a check of `event`, TypeScript knows the type of `data`. */
 export type AssistantEvent =
-  | { event: "status"; data: { step: string } }
+  | { event: "step"; data: Schema["Step"] }
+  | { event: "case"; data: { case: Schema["Case"] } }
+  | { event: "result"; data: Schema["ToolResult"] }
   | { event: "token"; data: { text: string } }
   | { event: "restart"; data: Record<string, never> }
   | { event: "notice"; data: { removed: string[] } }
@@ -21,7 +23,17 @@ export type AssistantEvent =
   | { event: "answer"; data: FinalAnswer }
   | { event: "error"; data: { detail: string } };
 
-const KNOWN = new Set(["status", "token", "restart", "notice", "approval", "answer", "error"]);
+const KNOWN = new Set([
+  "step",
+  "case",
+  "result",
+  "token",
+  "restart",
+  "notice",
+  "approval",
+  "answer",
+  "error",
+] satisfies AssistantEvent["event"][] as string[]);
 
 export function parseEvent(block: string): AssistantEvent | null {
   let event = "";
