@@ -1,0 +1,10 @@
+{
+  "extends": "../web/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "jsx": "preserve",
+    "types": ["@cloudflare/workers-types", "node"],
+    "paths": {}
+  },
+  "include": ["src", "tests", "dev"]
+}

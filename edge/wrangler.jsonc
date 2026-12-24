@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "niryatpath",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "ai": { "binding": "AI" },
+  "assets": {
+    "directory": "../web/dist-live",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Everything else is a file, and files cost neither a request nor computing time.
+    "run_worker_first": ["/api/*"]
+  },
+  // Midnight in Greenwich, when the free limits start again: 05:30 in India.
+  "triggers": { "crons": ["5 0 * * *"] },
+  // Secrets come from "wrangler secret put", see docs/live.md. Nothing in this file is secret.
+  "vars": {
+    "STORAGE_BUCKET": "niryatpath",
+    "STORAGE_REGION": "ap-southeast-1"
+  },
+  "env": {
+    // For tests and for "npm run dev": dev/local.ts plays Neon and the models. No account is needed.
+    "local": {
+      "name": "niryatpath-local",
+      "vars": {
+        "LOCAL_URL": "http://127.0.0.1:8799",
+        "DATABASE_URL": "postgresql://niryat_edge:local@local.test/niryat",
+        "STORAGE_BUCKET": "niryatpath",
+        "STORAGE_REGION": "ap-southeast-1",
+        "STORAGE_KEY_ID": "local",
+        "STORAGE_SECRET": "local",
+        "API_URL": "http://127.0.0.1:9",
+        "ENGINE_URL": "http://127.0.0.1:9",
+        "JWT_SECRET": "local-secret-that-protects-nothing-0123456789",
+        "EDGE_KEY": "local-edge-key"
+      }
+    }
+  }
+}

@@ -21,6 +21,8 @@ lakehouse/app/build/*
 !lakehouse/app/build/.gitkeep
 *.egg-info/
 *.tsbuildinfo
+.wrangler/
+/web/dist-live/
 
 # models and trade documents, stored once for all stages (see docs/adr/0014)
 /shared/
