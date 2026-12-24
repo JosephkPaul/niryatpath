@@ -44,6 +44,9 @@ follow [Semantic Versioning](https://semver.org/).
 - The interfaces for voice and for reading documents. They answer "not yet" in this version.
 - The full text of the India-EU agreement, 34 EU laws and guidance pages as a source: 6,773 passages, one search over them and
   our notes, and citations that open the document at the article or page. Answers say which version of the text it is.
+- The stack in Docker searches and shows the official texts too. It reads them from the shared folder.
+- A page "Documents" that lists every official text behind the answers and opens our copy or the official website. The sources
+  of our notes open at their article as well.
 - An evaluation of the search in the official texts: `python -m niryat_api.evaluation.library`.
 - Claude on Bedrock and on Databricks, with sign-ins that renew themselves.
 - A load test with 100 exporters, and a cost guide.

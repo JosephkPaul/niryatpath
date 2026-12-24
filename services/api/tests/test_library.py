@@ -11,6 +11,7 @@ import pytest
 from niryat_api.assistant.guard import complete_citations
 from niryat_api.assistant.schemas import Source
 from niryat_api.assistant.writer import Material, TemplateWriter
+from niryat_api.database.models import KnowledgePassage
 from niryat_api.evaluation.library import LibraryQuestion, Place, summarise
 from niryat_api.search.embedding import HashingEmbedder
 from niryat_api.search.knowledge import Found
@@ -143,8 +144,17 @@ async def test_the_article_behind_the_best_note_is_a_candidate(
 def test_a_source_of_a_note_opens_at_its_article(
     library: LibrarySearch, label: str, url: str, official: str, copy: str
 ) -> None:
-    page, ours = library.open_source(label, url)
+    note = KnowledgePassage(id="a", heading="", text="", sources=[{"label": label, "url": url}])
+    page, ours = library.open_source(note)
     assert page.endswith(official) and ours == (f"/api/v1/library{copy}" if copy else "")
+
+
+def test_the_article_in_the_text_of_a_note_counts_more_than_the_first_of_its_source(
+    library: LibrarySearch,
+) -> None:
+    source = {"label": "FTA Articles 5.16 and 3.22", "url": FTA}
+    note = KnowledgePassage(id="a", heading="", text="Five years (Article 3.22).", sources=[source])
+    assert library.open_source(note)[1] == "/api/v1/library/fta-main#page=64"
 
 
 @pytest.mark.usefixtures("with_library")

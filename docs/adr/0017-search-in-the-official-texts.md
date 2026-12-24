@@ -22,6 +22,9 @@ half of our questions, and the model that sorts the results gave many right pass
   by its name.
 - Words and vectors of all passages are in one file beside the documents, and the app reads it into memory. No database holds
   them. `niryat index-library` makes the file. The app never does, because it takes about ten minutes.
+- That is true for the stack in Docker too. Its notes and products are searched in PostgreSQL ([8](0008-postgresql-as-the-only-store.md)),
+  the official texts in the file, so that every stage gives the same places and nobody makes a second index.
+- A source of a note opens at the first article that it names, in our copy and on the official website.
 - The index carries a checksum of all texts. If they do not match, the app uses the notes alone and logs a warning.
 
 ## Consequences

@@ -923,6 +923,9 @@ summary .tag {
   display: block;
   flex: 1 1 18rem;
 }
+.library details {
+  border: 0;
+}
 .library details p {
   margin: 0.25rem 0;
   color: var(--muted);

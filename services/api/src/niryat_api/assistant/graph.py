@@ -398,7 +398,7 @@ def _is_about(query: str, hit: PassageHit, codes: Sequence[str]) -> bool:
 def _source(number: int, hit: PassageHit, library: LibrarySearch | None) -> Source:
     passage = hit.passage
     link = passage.sources[0] if passage.sources else {"url": "", "label": ""}
-    url, file_url = library.open_source(link["label"], link["url"]) if library else (link["url"], "")
+    url, file_url = library.open_source(passage) if library else (link["url"], "")
     return Source(
         number=number,
         passage_id=passage.id,

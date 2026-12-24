@@ -208,15 +208,20 @@ class LibrarySearch:
         place = f"page={passage.page}" if passage.page else passage.anchor
         return f"/api/v1/library/{passage.document_id}{f'#{place}' if place else ''}"
 
-    def open_source(self, label: str, url: str) -> tuple[str, str]:
-        """The official page and our copy for a source of a note, both opened at the first place that the source names.
+    def open_source(self, note: KnowledgePassage) -> tuple[str, str]:
+        """The official page and our copy for the first source of a note. Both open at the place that the text of the note
+        names, or else at the first place of the source.
 
         The copy is empty if we have none, or if it is not clear which document is meant.
         """
+        if not note.sources:
+            return "", ""
+        label, url = note.sources[0]["label"], note.sources[0]["url"]
         address, _, place = url.partition("#")
         cited = self._reader.read(label, address)
         if rows := self._at(cited):
-            passage = self._passages[rows[0]]
+            in_text = [row for row in self._links_of(note).in_text if row in rows]
+            passage = self._passages[(in_text or rows)[0]]
             return self._documents[passage.document_id].link(passage.page, passage.anchor), self._copy_url(
                 passage
             )
