@@ -240,6 +240,11 @@ function Sources({ sources, id }: { sources: Schema["Source"][]; id: string }) {
           <li key={source.passage_id} id={`${id}-${source.number}`} value={source.number} tabIndex={-1}>
             <strong>{source.heading}</strong> {source.place && <small>{source.place}</small>}
             <p>{source.text}</p>
+            {source.version && (
+              <p>
+                <small>{source.version}</small>
+              </p>
+            )}
             {source.url && (
               <a href={source.url} target="_blank" rel="noreferrer">
                 {source.publisher}

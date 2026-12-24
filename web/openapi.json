@@ -3163,6 +3163,16 @@
       "type": "string",
       "title": "Licence"
      },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "description": "What a reader has to know about this text, such as that it is not in force"
+     },
+     "is_searched": {
+      "type": "boolean",
+      "title": "Is Searched",
+      "description": "Answers can cite it"
+     },
      "is_available": {
       "type": "boolean",
       "title": "Is Available",
@@ -3177,6 +3187,8 @@
      "url",
      "version",
      "licence",
+     "note",
+     "is_searched",
      "is_available"
     ],
     "title": "LibraryDocument"
@@ -5204,6 +5216,12 @@
       "type": "string",
       "title": "File Url",
       "description": "Our copy of the document, opened at the right place",
+      "default": ""
+     },
+     "version": {
+      "type": "string",
+      "title": "Version",
+      "description": "Which text this is, such as one that was proposed for signature",
       "default": ""
      }
     },

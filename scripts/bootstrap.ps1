@@ -99,6 +99,7 @@ if ($Shared) {
         'Model that searches in three languages (1.2 GB)'        = { & ollama pull bge-m3 }
         'Trade documents'                                        = { & "$Root\.venv\Scripts\tradecore.exe" library fetch }
         'Passages of the trade documents'                        = { & "$Root\.venv\Scripts\tradecore.exe" library build }
+        'Search index of the passages (about ten minutes)'      = { & "$Root\.venv\Scripts\niryat.exe" index-library }
     }
     foreach ($name in $steps.Keys) {
         Write-Host "[get ] $name"

@@ -23,6 +23,33 @@ Add `--judge` to let a model grade the wording as well. Use a stronger model for
 
 Full reports are in `reports/`.
 
+## Does the search find the place in the official texts?
+
+`library.yaml` holds 53 more questions, with the articles that answer them. They need the documents in the shared folder.
+
+```powershell
+.\.venv\Scripts\python -m niryat_api.evaluation.library --verbose
+```
+
+Results on 24 December 2026, with the full model that sorts the results. Only the 35 questions of the first column were used to
+choose the numbers of the search.
+
+| | 35 questions | 18 test questions |
+| --- | ---: | ---: |
+| Notes alone: a right note is first / among the first three | 77 % / 83 % | 44 % / 56 % |
+| Official texts: the right place is first / among the first three | 54 % / 69 % | 39 % / 56 % |
+| Together: first of each / first three of each | 83 % / 91 % | 61 % / 78 % |
+
+Three of the 53 questions (one of the first group, two test questions) can only be answered from India's Handbook of Procedures, which is not in the index. They
+count as not found.
+
+The 75 questions above, on the same day:
+
+| Questions passed | Notes alone | Notes and official texts |
+| --- | ---: | ---: |
+| Rules and templates | 92 % | 92 % |
+| Local model (`gemma4:e4b-it-qat`) | 88 % | 89 % |
+
 ## Limits of this measurement
 
 - The same author wrote the questions and the notes. Half of the questions are marked `test` and are reported without

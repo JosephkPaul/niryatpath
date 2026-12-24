@@ -153,6 +153,30 @@ def _best_sentences(text: str, question: str, limit: int) -> str:
     return " ".join(sentences[i] for i in sorted(chosen))
 
 
+def _quote(text: str, question: str) -> str:
+    """The paragraph of a law that shares most words with the question, and what follows as long as it is short. Nothing
+    from a table, because its rows make no sense in a sentence."""
+    lines = text.split("\n")
+    if any(" | " in line for line in lines):
+        return ""
+    wanted = set(tokenize(question))
+    start = max(range(len(lines)), key=lambda number: len(wanted & set(tokenize(lines[number]))))
+    quote = lines[start]
+    for line in lines[start + 1 :]:
+        if len(quote) + len(line) >= _MAX_NOTE:
+            break
+        quote = f"{quote} {line}"
+    return quote if len(quote) <= _MAX_NOTE else f"{quote[:_MAX_NOTE].rpartition(' ')[0]} …"
+
+
+def _official(law: Source, material: Material) -> str:
+    """The place in the official text, with its words if no note says them or if the question names the place."""
+    place = f"{ANSWERS['official_text'].to(material.language)}: {law.title}, {law.place}"
+    is_named = law.place.split(",")[0].lower() in material.question.lower()
+    quote = _quote(law.text, material.question) if is_named or law is material.sources[0] else ""
+    return f"{place}{f': “{quote}”' if quote else ''} [{law.number}]"
+
+
 def _summary(result: ToolResult) -> Text:
     return Text(en=result.summary, hi=result.summary_hi, ta=result.summary_ta)
 
@@ -205,8 +229,12 @@ class TemplateWriter:
         if (is_service or not only_the_rule) and not material.note_is_clear:
             return ""  # the results are the answer
         note = material.sources[0]
+        if note.kind == "law":
+            return _official(note, material)
         text = _best_sentences(note.text, material.question, 2 if material.results else 4)
+        law = next((source for source in material.sources if source.kind == "law"), None)
+        proof = f"\n\n{_official(law, material)}" if law else ""
         # The heading is the question that a note answers. Without it, "No. There is no exemption." makes no sense.
         if material.language == "en":
-            return f"**{note.heading}** {text} [{note.number}]"
-        return f"{ANSWERS['in_english'].to(material.language)} “{note.heading} {text}” [{note.number}]"
+            return f"**{note.heading}** {text} [{note.number}]{proof}"
+        return f"{ANSWERS['in_english'].to(material.language)} “{note.heading} {text}” [{note.number}]{proof}"

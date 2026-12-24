@@ -348,16 +348,30 @@ class Toolbox:
         query: Annotated[str, Field(description="Question or keywords in English")],
         code: Annotated[str, Field(description="HS code, if the question is about one product")] = "",
     ) -> ToolResult:
-        """Search curated notes about the agreement: dates, proof of origin, customs steps, EU rules, India's side."""
-        hits = await self._services.knowledge.search([query], code=code, limit=5)
+        """Search our notes and the official texts: dates, proof of origin, customs steps, EU rules, India's side."""
+        found = await self._services.knowledge.find([query], code=code, limit=5, laws=2)
+        hits, laws = found.notes, [law for law in found.laws if law.is_a_match]
         return ToolResult(
             tool="search_notes",
             title=f"Notes about '{query}'",
             facts=[
                 Fact(label=f"{hit.passage.title}: {hit.passage.heading}", value=hit.passage.text)
                 for hit in hits
+            ]
+            + [
+                Fact(
+                    label=f"Official text, {law.document.short_title}, {law.passage.place}: {law.passage.heading}",
+                    value=law.excerpt,
+                )
+                for law in laws
             ],
-            data={"sources": [{"id": hit.passage.id, "links": hit.passage.sources} for hit in hits]},
+            data={
+                "sources": [{"id": hit.passage.id, "links": hit.passage.sources} for hit in hits]
+                + [
+                    {"id": law.passage.id, "links": [{"label": law.document.note, "url": law.url}]}
+                    for law in laws
+                ]
+            },
         )
 
     def functions(self) -> list[Callable[..., Awaitable[ToolResult]]]:

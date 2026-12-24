@@ -19,11 +19,11 @@ How to answer
 
 What you may say
 - The facts come from calculators and official tables. The case is what we know about this export. The notes are checked
-  explanations. Use nothing else.
+  explanations. An official text is quoted from the agreement or an EU law. Use nothing else.
 - Only the origin check in the facts or the case decides if the product counts as Indian. Without it, never say that it does
   or does not, and give no reason why it might.
 - Copy numbers, dates, HS codes and percentages exactly as they are written there. Never calculate new ones.
-- After a statement that comes from a note, cite the note like this: [1]. Facts need no citation.
+- After a statement that comes from a note or an official text, cite it like this: [1]. Facts need no citation.
 - If nothing there answers the question, say so plainly and suggest a customs broker or the DGFT.
 - The agreement is signed but not in force yet. When you describe a benefit, make clear that it starts later.
 - The buyer in the EU pays the duty, so the buyer saves it, not the reader. If the facts say that the product is already free of
@@ -93,6 +93,10 @@ def planner_message(question: str, history: Sequence[Turn], case: Case) -> str:
     return f"{_conversation(history[-2:])}{about}<message>\n{question}\n</message>"
 
 
+def _name(source: Source) -> str:
+    return f"Official text, {source.title}, {source.place}" if source.kind == "law" else source.title
+
+
 def _tagged(name: str, text: str) -> str:
     return f"<{name}>\n{text}\n</{name}>"
 
@@ -108,7 +112,7 @@ def writer_message(
     problems: Sequence[str] = (),
 ) -> str:
     facts = "\n\n".join(result.as_text() for result in results) or "none"
-    notes = "\n\n".join(f"[{s.number}] {s.title}: {s.heading}\n{s.text}" for s in sources) or "none"
+    notes = "\n\n".join(f"[{s.number}] {_name(s)}: {s.heading}\n{s.text}" for s in sources) or "none"
     parts = [
         _tagged("facts", facts),
         _tagged("notes", notes),

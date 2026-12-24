@@ -212,6 +212,26 @@ def numbers_in(text: str) -> set[str]:
     return {_normal(match) for match in _NUMBER.findall(plain_digits(text))}
 
 
+_SENTENCE_END = re.compile(r"(?<=[.!?।])\s+(?!\[)")
+
+
+def complete_citations(text: str, sources: Sequence[Source]) -> str:
+    """A model may take a date from a note and cite the law beside it. If a number of a sentence is missing in the sources
+    that it cites, and another source has it, that source is cited too."""
+    numbers = {source.number: numbers_in(f"{source.heading} {source.text}") for source in sources}
+    for sentence in _SENTENCE_END.split(text):
+        cited = {int(number) for number in _CITATION.findall(sentence)} & numbers.keys()
+        if not cited:
+            continue
+        known = set[str]().union(*(numbers[number] for number in cited))
+        missing = numbers_in(_CITATION.sub("", sentence)) - known
+        better = next((n for n, found in numbers.items() if missing and missing <= found), None)
+        if better:
+            last = list(_CITATION.finditer(sentence))[-1].end()
+            text = text.replace(sentence, f"{sentence[:last]}[{better}]{sentence[last:]}", 1)
+    return text
+
+
 def _amounts_in(text: str) -> dict[str, set[str]]:
     """Numbers that need words: "2 lakh", "3.3 billion", "பன்னிரண்டு". The value, and the digits it is written with."""
     message = Message(text)

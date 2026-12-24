@@ -1,22 +1,24 @@
-"""Re-reads the official PDFs. Needs ``tradecore fetch-official``; skipped when they are absent."""
+"""Reads the official documents again. Needs ``tradecore library fetch``; skipped when they are absent."""
 
 from pathlib import Path
 
 import pytest
 from tradecore import reference
-from tradecore.sources import SOURCES
+from tradecore.library import load_documents, path_of, shared_dir
+from tradecore.sources import checked_files
 
-OFFICIAL = Path(__file__).resolve().parents[3] / ".cache" / "official"
+SHARED = shared_dir() or Path("shared")
 pytestmark = [
     pytest.mark.official,
     pytest.mark.skipif(
-        not all((OFFICIAL / s.name).exists() for s in SOURCES), reason="official PDFs not downloaded"
+        not all(path_of(d, SHARED).is_file() for d in load_documents() if d.id in reference.DOCUMENTS),
+        reason="official documents not downloaded",
     ),
 ]
 
 
 def test_reference_files_match_the_treaty(tmp_path: Path) -> None:
-    counts = reference.build(OFFICIAL, tmp_path)
+    counts = reference.build(checked_files(reference.DOCUMENTS, SHARED), tmp_path)
     assert counts[reference.EU_LINES] == 9_728
     assert counts[reference.IN_LINES] == 12_638
     committed = reference.data_dir() / "reference"

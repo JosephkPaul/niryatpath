@@ -1,14 +1,15 @@
-"""Search in the curated notes about the agreement and EU rules."""
+"""Search in our notes about the agreement and EU rules, and in the official texts behind them."""
 
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from tradecore.hs import digits, matches_any
 
 from niryat_api.database.models import KnowledgePassage
+from niryat_api.search.library import LawHit, LibrarySearch
 from niryat_api.search.rerank import Reranker
 from niryat_api.search.sources import CandidateSource
 
@@ -19,6 +20,14 @@ class PassageHit:
     score: float
     #: How well the note answers the first query, from the re-ranker. None without a re-ranker.
     relevance: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    """What one search returns. The relevance of notes and laws comes from the same model, so it can be compared."""
+
+    notes: list[PassageHit]
+    laws: list[LawHit] = field(default_factory=list)
 
 
 def _product_fit(passage: KnowledgePassage, code: str) -> float:
@@ -45,10 +54,13 @@ class KnowledgeSearch:
         passages: Mapping[str, KnowledgePassage],
         source: CandidateSource,
         reranker: Reranker | None = None,
+        library: LibrarySearch | None = None,
     ) -> None:
         self._passages = passages
         self.source = source
         self._reranker = reranker
+        #: None without the shared folder, or if its documents are not indexed.
+        self.library = library
 
     def get(self, passage_id: str) -> KnowledgePassage | None:
         return self._passages.get(passage_id)
@@ -64,6 +76,24 @@ class KnowledgeSearch:
             if any(articles == articles_in(source["label"]) for source in note.sources)
         }
         return about or {id_ for id_, note in notes if articles & articles_in(note.text)}
+
+    async def find(
+        self, queries: Sequence[str], *, code: str = "", topic: str = "", limit: int = 5, laws: int = 3
+    ) -> Found:
+        """The notes that answer a question, and the places in the official texts."""
+        notes = await self.search(queries, code=code, topic=topic, limit=limit)
+        if self.library is None or not queries or not laws:
+            return Found(notes)
+        best = notes[0] if notes else None
+        found = await self.library.search(
+            queries[0],
+            code=code,
+            note=best.passage if best else None,
+            note_relevance=best.relevance if best else None,
+            wants_services=topic == "services",
+            limit=laws,
+        )
+        return Found(notes, found)
 
     async def search(
         self, queries: Sequence[str], *, code: str = "", topic: str = "", limit: int = 6
