@@ -38,6 +38,14 @@ if ($Model) {
     # Only a language model can lead the CrewAI crew, and its packages double the size of the image.
     $env:API_EXTRAS = '--extra postgres --extra ollama --extra mlflow --extra crew'
 }
+# The official texts are stored once for all stages (docs/adr/0014-shared-library.md). The containers only read them.
+if (-not $env:SHARED_DIR -and -not (Select-String -Path $EnvFile -Pattern '^SHARED_DIR=.' -Quiet)) {
+    for ($folder = $Root; $folder; $folder = Split-Path -Parent $folder) {
+        $shared = Join-Path $folder 'shared'
+        if (Test-Path (Join-Path $shared 'documents')) { $env:SHARED_DIR = $shared -replace '\\', '/'; break }
+    }
+    if (-not $env:SHARED_DIR) { Write-Host '[note] There is no folder "shared", so the assistant answers from our notes only.' }
+}
 if ($With -contains 'observe') { $env:MLFLOW_TRACKING_URI = 'http://mlflow:5000' }
 
 $arguments = @('compose', '--project-directory', $Compose)

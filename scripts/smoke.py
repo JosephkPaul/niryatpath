@@ -65,6 +65,8 @@ def read_only(site: Site) -> None:
     expect("a page of the app loads", status == 200 and "<div id=" in text, text)
     status, text = site.call("GET", "/api/v1/products/search?q=cotton+shirt")
     expect("the search finds shirts (database and search models)", status == 200 and '"61' in text, text)
+    status, text = site.call("GET", "/api/v1/library")
+    expect("the list of documents is there", status == 200 and '"fta-main"' in text, text)
     status, text = site.call("GET", "/api/v1/origin/rules/610910")
     expect("the Java engine answers (signed request)", status == 200 and "610910" in text, text)
 

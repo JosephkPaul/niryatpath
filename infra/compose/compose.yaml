@@ -12,6 +12,7 @@ x-api: &api
     NIRYAT_ENVIRONMENT: compose
     NIRYAT_DATABASE_URL: postgresql://niryat:${POSTGRES_PASSWORD:?run scripts/stack.ps1}@db:5432/niryat
     NIRYAT_INDEX_BACKEND: pgvector
+    TRADECORE_SHARED: /opt/shared
     NIRYAT_RULES_ENGINE_URL: http://engine:8081
     NIRYAT_JWT_SECRET: ${JWT_SECRET:?run scripts/stack.ps1}
     NIRYAT_ALLOWED_HOSTS: localhost:8080,127.0.0.1:8080
@@ -26,6 +27,9 @@ x-api: &api
     NIRYAT_LLM_MODEL: ${LLM_MODEL:-}
     NIRYAT_OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
     NIRYAT_MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-}
+  # The official texts and their search index, for reading only. scripts/stack.ps1 finds the folder. Without it this is an
+  # empty volume, and the assistant answers from our notes.
+  volumes: ["${SHARED_DIR:-library}:/opt/shared:ro"]
   extra_hosts: ["host.docker.internal:host-gateway"]
   restart: unless-stopped
   read_only: true
@@ -204,6 +208,7 @@ services:
 
 volumes:
   db:
+  library:
   lake:
   prometheus:
   grafana:

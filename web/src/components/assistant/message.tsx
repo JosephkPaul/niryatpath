@@ -258,6 +258,7 @@ function Sources({ sources, id }: { sources: Schema["Source"][]; id: string }) {
           </li>
         ))}
       </ol>
+      <Link to="/documents">{texts.allDocuments}</Link>
     </details>
   );
 }

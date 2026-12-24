@@ -131,6 +131,7 @@ PAGE = "<html><body><main><p>Labels are easy.</p></main></body></html>"
 LIST = """
 templates:
   law: &law
+    kind: eu-law
     publisher: Somebody
     url: "https://example.org/{{number}}#{{anchor}}"
     download: "https://example.org/files/{{number}}"
@@ -152,6 +153,7 @@ documents:
   - id: page
     title: About labels
     short_title: Page about labels
+    kind: eu-law
     publisher: Somebody
     url: https://example.org/page
     accept: text/html
@@ -163,6 +165,7 @@ documents:
   - id: link
     title: Refuses automated requests
     short_title: Link
+    kind: eu-law
     publisher: Somebody
     url: https://example.org/link
     version: "2026-01-31"

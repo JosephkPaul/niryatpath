@@ -63,6 +63,9 @@ export const queries = {
       staleTime: HOUR,
     }),
 
+  library: () =>
+    queryOptions({ queryKey: ["library"], queryFn: () => api.get("/api/v1/library"), staleTime: HOUR }),
+
   countries: () =>
     queryOptions({ queryKey: ["countries"], queryFn: () => api.get("/api/v1/countries"), staleTime: HOUR }),
 
