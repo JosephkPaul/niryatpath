@@ -15,7 +15,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from tradecore.grid import Segment, rulings
 
@@ -86,6 +86,14 @@ class _Line:
     @property
     def last(self) -> _Char:
         return self.chars[-1]
+
+
+class _Box(NamedTuple):
+    """Borders of a table cell."""
+
+    left: float
+    top: float
+    bottom: float
 
 
 def read_paragraphs(path: Path, pages: Iterable[int]) -> list[Paragraph]:
@@ -170,6 +178,7 @@ def _paragraphs(
     paragraphs: list[Paragraph] = []
     cited_in: dict[str, Paragraph] = {}
     notes: list[tuple[str, Paragraph]] = []
+    rows: list[tuple[Paragraph, list[_Box]]] = []
     row: _Cell | None = None
     previous: _Line | None = None
     is_open = False
@@ -198,15 +207,51 @@ def _paragraphs(
             paragraphs.append(new)
             if line.note:
                 notes.append((line.note, new))
+            elif cell:
+                rows.append((new, []))
         elif cell and row and not _is_near(cell[1], row[1]):
             paragraphs[-1].text += f" | {text}"
         else:
             paragraphs[-1].text += _LINE_END + text
+        if cell and rows and rows[-1][0] is paragraphs[-1]:
+            _add_boxes(rows[-1][1], line, horizontal, vertical)
         is_open = not (cell or _FINISHED.search(text))
         paragraphs[-1].is_open = is_open and line.last.x > right - 90
         cited_in.update(dict.fromkeys(line.marks, paragraphs[-1]))
         row, previous = last_cell or cell, line
+    _repeat_merged_cells(rows)
     return _place_notes(paragraphs, notes, cited_in)
+
+
+def _add_boxes(
+    boxes: list[_Box], line: _Line, horizontal: Sequence[Segment], vertical: Sequence[Segment]
+) -> None:
+    for char in line.chars:
+        if (cell := _cell(char, horizontal, vertical)) and not (boxes and _is_near(boxes[-1].left, cell[1])):
+            bottom = max(
+                r.at for r in horizontal if r.at <= char.y and r.start <= char.x + 1 and char.x <= r.end
+            )
+            boxes.append(_Box(cell[1], cell[0], bottom))
+
+
+def _repeat_merged_cells(rows: Sequence[tuple[Paragraph, list[_Box]]]) -> None:
+    """A cell can reach over several rows, such as "No concession" for all years. Its text stands in one of them only,
+    and the numbers of the others would move into the wrong column. So every row with several cells gets it, but no
+    long texts."""
+    tables = [(row, boxes, row.text.split(" | ")) for row, boxes in rows]
+    tables = [(row, boxes, texts) for row, boxes, texts in tables if boxes and len(boxes) == len(texts)]
+    for row, boxes, texts in tables:
+        if len(texts) < 2:
+            continue
+        middle = (boxes[0].top + boxes[0].bottom) / 2
+        cells = list(zip((box.left for box in boxes), texts, strict=True))
+        for other, other_boxes, other_texts in tables:
+            for box, text in zip(other_boxes, other_texts, strict=True):
+                is_taken = any(_is_near(box.left, left) for left, _ in cells)
+                if other is not row and box.bottom < middle < box.top and len(text) <= 40 and not is_taken:
+                    cells.append((box.left, text))
+        if len(cells) > len(texts):
+            row.text = " | ".join(text for _, text in sorted(cells, key=lambda cell: cell[0]))
 
 
 def _missing_rules(horizontal: Sequence[Segment], vertical: Sequence[Segment]) -> Iterator[Segment]:

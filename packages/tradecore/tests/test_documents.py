@@ -166,6 +166,35 @@ def test_tables_and_formulas_of_the_treaty(tmp_path: Path) -> None:
     assert [block.header for block in quotas.blocks] == ["", "", "Product | Yearly quota", ""]
 
 
+def test_a_cell_over_several_rows_stands_in_each_of_them(tmp_path: Path) -> None:
+    page = [
+        text(255, 740, "ARTICLE 2.5"),
+        text(285, 710, "Wine"),
+        text(72, 670, "The duties are:"),
+        *(rule(72, y, 500, y) for y in (640, 610, 520)),
+        *(rule(left, y, right, y) for y in (580, 550) for left, right in ((72, 200), (350, 500))),
+        *(rule(x, 520, x, 640) for x in (72, 200, 350, 500)),
+        text(80, 620, "Year"),
+        text(208, 620, "Below EUR 2.5"),
+        text(358, 620, "Above"),
+        text(80, 590, "Year 1"),
+        text(208, 590, "No concession"),
+        text(358, 590, "75 %"),
+        text(80, 560, "Year 2"),
+        text(358, 560, "69 %"),
+        text(80, 530, "Year 3"),
+        text(358, 530, "62 %"),
+    ]
+    (wine,) = read_treaty(write_pdf(tmp_path / "treaty.pdf", page), pages=[1])
+    assert texts(wine) == [
+        "The duties are:",
+        "Year | Below EUR 2.5 | Above",
+        "Year 1 | No concession | 75 %",
+        "Year 2 | No concession | 69 %",
+        "Year 3 | No concession | 62 %",
+    ]
+
+
 def test_annexes_without_articles_are_cut_at_their_notes(tmp_path: Path) -> None:
     page = [
         text(255, 780, "ANNEX 3-A"),

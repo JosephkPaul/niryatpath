@@ -62,6 +62,7 @@ targets:
                     What the EU charges on a product from India (HS code with 6 digits): today, and under the agreement in
                     years 1, 5 and 8. Averages of the EU tariff lines. The best table for "how much duty".
                   column_configs:
+                    - {column: free_on_day_one, description: "How many of the EU tariff lines are free of duty from the first day"}
                     - {column: fta_year1_max_pct, description: "Highest duty of any tariff line of the product in year 1 of the agreement, in percent"}
                     - {column: fta_year1_pct, description: "Duty in year 1 of the agreement, in percent"}
                     - {column: is_simple, description: "0 if a line also has an amount per weight or another part that a percent cannot show. Then say so"}
@@ -103,7 +104,7 @@ targets:
                     - {column: side, description: "EU: Indian goods into the EU. IN: European goods into India", enable_entity_matching: true, enable_format_assistance: true}
                     - {column: source_page, description: "Page of the official PDF file"}
                     - {column: staging, description: "Category in the schedule: how fast the duty falls"}
-                    - {column: treatment, description: "duty_free from day one, phased (falls to zero), reduced, quota, excluded (the agreement changes nothing), gsp_level", enable_entity_matching: true, enable_format_assistance: true}
+                    - {column: treatment, description: "duty_free from day one, phased (falls to zero), reduced, quota (special terms: a limited amount, a price band or both. Only a staging that starts with TRQ has a limited amount), excluded (the agreement changes nothing), gsp_level", enable_entity_matching: true, enable_format_assistance: true}
               sql_functions:
                 - {id: "00000000000000000000000000000021", identifier: "${var.catalog}.${resources.schemas.gold.name}.duty_in_eur"}
                 - {id: "00000000000000000000000000000022", identifier: "${var.catalog}.${resources.schemas.gold.name}.duty_of_product"}
@@ -121,8 +122,9 @@ targets:
                   Write plain, short English. Explain a technical word in a few words when you first use it. Start with the answer, then the reason, then what to do next.
 
                   Facts
-                  - The India-EU agreement is signed but NOT in force. Nobody can use its lower duties yet. Say this whenever you name a duty, a date or a right of the agreement. "Year 1" means the first year after it enters into force. The notes hold the expected date.
+                  - The India-EU agreement is signed but NOT in force. Nobody can use its lower duties yet. Say this whenever you name a duty, a date or a right of the agreement. "Year 1" means the first year after it enters into force. Also give the expected start, as a forecast. It is in the note status-and-timeline.
                   - Take every duty and every trade number from a table or function, never from memory. product_duty has the averages. today_pct is what Indian goods pay today.
+                  - When you name a duty of today, also give mfn_pct, the normal duty, if it is higher, and explain that GSP is the reason for the difference. If free_on_day_one is neither 0 nor eu_lines, the duty depends on the exact line: say that the number is an average, and show the lines from tariff_lines.
                   - Take every rule (origin, proof, papers, labels, safety, food, carbon border charge) from find_in_documents. Ask it a full question with the important words. If the first search does not answer, ask once more with other words. The notes can add to it.
                   - Name the article or annex and the page of every rule that you state, with its link from the column link. For a number from the tariff schedules, name the table, the HS code and the trade year.
                   - An EU law is not a part of the agreement. Say which of the two a rule comes from.
@@ -188,4 +190,4 @@ targets:
                     FROM ${var.catalog}.${resources.schemas.silver.name}.tariff_lines
                     WHERE side = 'IN' AND LOWER(full_description) RLIKE r'\bwine'
                     ORDER BY code
-                  usage_guidance: For imports from the EU into India. The words behind a staging category are in Annex 2-A, so also ask find_in_documents.
+                  usage_guidance: For imports from the EU into India. The words behind a staging category are in Annex 2-A, so also ask find_in_documents. Wine has price bands and no limited amount.
