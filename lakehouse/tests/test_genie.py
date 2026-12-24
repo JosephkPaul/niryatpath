@@ -11,9 +11,8 @@ import pytest
 import yaml
 
 LAKEHOUSE = Path(__file__).parents[1]
-AGENT = yaml.safe_load((LAKEHOUSE / "resources" / "genie.yml").read_text(encoding="utf-8"))["resources"][
-    "genie_agents"
-]["trade_deal"]
+BUNDLE = yaml.safe_load((LAKEHOUSE / "resources" / "genie.yml").read_text(encoding="utf-8"))
+AGENT = BUNDLE["targets"]["dev"]["resources"]["genie_agents"]["trade_deal"]
 DEFINITION = AGENT["definition"]
 TABLES = DEFINITION["resources"]["tables"]
 
