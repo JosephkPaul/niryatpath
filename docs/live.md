@@ -1,0 +1,235 @@
+# The live version
+
+Ten people upload PDFs with trade rules and laws, ask questions about them, and see the cited page beside the answer. The
+duty, origin and landed cost tools are there too. Everything runs on free plans, and no provider gets a payment card.
+
+> Nobody has released this version to real accounts yet. It is tested on a laptop: the Worker in Cloudflare's own runtime,
+> the database on a real PostgreSQL, both tools in containers as small as Render's.
+
+| Part | Where | Sleeps? |
+|---|---|---|
+| Pages, sign-in, PDF chat (`edge/`, `web/`) | Cloudflare Worker, Workers AI | no |
+| Accounts, passages, answers, PDFs | Neon: PostgreSQL and object storage, Singapore | wakes in under a second |
+| Duties and assistant (Python, `services/api`) | Render | after 15 quiet minutes, then about 1.5 minutes to start |
+| Origin and landed cost (Java, `services/rules-engine`) | Render | the same, about 1 minute |
+
+Why it is built like this: [decision 18](adr/0018-live-on-free-plans.md).
+
+## Limits
+
+| What | Set to | Then |
+|---|---|---|
+| Questions with a written answer | 20 a day for each person, about 100 a day for all together | the app shows the passages without a written answer, until 05:30 Indian time |
+| One PDF | 50 MB and 1,500 pages | the app refuses it |
+| PDFs of one person | 400 MB | the app refuses new ones |
+| New pages | 1,000 of the 10,000 units a day | reading goes on the next day |
+| Text in the database | 0.9 of 1 GB | the app refuses new PDFs |
+| Opened PDFs | 4 of 5 GB a month | the app shows the passage, but not the page |
+| People | 12 | remove somebody first |
+
+## Once: accounts and keys
+
+Do these steps yourself, because they need your passwords. If a page asks for a payment card, stop: nothing here needs one.
+Enter every value with the command beside it. The command asks for the value, so it does not stay in your history.
+
+### 1. Cloudflare
+
+1. Create an account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up). Open "Workers & Pages" once and choose your
+   name for `workers.dev`. The address of the app is then `https://niryatpath.<your name>.workers.dev`.
+2. Create an API token with the template "Edit Cloudflare Workers", for this account only.
+3. Create a second token on the page "Workers AI", "Use REST API", "Create a Workers AI API Token".
+
+```powershell
+gh variable set CLOUDFLARE_ACCOUNT_ID
+```
+
+```powershell
+gh variable set LIVE_ADDRESS
+```
+
+```powershell
+gh secret set CLOUDFLARE_API_TOKEN
+```
+
+```powershell
+gh secret set CLOUDFLARE_AI_TOKEN
+```
+
+### 2. Our own keys
+
+Four long random values. The first command shows one: run it four times, and keep the values in your password manager. The
+fourth is the password of the database role in step 3.
+
+```powershell
+$b = New-Object byte[] 36; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b) -replace '[+/=]', 'x'
+```
+
+```powershell
+gh secret set JWT_SECRET
+```
+
+```powershell
+gh secret set EDGE_KEY
+```
+
+```powershell
+gh secret set BACKUP_PASSWORD
+```
+
+### 3. Neon
+
+1. Create an account at [neon.com](https://neon.com), and a project with PostgreSQL 17 in "AWS Asia Pacific (Singapore)".
+2. Open the SQL Editor and create the role of the Worker, with the fourth random value. This role sees only the rows of the
+   person who is signed in:
+
+   ```sql
+   CREATE ROLE niryat_edge LOGIN PASSWORD '...';
+   ```
+
+3. "Connect" shows two addresses. The direct one, for the owner of the database, is `DATABASE_URL_DIRECT`. For
+   `DATABASE_URL_EDGE`, take the pooled one (with `-pooler`), and put `niryat_edge` and its password in place of the owner.
+4. Create the private bucket `niryatpath` under "Object storage". Create a credential with `storage:read` and `storage:write`
+   under "Settings", "Credentials". It shows the endpoint, the key and the secret, the last one only once.
+
+```powershell
+gh secret set DATABASE_URL_DIRECT
+```
+
+```powershell
+gh secret set DATABASE_URL_EDGE
+```
+
+```powershell
+gh variable set STORAGE_ENDPOINT
+```
+
+```powershell
+gh secret set STORAGE_KEY_ID
+```
+
+```powershell
+gh secret set STORAGE_SECRET
+```
+
+### 4. An email address that sends the codes
+
+Create a new Gmail address for the app. Do not use your own: whoever has this password can send in your name. Switch on
+2-step verification, and create an [app password](https://myaccount.google.com/apppasswords).
+
+```powershell
+gh secret set MAIL_USER
+```
+
+```powershell
+gh secret set MAIL_PASSWORD
+```
+
+### 5. Render
+
+1. Create an account at [render.com](https://render.com) and connect this GitHub repository.
+2. "New", "Blueprint" reads `render.yaml` and asks for the secrets. `ENGINE_EDGE_KEY` and `NIRYAT_EDGE_KEY` are both the value of
+   `EDGE_KEY`. `NIRYAT_JWT_SECRET` is the value of `JWT_SECRET`, so that one sign-in is enough. `NIRYAT_DATABASE_URL` is the pooled
+   address of the owner. `NIRYAT_CLOUDFLARE_AI_URL` is `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/run`, and
+   `NIRYAT_CLOUDFLARE_TOKEN` the second token of step 1.
+3. Note the addresses of both services, and their deploy hooks ("Settings"), with a space between the two hooks.
+
+```powershell
+gh variable set API_URL
+```
+
+```powershell
+gh variable set ENGINE_URL
+```
+
+```powershell
+gh secret set RENDER_DEPLOY_HOOKS
+```
+
+## Every release
+
+```powershell
+gh workflow run live-release.yml
+```
+
+It runs the tests, prepares the database, releases the Worker, tells Render to build the tools, and looks at everything from
+outside. Render needs some minutes more for its builds.
+
+After the first release:
+
+1. **You.** Create your own account in the SQL Editor of Neon. You invite the others on the page "People":
+
+   ```sql
+   INSERT INTO users (id, email, name, password_hash, locale, is_active, is_staff, created_at)
+   VALUES (gen_random_uuid(), 'you@example.com', 'Your name', '!', 'en', true, true, now());
+   ```
+
+2. **The agreement and the EU laws.** Load them from this computer, because the documents are only here. It costs about 240 of
+   the 10,000 units of a day. Run it again when the texts change:
+
+   ```powershell
+   $env:NIRYAT_DATABASE_URL = Read-Host "Direct address"
+   $env:NIRYAT_CLOUDFLARE_AI_URL = "https://api.cloudflare.com/client/v4/accounts/$(gh variable get CLOUDFLARE_ACCOUNT_ID)/ai/run"
+   $env:NIRYAT_CLOUDFLARE_TOKEN = Read-Host "Workers AI token"
+   uv run --package niryat-api --extra postgres niryat load-official
+   ```
+
+3. **Look at it yourself.** Sign in, upload a PDF, ask, and open a cited page. Then open "Duty and origin tools" and wait until
+   they are awake. Only then invite the first person.
+
+## Back up and bring back
+
+`live-backup.yml` makes an encrypted copy every night, and GitHub keeps it for 14 days. It holds accounts, business details,
+conversations and documents. It does not hold the PDFs and their text: people have to keep their originals, and the app says
+so. Neon itself can go back six hours ("Restore" in its console).
+
+Try this once before you need it. Download the newest copy, and bring it into a new, empty database:
+
+```powershell
+gh run download --name niryatpath-backup
+```
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in niryatpath.backup -out niryatpath.dump   # asks for BACKUP_PASSWORD
+docker run --rm -i postgres:17-alpine pg_restore --no-owner --clean --if-exists -d "<direct address>" < niryatpath.dump
+```
+
+Start a release after that. It fills the tables that the copy leaves out. People upload their PDFs again. Delete
+`niryatpath.dump`, because it is not encrypted.
+
+## When something breaks
+
+| You see | Look here first |
+|---|---|
+| No code arrives | the Worker's log in Cloudflare, `code_not_sent`. Gmail stops an app password when the password of the account changes |
+| "The free answers for today are used up" | nothing is broken. It goes on at 05:30 Indian time |
+| The tools never wake up | the log of the service in Render, and the 750 hours of the month in "Billing" |
+| Every page says that something went wrong | Neon: its 100 computing hours or 5 GB of traffic may be used up until the next month |
+| `sorting_failed` in the log | the sorting model did not answer. Answers still come, with the order of the search |
+
+**Change a key**: set it again with `gh secret set`, change it in Render if it is there too, and start a release. A new
+`JWT_SECRET` signs everybody out.
+
+## On a laptop
+
+```powershell
+npm --prefix web ci; npm --prefix web run build:live; npm --prefix edge ci; npm --prefix edge run dev
+```
+
+Open http://localhost:8787 and sign in as `owner@example.com`. The code is printed in the window. This uses made-up answers.
+The top of [edge/dev/start.ts](../edge/dev/start.ts) shows how to use open models, a real PostgreSQL and both tools.
+[edge/dev/evaluate.ts](../edge/dev/evaluate.ts) measures the search with real trade documents.
+
+### All three parts
+
+This builds and starts both programs, each with a tenth of a processor and 512 MB as at Render, and a PostgreSQL. Then a browser
+tries everything:
+
+```powershell
+docker compose -f infra/live/compose.yaml up --build --detach --wait --wait-timeout 300
+```
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres:local@127.0.0.1:55432/postgres"; $env:API_URL = "http://127.0.0.1:18000"; $env:ENGINE_URL = "http://127.0.0.1:18081"; npm --prefix web run e2e:live
+```
+
+`docker compose -f infra/live/compose.yaml down --volumes` stops it and deletes its data.

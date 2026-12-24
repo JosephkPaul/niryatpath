@@ -20,6 +20,7 @@ lakehouse/app/build
 !web/**
 web/node_modules
 web/dist
+web/dist-live
 web/test-results
 web/playwright-report
 **/__pycache__

@@ -1,0 +1,41 @@
+# The programs for duties and origin on Render's free plan, see docs/live.md. Everything else of the live version runs on
+# Cloudflare and Neon.
+#
+# Both have a public address. So they answer only requests with the key that the Worker sends, except for the question
+# whether they live. Values with "sync: false" are secrets: Render asks for them, and they are never in this file.
+services:
+  - type: web
+    name: niryatpath-engine
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/rules-engine/Dockerfile
+    healthCheckPath: /actuator/health/readiness
+    autoDeployTrigger: "off" # the release starts it, after the database is ready
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: live
+      - key: ENGINE_EDGE_KEY
+        sync: false
+
+  - type: web
+    name: niryatpath-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/python.Dockerfile
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NIRYAT_RULES_ENGINE_URL
+        fromService: { name: niryatpath-engine, type: web, envVarKey: RENDER_EXTERNAL_URL }
+      - key: NIRYAT_EDGE_KEY
+        sync: false
+      - key: NIRYAT_DATABASE_URL
+        sync: false
+      - key: NIRYAT_JWT_SECRET
+        sync: false
+      - key: NIRYAT_CLOUDFLARE_AI_URL
+        sync: false
+      - key: NIRYAT_CLOUDFLARE_TOKEN
+        sync: false

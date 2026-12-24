@@ -51,6 +51,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Claude on Bedrock and on Databricks, with sign-ins that renew themselves.
 - A load test with 100 exporters, and a cost guide.
 - Old limits, cached answers and states of the assistant are deleted once a day.
+- The live version on free plans (`edge/`): sign-in with a code by email, own PDFs with scans, answers that cite the page, and the
+  page beside the answer with the passage marked. Every number of an answer has to stand in the passages that the model read.
+- The agreement and the EU laws beside the PDFs of the users, so that one question can search both.
+- Release of the live version with one command, and an encrypted backup every night.
 
 ### Changed
 

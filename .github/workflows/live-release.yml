@@ -1,0 +1,90 @@
+name: Release the live version
+
+# The version on free plans: Cloudflare for the pages and the PDF chat, Neon for the data, Render for duties and origin. The
+# setup is in docs/live.md. Without it, this workflow does nothing.
+# The order matters: first the database, then the programs that need its new structure.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Database, Worker and tools
+    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ADDRESS: ${{ vars.LIVE_ADDRESS }}
+      API_URL: ${{ vars.API_URL }}
+      ENGINE_URL: ${{ vars.ENGINE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.1"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            edge/package-lock.json
+      - run: npm ci --no-audit --no-fund && npm run build:live
+        working-directory: web
+        env:
+          STORAGE_ORIGIN: ${{ vars.STORAGE_ENDPOINT }}
+      - run: npm ci --no-audit --no-fund && npm run check && npm test
+        working-directory: edge
+      - name: Prepare the database
+        run: uv run --package niryat-api --extra postgres niryat prepare
+        env:
+          NIRYAT_ENVIRONMENT: cloud
+          NIRYAT_DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT }}
+          NIRYAT_JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          NIRYAT_INDEX_BACKEND: pgvector
+          NIRYAT_EMBEDDER: cloudflare
+          NIRYAT_RERANK: "false"
+          NIRYAT_CLOUDFLARE_AI_URL: https://api.cloudflare.com/client/v4/accounts/${{ vars.CLOUDFLARE_ACCOUNT_ID }}/ai/run
+          NIRYAT_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+      - name: Release the Worker
+        working-directory: edge
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STORAGE_ENDPOINT: ${{ vars.STORAGE_ENDPOINT }}
+          STORAGE_KEY_ID: ${{ secrets.STORAGE_KEY_ID }}
+          STORAGE_SECRET: ${{ secrets.STORAGE_SECRET }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL_EDGE }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          EDGE_KEY: ${{ secrets.EDGE_KEY }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/secrets.json"' EXIT
+          jq -n '[$ENV | to_entries[] | select(.key | IN("API_URL", "ENGINE_URL", "STORAGE_ENDPOINT", "STORAGE_KEY_ID",
+            "STORAGE_SECRET", "DATABASE_URL", "JWT_SECRET", "EDGE_KEY", "MAIL_USER", "MAIL_PASSWORD"))]
+            | if any(.value == "") then error("A value is missing, see docs/live.md") else from_entries end' \
+            > "$RUNNER_TEMP/secrets.json"
+          npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+      - name: Let Render build the tools
+        env:
+          HOOKS: ${{ secrets.RENDER_DEPLOY_HOOKS }}
+        run: |
+          for hook in $HOOKS; do curl -fsS --retry 3 -o /dev/null "$hook&ref=$GITHUB_SHA"; done
+      - name: Smoke test
+        run: |
+          status() { curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 5 --retry-delay 5 "$@"; }
+          expect() { echo "$2 $3"; [ "$1" = "$2" ] || { echo "::error::$3 gave $2 and not $1"; exit 1; }; }
+          expect 200 "$(status "$ADDRESS/")" "the start page"
+          expect 401 "$(status "$ADDRESS/api/v1/auth/me")" "a visitor without an account"
+          # Awake or not, nobody gets in without the key.
+          for door in "$API_URL/api/v1/agreement" "$ENGINE_URL/v1/origin/check"; do
+            seen=$(status "$door"); echo "$seen $door"
+            [ "$seen" != 200 ] || { echo "::error::$door is open to everybody"; exit 1; }
+          done
