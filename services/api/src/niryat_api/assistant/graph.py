@@ -457,7 +457,8 @@ async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[
         hits = hits[:6]
     if call["needs_product"]:
         hits = [hit for hit in hits if _is_about(call["queries"][0], hit, call["codes"])]
-        laws = [law for law in laws if law.is_named]  # the rule depends on the product
+        # Without the product, only a law about all products can be the answer.
+        laws = [law for law in laws if law.is_named or call["code"] or "*" in law.passage.hs]
     # A note says it in plain words. The official text itself answers if it is named and no note was written from it, or
     # if no note fits.
     names_law = bool(laws) and laws[0].is_named

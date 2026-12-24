@@ -33,9 +33,17 @@ ollama pull gemma4:e4b-it-qat
 
 The next start finds it by itself. A graphics card with 8 GB of memory is recommended.
 
-Not in this version yet: speaking instead of typing, reading invoices and photos, and opening the official documents at the
-cited page. The addresses for them exist and say so. The plan is in decisions [14](docs/adr/0014-shared-library.md) and
-[16](docs/adr/0016-open-models.md).
+To let it also search and cite the official texts (the agreement, EU laws and guidance pages), download them once and make
+the search index. That takes about ten minutes. Without them the assistant answers from our own notes.
+
+```powershell
+.\.venv\Scripts\tradecore.exe library fetch
+.\.venv\Scripts\tradecore.exe library build
+.\.venv\Scripts\niryat.exe index-library
+```
+
+Not in this version yet: speaking instead of typing, and reading invoices and photos. The addresses for them exist and say
+so. The plan is in decision [16](docs/adr/0016-open-models.md).
 
 Other ways in:
 

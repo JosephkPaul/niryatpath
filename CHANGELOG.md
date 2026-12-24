@@ -41,7 +41,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Answers for people who sell services: no customs duty, what the agreement offers IT services, staff at a client in the EU,
   VAT and personal data, with the articles of the agreement.
 - Notes for beginners: first steps, finding buyers, getting paid, the papers of a shipment, and importing from the EU.
-- The interfaces for voice, documents and the library of official texts. They answer "not yet" in this version.
+- The interfaces for voice and for reading documents. They answer "not yet" in this version.
+- The full text of the India-EU agreement, 34 EU laws and guidance pages as a source: 6,773 passages, one search over them and
+  our notes, and citations that open the document at the article or page. Answers say which version of the text it is.
+- An evaluation of the search in the official texts: `python -m niryat_api.evaluation.library`.
 - Claude on Bedrock and on Databricks, with sign-ins that renew themselves.
 - A load test with 100 exporters, and a cost guide.
 - Old limits, cached answers and states of the assistant are deleted once a day.
