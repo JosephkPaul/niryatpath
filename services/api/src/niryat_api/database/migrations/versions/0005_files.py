@@ -22,7 +22,7 @@ FILE = Path(__file__).parents[1] / "sql" / "files.sql"
 DOWNGRADE = """
 DROP POLICY own ON businesses;
 ALTER TABLE businesses DISABLE ROW LEVEL SECURITY;
-DROP FUNCTION forget_person;
+DROP FUNCTION forget_person, search_words;
 DROP TABLE counters, sign_in_codes, file_answers, file_passages, files;
 DROP FUNCTION forget_quotes, me;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM niryat_edge;

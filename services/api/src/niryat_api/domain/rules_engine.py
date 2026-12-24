@@ -17,6 +17,7 @@ from tenacity import (
 )
 
 from niryat_api.errors import ServiceUnavailable, Unprocessable
+from niryat_api.middleware import EDGE_HEADER
 from niryat_api.settings import Settings
 
 log = structlog.get_logger()
@@ -48,6 +49,7 @@ class RulesEngine:
             timeout=settings.rules_engine_timeout_s,
             transport=transport,
             auth=auth,
+            headers={EDGE_HEADER: key} if (key := settings.edge_key.get_secret_value()) else {},
         )
 
     async def rules(self, code: str) -> dict[str, Any]:

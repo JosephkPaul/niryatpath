@@ -6,6 +6,7 @@ loses context variables and hides client disconnects, and both matter for stream
 
 from __future__ import annotations
 
+import hmac
 import time
 import uuid
 from collections.abc import Awaitable, Callable, MutableMapping
@@ -20,6 +21,28 @@ Message = MutableMapping[str, Any]
 Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 App = Callable[[Scope, Receive, Send], Awaitable[None]]
+
+
+EDGE_HEADER = "x-niryat-edge"
+
+
+class EdgeKeyMiddleware:
+    """Refuses everybody except our own proxy, which knows the key. Hosting providers may still ask whether we live."""
+
+    def __init__(self, app: App, key: str) -> None:
+        self.app = app
+        self._key = key.encode()
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] != "/healthz":
+            sent = dict(scope["headers"]).get(EDGE_HEADER.encode(), b"")
+            if not hmac.compare_digest(sent, self._key):
+                await send(
+                    {"type": "http.response.start", "status": 403, "headers": [(b"content-length", b"0")]}
+                )
+                await send({"type": "http.response.body", "body": b""})
+                return
+        await self.app(scope, receive, send)
 
 
 class RequestContextMiddleware:

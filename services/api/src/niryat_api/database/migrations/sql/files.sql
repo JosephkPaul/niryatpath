@@ -22,7 +22,7 @@ CREATE TABLE files (
     bytes bigint NOT NULL,
     pages integer NOT NULL,
     status varchar(10) NOT NULL DEFAULT 'reading' CHECK (status IN ('reading', 'ready')),
-    -- Official texts open at their publisher. "{page}" is replaced.
+    -- Official texts open at their publisher.
     url text NOT NULL DEFAULT '',
     created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -33,7 +33,10 @@ CREATE TABLE file_passages (
     position integer NOT NULL,
     -- The same as in "files". Kept here too, so that the search needs no join to know what it may see.
     owner_id uuid,
+    -- 0 in an official text that is a web page.
     page integer NOT NULL,
+    -- What follows the address of an official text, such as "#page=64" or "#art_5".
+    place varchar(120) NOT NULL DEFAULT '',
     heading varchar(200) NOT NULL DEFAULT '',
     text text NOT NULL,
     boxes jsonb NOT NULL DEFAULT '[]',
@@ -96,6 +99,32 @@ CREATE POLICY own ON file_answers USING (owner_id = me());
 ALTER TABLE businesses ENABLE ROW LEVEL SECURITY;
 CREATE POLICY own ON businesses FOR SELECT USING (owner_id = me());
 
+-- The search by words. Under the rules above, PostgreSQL may not use the index for words, because it would look at a row before
+-- it knows whether the person may see it. So this function runs with the rights of the owner, and keeps the rule itself: every
+-- access to a passage goes through "mine".
+CREATE FUNCTION search_words(asked text, in_files uuid[], most integer)
+RETURNS TABLE (file_id uuid, "position" integer, place bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+    WITH mine AS NOT MATERIALIZED (
+        SELECT p.file_id, p.position, p.words FROM file_passages p
+        WHERE p.file_id = ANY (in_files) AND (p.owner_id IS NULL OR p.owner_id = (SELECT me()))
+    ), counted AS MATERIALIZED (
+        SELECT term, (SELECT count(*) FROM mine WHERE words @@ term) AS passages
+        FROM (SELECT quote_literal(lexeme)::tsquery AS term FROM unnest(to_tsvector('english', asked))) AS quoted
+    ), terms AS MATERIALIZED (
+        -- A word that few passages have says more than one that many have: "3.18" more than "article". So the twelve rarest
+        -- are enough, and the search stays fast.
+        SELECT term, ln(1 + (SELECT count(*) FROM mine)::float / passages) AS weight
+        FROM counted WHERE passages > 0 ORDER BY passages, term::text LIMIT 12
+    )
+    SELECT m.file_id, m.position, row_number() OVER (
+        ORDER BY sum(ts_rank(m.words, terms.term, 1) * terms.weight) DESC, m.file_id, m.position) AS place
+    FROM terms JOIN mine m ON m.words @@ terms.term
+    GROUP BY m.file_id, m.position ORDER BY place LIMIT most
+$$;
+REVOKE EXECUTE ON FUNCTION search_words FROM public;
+
 -- Removes a person with everything that belongs to them. Everybody can remove themselves, and staff can remove others.
 -- The states of the assistant's conversations have no link to a person, so they go first.
 CREATE FUNCTION forget_person(person uuid) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
@@ -121,4 +150,4 @@ GRANT USAGE ON SCHEMA public TO niryat_edge;
 GRANT SELECT, INSERT, UPDATE, DELETE ON files, file_passages, file_answers, sign_in_codes, counters TO niryat_edge;
 GRANT SELECT (id, email, name, locale, is_active, is_staff), INSERT ON users TO niryat_edge;
 GRANT SELECT ON businesses TO niryat_edge;
-GRANT EXECUTE ON FUNCTION forget_person TO niryat_edge;
+GRANT EXECUTE ON FUNCTION forget_person, search_words TO niryat_edge;

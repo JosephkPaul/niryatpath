@@ -20,6 +20,10 @@ log = structlog.get_logger()
 FASTEMBED_MODEL = "BAAI/bge-small-en-v1.5"
 
 
+class EmbeddingUnavailable(Exception):
+    """The model does not answer. A search by words alone still works."""
+
+
 class Embedder(Protocol):
     name: str
     dimensions: int
@@ -76,6 +80,10 @@ class HashingEmbedder:
 def create_embedder(settings: Settings) -> Embedder:
     if settings.embedder == "hashing":
         return HashingEmbedder()
+    if settings.embedder == "cloudflare":
+        from niryat_api.search.cloudflare import DEFAULT_MODEL, CloudflareEmbedder
+
+        return CloudflareEmbedder(settings, settings.embedding_model or DEFAULT_MODEL)
     return FastEmbedder(settings.embedding_model or FASTEMBED_MODEL, settings.model_folder)
 
 
