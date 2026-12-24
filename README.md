@@ -71,6 +71,11 @@ Leave out `-With` to start only the app. Create the first member of staff yourse
 docker compose --project-directory infra/compose --profile office exec office niryat-office createsuperuser
 ```
 
+The app searches and shows the official texts if there is a folder `shared` with the documents and their search index, in this
+folder or above it. The script finds it, and the containers only read it. The commands
+[above](#start-it-on-your-computer-windows-no-docker-no-keys) fill it. Without it the assistant answers from our notes, and the
+page "Documents" links to the official websites.
+
 Build the lakehouse with Spark and Delta Lake, or run its tests (about 4 GB of memory, 3 minutes):
 
 ```powershell

@@ -32,7 +32,7 @@ Full reports are in `reports/`.
 ```
 
 Results on 24 December 2026, with the full model that sorts the results. Only the 35 questions of the first column were used to
-choose the numbers of the search.
+choose the numbers of the search. The smaller model that the containers use gives the same shares, in about 1.0 s per question.
 
 | | 35 questions | 18 test questions |
 | --- | ---: | ---: |

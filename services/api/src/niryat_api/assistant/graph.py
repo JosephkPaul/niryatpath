@@ -92,7 +92,7 @@ from niryat_api.errors import AppError
 from niryat_api.language import Text
 from niryat_api.observability import NODE_SECONDS
 from niryat_api.search.knowledge import PassageHit
-from niryat_api.search.library import LawHit
+from niryat_api.search.library import LawHit, LibrarySearch
 from niryat_api.search.products import NOT_A_PRODUCT, ProductHit, ProductSearch
 from niryat_api.search.text import tokenize
 
@@ -395,9 +395,10 @@ def _is_about(query: str, hit: PassageHit, codes: Sequence[str]) -> bool:
     return bool(set(tokenize(query)) & set(tokenize(hit.passage.title)) - NOT_A_PRODUCT)
 
 
-def _source(number: int, hit: PassageHit) -> Source:
+def _source(number: int, hit: PassageHit, library: LibrarySearch | None) -> Source:
     passage = hit.passage
     link = passage.sources[0] if passage.sources else {"url": "", "label": ""}
+    url, file_url = library.open_source(passage) if library else (link["url"], "")
     return Source(
         number=number,
         passage_id=passage.id,
@@ -405,8 +406,9 @@ def _source(number: int, hit: PassageHit) -> Source:
         heading=passage.heading,
         text=passage.text,
         confidence=passage.confidence,
-        url=link["url"],
+        url=url,
         publisher=link["label"],
+        file_url=file_url,
     )
 
 
@@ -473,8 +475,9 @@ async def search_notes(call: dict[str, Any], runtime: Runtime[Context]) -> dict[
     if law_leads:
         hits = [hit for hit in hits if (hit.relevance or 0) >= 0]
     ordered: list[LawHit | PassageHit] = [*laws, *hits] if law_leads else [*hits, *laws]
+    library = runtime.context.services.knowledge.library
     sources = [
-        _law_source(number, hit) if isinstance(hit, LawHit) else _source(number, hit)
+        _law_source(number, hit) if isinstance(hit, LawHit) else _source(number, hit, library)
         for number, hit in enumerate(ordered, start=1)
     ]
     line = FOUND_NOTE.fill(title=sources[0].title) if sources else FOUND_NOTHING

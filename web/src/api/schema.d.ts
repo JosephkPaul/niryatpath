@@ -1409,6 +1409,16 @@ export interface components {
         LibraryDocument: {
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agreement" | "eu-law" | "guidance" | "india" | "table";
+            /**
+             * Name
+             * @description Short, for a list
+             */
+            name: string;
             /** Title */
             title: string;
             /** Publisher */
@@ -1437,6 +1447,11 @@ export interface components {
              * @description We have a copy that GET /library/{document_id} returns
              */
             is_available: boolean;
+            /**
+             * Is Pdf
+             * @description Our copy is a PDF file, not a web page
+             */
+            is_pdf: boolean;
         };
         /**
          * LineInfo

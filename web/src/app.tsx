@@ -30,6 +30,7 @@ export const routes = [
         path: "opportunities",
         lazy: async () => ({ Component: (await import("./pages/markets")).MarketsPage }),
       },
+      { path: "documents", lazy: async () => ({ Component: (await import("./pages/library")).LibraryPage }) },
       { path: "sign-in", lazy: async () => ({ Component: (await import("./pages/sign-in")).SignInPage }) },
       {
         path: "my",

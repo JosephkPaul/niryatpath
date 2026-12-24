@@ -18,6 +18,7 @@
 
 templates:
   treaty: &treaty
+    kind: agreement
     short_title: India-EU agreement
     publisher: Council of the European Union
     url: "https://data.consilium.europa.eu/doc/document/{number}/en/pdf#page={page}"
@@ -30,6 +31,7 @@ templates:
     reader: treaty
 
   consolidated: &consolidated
+    kind: eu-law
     publisher: Publications Office of the European Union
     url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{number}#{anchor}"
     download: "http://publications.europa.eu/resource/celex/{number}"
@@ -40,6 +42,7 @@ templates:
     reader: eu-law
 
   original: &original
+    kind: eu-law
     publisher: Publications Office of the European Union
     url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{number}#{anchor}"
     download: "http://publications.europa.eu/resource/celex/{number}"
@@ -50,6 +53,7 @@ templates:
     reader: eu-law
 
   commission_page: &commission_page
+    kind: guidance
     publisher: European Commission
     accept: text/html
     licence: "© European Union, CC BY 4.0 (https://commission.europa.eu/legal-notice_en)"
@@ -627,6 +631,7 @@ documents:
       - "New GSP-excluded sections"
       - "Changes compared to 2023–2025"
   - id: guidance-medicines
+    kind: guidance
     title: "Good manufacturing practice"
     short_title: EMA page on good manufacturing practice
     publisher: European Medicines Agency
@@ -651,6 +656,7 @@ documents:
       - "EudraGMDP database"
       - "Mutual recognition agreements"
   - id: guidance-reach
+    kind: guidance
     title: "Understanding REACH"
     short_title: ECHA page on REACH
     publisher: European Chemicals Agency
@@ -660,6 +666,7 @@ documents:
     topics: [chemicals, compliance]
     hs: ["28-29", "3204-3206", "34", "38", "39", "41-43", "50-64", "71", "83", "94-96"]
   - id: council-signature
+    kind: guidance
     title: "EU-India: Council greenlights signature of historic free trade agreement"
     short_title: Council press release of 9 December 2026
     publisher: Council of the European Union
@@ -670,6 +677,7 @@ documents:
 
   # India ------------------------------------------------------------------------------------------------------------
   - id: india-export-procedures
+    kind: india
     title: "Handbook of Procedures 2023, chapter 2: general provisions regarding imports and exports"
     short_title: India's Handbook of Procedures
     publisher: Directorate General of Foreign Trade, India
@@ -693,6 +701,7 @@ documents:
 
   # Tables for data/reference ----------------------------------------------------------------------------------------
   - id: un-hs-correlation
+    kind: table
     title: "Correlation between the product codes of 2022 and 1996"
     short_title: UN table of product codes
     publisher: United Nations Statistics Division

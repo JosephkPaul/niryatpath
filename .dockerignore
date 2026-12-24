@@ -10,6 +10,7 @@
 !services/rules-engine/mvnw
 !services/rules-engine/.mvn/**
 !data/knowledge/**
+!data/library/**
 !data/marts/**
 !data/reference/**
 !data/sql/**

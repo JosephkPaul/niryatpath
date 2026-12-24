@@ -78,6 +78,8 @@ class Document(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str = Field(pattern=r"^[a-z0-9-]+$")
+    #: Under which heading people look for it.
+    kind: Literal["agreement", "eu-law", "guidance", "india", "table"]
     #: The publisher's own number, such as "02023R0956-20251020" for an EU law. It can be used in the addresses.
     number: str = ""
     title: str
@@ -112,6 +114,12 @@ class Document(BaseModel):
     def _names_alone(cls, parts: list[Any]) -> list[Any]:
         """Most parts need no more than a name, so the list may say "Articles" instead of {name: Articles}."""
         return [{"name": part} if isinstance(part, str) else part for part in parts]
+
+    @property
+    def name(self) -> str:
+        """For a list of all documents. The parts of an agreement share one short title, so their content names them."""
+        part = self.title.partition(": ")[2] if self.kind == "agreement" else ""
+        return part[:1].upper() + part[1:] if part else self.short_title
 
     @property
     def is_searched(self) -> bool:

@@ -11,6 +11,7 @@ import pytest
 from niryat_api.assistant.guard import complete_citations
 from niryat_api.assistant.schemas import Source
 from niryat_api.assistant.writer import Material, TemplateWriter
+from niryat_api.database.models import KnowledgePassage
 from niryat_api.evaluation.library import LibraryQuestion, Place, summarise
 from niryat_api.search.embedding import HashingEmbedder
 from niryat_api.search.knowledge import Found
@@ -20,6 +21,7 @@ from test_assistant import ask
 from tradecore.library import DocumentPassage, load_documents, path_of
 
 DOCUMENTS = {document.id: document for document in load_documents()}
+FTA = DOCUMENTS["fta-main"].link()
 
 
 def passage(id_: str, place: str, heading: str, text: str, page: int | None = None) -> DocumentPassage:
@@ -126,11 +128,41 @@ async def test_the_article_behind_the_best_note_is_a_candidate(
     assert hits[0].passage.id == "fta-main/article-3.22" and hits[0].is_behind_note
 
 
+@pytest.mark.parametrize(
+    ("label", "url", "official", "copy"),
+    [
+        ("FTA Articles 3.22 and 3.24", "https://x.test", "/en/pdf#page=64", "/fta-main#page=64"),
+        ("Regulation (EU) 2023/1115, Article 9", "https://x.test", "#art_9", "/eu-deforestation#art_9"),
+        # Our small library has no passage of these places, so only the document is known.
+        ("Regulation (EU) 2023/1115", "https://x.test", "https://x.test", "/eu-deforestation"),
+        ("FTA Chapter 8", f"{FTA}#page=187", f"{FTA}#page=187", "/fta-main#page=187"),
+        # A law without a copy, and a source that is no law.
+        ("Regulation (EU) 2025/40", "https://x.test", "https://x.test", ""),
+        ("Trade Connect ePlatform", "https://x.test", "https://x.test", ""),
+    ],
+)
+def test_a_source_of_a_note_opens_at_its_article(
+    library: LibrarySearch, label: str, url: str, official: str, copy: str
+) -> None:
+    note = KnowledgePassage(id="a", heading="", text="", sources=[{"label": label, "url": url}])
+    page, ours = library.open_source(note)
+    assert page.endswith(official) and ours == (f"/api/v1/library{copy}" if copy else "")
+
+
+def test_the_article_in_the_text_of_a_note_counts_more_than_the_first_of_its_source(
+    library: LibrarySearch,
+) -> None:
+    source = {"label": "FTA Articles 5.16 and 3.22", "url": FTA}
+    note = KnowledgePassage(id="a", heading="", text="Five years (Article 3.22).", sources=[source])
+    assert library.open_source(note)[1] == "/api/v1/library/fta-main#page=64"
+
+
 @pytest.mark.usefixtures("with_library")
 async def test_an_answer_cites_the_note_and_the_article(asha: httpx.AsyncClient) -> None:
     answer = await ask(asha, "How long must I keep records according to Article 3.22?")
     note, law = answer["sources"][:2]
     assert (note["kind"], law["kind"]) == ("note", "law")
+    assert note["file_url"].startswith("/api/v1/library/fta-main")
     assert "Article 3.22, page 64: “2. An importer shall keep" in answer["text"] and "[2]" in answer["text"]
     assert law["place"] == "Article 3.22, page 64" and law["url"].endswith("#page=64")
     assert law["file_url"] == "/api/v1/library/fta-main#page=64"
@@ -202,6 +234,8 @@ async def test_a_cited_document_opens_in_the_browser(client: httpx.AsyncClient, 
         for path in (pdf, page, secret):
             path.unlink()
     assert listed["fta-main"]["is_available"] and "not in force yet" in listed["fta-main"]["note"]
+    assert (listed["fta-main"]["kind"], listed["fta-main"]["name"]) == ("agreement", "Chapters 1 to 20")
+    assert listed["fta-main"]["is_pdf"] and not listed["eu-toys"]["is_pdf"]
     assert not listed["india-export-procedures"]["is_available"]
     assert not listed["india-export-procedures"]["is_searched"]
 

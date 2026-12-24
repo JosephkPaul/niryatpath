@@ -21,6 +21,8 @@ this is more than 8 GB, and the three stages live in separate folders on one com
 - Another agreement is another list in `data/library`. The code does not know which agreement it reads.
 - The app serves our copy of a document, opened at the cited page, and links to the official one.
 - A website that refuses automated downloads is only linked.
+- Containers get the folder as a volume that they can only read. Their images hold the list, but no document.
+- The page "Documents" shows the whole list. Each entry opens our copy, the official page, or both.
 
 ## Consequences
 
