@@ -339,7 +339,7 @@ async def test_a_local_model_does_not_write_plans(
 ) -> None:
     monkeypatch.setattr(services.settings, "llm_provider", "ollama")
     monkeypatch.setitem(sys.modules, "niryat_api.plans.crew", None)  # importing it would fail
-    document = await create_plan(services, {"product_code": "610910"})
+    document = await create_plan(services, uuid.uuid4(), {"product_code": "610910"})
     assert (document["written_by"], document["checks"]) == ("rules", [])
 
 

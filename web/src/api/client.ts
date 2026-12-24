@@ -69,20 +69,24 @@ export class ApiError extends Error {
  * CloudFront signs its requests to our function in AWS and has to know the hash of the content for that. Browsers offer
  * the calculation only on https and on localhost, and nobody needs it anywhere else.
  */
-async function contentHash(content: BufferSource): Promise<Record<string, string>> {
+async function contentHash(content: string | Blob): Promise<Record<string, string>> {
   if (!globalThis.crypto?.subtle) return {};
-  const hash = await crypto.subtle.digest("SHA-256", content);
+  const bytes = typeof content === "string" ? new TextEncoder().encode(content) : await content.arrayBuffer();
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
   const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return { "x-amz-content-sha256": hex };
 }
 
-/** The bytes to send and their type. Only the browser knows the type of a recording and the boundary between form parts. */
-async function packed(body: unknown): Promise<{ content: Uint8Array<ArrayBuffer>; type: string | null }> {
-  if (!(body instanceof Blob || body instanceof FormData)) {
-    return { content: new TextEncoder().encode(JSON.stringify(body)), type: "application/json" };
-  }
+/**
+ * The content and its type. The browser knows the type of a recording. It also chooses the boundary between the parts of
+ * a form, but too late for the hash. So behind CloudFront, which only speaks https, the form is packed here.
+ */
+async function packed(body: unknown): Promise<{ content: string | Blob | FormData; type?: string | null }> {
+  if (body instanceof Blob) return { content: body };
+  if (!(body instanceof FormData)) return { content: JSON.stringify(body), type: "application/json" };
+  if (location.protocol !== "https:") return { content: body };
   const form = new Response(body);
-  return { content: new Uint8Array(await form.arrayBuffer()), type: form.headers.get("content-type") };
+  return { type: form.headers.get("content-type"), content: await form.blob() };
 }
 
 export async function send(
@@ -92,6 +96,8 @@ export async function send(
   signal?: AbortSignal,
 ): Promise<Response> {
   const sent = body === undefined ? null : await packed(body);
+  const hash =
+    method === "get" || sent?.content instanceof FormData ? {} : await contentHash(sent?.content ?? "");
   let response: Response;
   try {
     response = await fetch(url, {
@@ -100,7 +106,7 @@ export async function send(
       headers: {
         "x-niryat-client": "web",
         ...(sent?.type ? { "content-type": sent.type } : {}),
-        ...(method === "get" ? {} : await contentHash(sent?.content ?? new Uint8Array())),
+        ...hash,
       },
       body: sent?.content ?? null,
       signal: signal ?? null,

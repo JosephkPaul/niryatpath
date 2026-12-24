@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from niryat_api.assistant.case import CaseFacts, Material
+from niryat_api.assistant.case import CaseFacts, Material, NextQuestion
 from niryat_api.assistant.guard import (
     check_answer,
     check_facts,
@@ -12,7 +12,7 @@ from niryat_api.assistant.guard import (
     without_placeholders,
 )
 from niryat_api.assistant.schemas import Fact, ToolResult
-from niryat_api.language import Language
+from niryat_api.language import Language, Text
 
 DUTY = ToolResult(
     tool="duty_savings",
@@ -78,6 +78,14 @@ def test_a_document_cannot_give_orders_and_loses_private_numbers() -> None:
 def test_the_iec_is_kept_for_the_statement_only() -> None:
     checked = check_question("My IEC is 0412345678, please prepare the statement")
     assert "0412345678" not in checked.text and checked.facts.iec == "0412345678"
+
+
+@pytest.mark.parametrize("private", ["98765-43210", "ABCDE1234F"])
+def test_a_private_number_only_becomes_an_invoice_number_if_we_asked_for_one(private: str) -> None:
+    assert check_question(private).facts.invoice_number == ""
+    asked = NextQuestion(id="invoice_number", text=Text(en="What is the number of the invoice?"))
+    checked = check_question(f"It is {private}", "en", asked)
+    assert private not in checked.text and checked.facts.invoice_number == private
 
 
 def test_a_removed_number_is_not_what_the_user_sells() -> None:

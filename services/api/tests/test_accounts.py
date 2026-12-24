@@ -157,6 +157,12 @@ async def test_many_wrong_passwords_lock_only_this_email(client: httpx.AsyncClie
     assert await attempt("other@example.com") == 401
 
 
+async def test_guests_do_not_lock_each_other_out(client: httpx.AsyncClient, services: Services) -> None:
+    visits = services.settings.sign_in_limit_email + 2
+    codes = [(await client.post("/api/v1/auth/guest?locale=en")).status_code for _ in range(visits)]
+    assert codes == [201] * visits
+
+
 @pytest.mark.parametrize(
     ("header", "sent", "expected"),
     [

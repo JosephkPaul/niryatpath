@@ -8,6 +8,8 @@ import { periods, rangeOf, shortDescription } from "~/lib/duty";
 import { euro, euroShort, hsCode, percent, share, toNumber } from "~/lib/format";
 import { Markdown } from "~/lib/markdown";
 import { emptyMaterial, startForm, toRequest } from "~/lib/origin";
+import { ToolsPage } from "~/pages/tools";
+import { fakeApi, open } from "./helpers";
 
 describe("format", () => {
   it("writes numbers the way people read them", () => {
@@ -26,6 +28,23 @@ describe("format", () => {
       undefined,
       undefined,
     ]);
+  });
+});
+
+describe("tools page", () => {
+  it("shows the news that the staff has published", async () => {
+    const item = {
+      title: "Council adopts the decision",
+      url: "https://example.eu/news",
+      source: "European Council",
+      published_on: "2026-12-16",
+      comment: "Nothing changes for you yet.",
+    };
+    fakeApi({ "GET /api/v1/agreement": { in_force: false, start: "2027-06-01", news: [item] } });
+    open("/tools", [{ path: "/tools", Component: ToolsPage }]);
+    expect((await screen.findByRole("link", { name: item.title })).getAttribute("href")).toBe(item.url);
+    screen.getByRole("heading", { name: "Official news" });
+    screen.getByText(item.comment);
   });
 });
 

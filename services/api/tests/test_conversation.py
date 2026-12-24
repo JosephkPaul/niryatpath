@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from niryat_api.errors import AppError
 from niryat_api.services import Services
 from test_assistant import ask, events
@@ -244,6 +245,22 @@ async def test_a_guest_gets_a_statement_detail_by_detail(chat: Chat, client: htt
     assert [product["code"][:6] for product in await _saved(client, "products")] == ["091030"]
     assert done["case"]["invoice_number"] == ""  # the next shipment has another invoice
     assert done["case"]["business_name"] == "Kaveri Spices"
+
+
+async def test_an_invoice_number_like_a_phone_number_reaches_only_the_document(
+    chat: Chat, app: FastAPI
+) -> None:
+    """The words lose it before anything is stored or traced, and the document still gets it."""
+    await chat.say("turmeric to Italy")
+    await chat.say("yes")
+    await chat.say("Prepare the statement on origin")
+    assert chat.asked == "invoice_number"
+    answer = await chat.say("it is 9876543210")
+    assert answer["case"]["invoice_number"] == "9876543210" and chat.asked == "invoice_date"
+    assert (await chat.messages())[-2]["text"] == "it is [PHONE]"
+    thread = {"configurable": {"thread_id": answer["conversation_id"]}}
+    state = await app.state.assistant._graph.aget_state(thread)
+    assert state.values["question"] == "it is [PHONE]" and state.values["removed"] == ["PHONE"]
 
 
 async def test_a_rejected_draft_leaves_nothing_behind(chat: Chat, client: httpx.AsyncClient) -> None:
