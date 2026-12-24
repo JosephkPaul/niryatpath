@@ -80,6 +80,7 @@ export interface FileSource {
   number: number;
   file_id: string;
   file_name: string;
+  /** 0 in an official text that is a web page and has no pages. */
   page: number;
   heading: string;
   text: string;

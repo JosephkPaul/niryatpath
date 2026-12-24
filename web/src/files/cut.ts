@@ -24,7 +24,12 @@ const SHORT = 400;
 
 /** Names of places in laws and handbooks: "Article 3.18", "ANNEX II", "Rule 11", "Schedule 1". */
 const PLACE =
-  /^(?:article|chapter|section|sub-?section|annex|appendix|part|title|schedule|rule|regulation|protocol|notification|circular)\s+(?:no\.?\s*)?(?:\d+[a-z]?|[ivxlc]+|[a-z])(?:[.-]\w+)*\b[.:)]?/i;
+  /^(?:article|chapter|section|sub-?section|annex|appendix|part|title|schedule|rule|regulation|protocol|notification|circular|note)\s+(?:no\.?\s*)?(?:\d+[a-z]?|[ivxlc]+|[a-z])(?:[.-]\w+)*\b[.:)]?/i;
+/** These start again from 1 in every annex, so their heading names the annex too. */
+const ANNEX = /^(?:annex|schedule|appendix)\b/i;
+const INSIDE_ANNEX = /^(?:note|section|sub-?section|part|rule)\b/i;
+/** Nothing but the place, and no full stop, which would be the end of a sentence. */
+const PLACE_ALONE = new RegExp(`${PLACE.source.replace("[.:)]?", "")}$`, "i");
 const NUMBERED = /^(?:\(?(?:\d{1,3}|[a-z]|[ivx]{1,5})[.)]|\d{1,2}(?:\.\d{1,3}){1,3}\.?|[-–•▪*])\s+\S/i;
 /** "2.08 Application for IEC", as in Indian handbooks. */
 const SECTION = /^\d{1,2}(?:\.\d{1,3}){1,3}\.?\s+\p{Lu}/u;
@@ -32,8 +37,15 @@ const SECTION = /^\d{1,2}(?:\.\d{1,3}){1,3}\.?\s+\p{Lu}/u;
 const LEADER = /(?:[.…·_]\s?){4,}\s*\d*\s*$/;
 const SENTENCE_END = /[.;:!?]["”’)]?$/;
 
-/** Text without digits, so that "Page 3 of 90" and "Page 4 of 90" count as the same line. */
-const pattern = (text: string) => text.toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+/**
+ * Text without digits, so that "Page 3 of 90" and "Page 4 of 90" count as the same line. But "Article 3.18" and
+ * "Article 3.20" are different headings, although both stand at the top of their page.
+ */
+function pattern(text: string): string {
+  const [place = ""] = PLACE.exec(text) ?? [];
+  const rest = text.slice(place.length).replace(/\d+/g, "#");
+  return (place + rest).toLowerCase().replace(/\s+/g, " ").trim();
+}
 const isAtEdge = ({ box: [, top, , height] }: Line) => top + height < 0.11 || top > 0.89;
 const isPageNumber = (text: string) =>
   /^(?:page\s*)?[-–—\s[(]*(?:\d{1,4}|[ivxl]{1,6})[-–—\s\])]*$/i.test(text);
@@ -106,6 +118,7 @@ export function cut(all: PageText[]): Passage[] {
   const passages: Passage[] = [];
   /** The heading above the current text, and lines that may still belong to it. */
   let heading = "";
+  let annex = "";
   let open: Line[] = [];
   /** The last sentence was complete, so the next page does not go on with it. */
   let isOver = true;
@@ -145,14 +158,19 @@ export function cut(all: PageText[]): Passage[] {
     for (const [index, line] of texts.entries()) {
       const before = texts[index - 1];
       const after = texts[index + 1];
-      const isStart = before ? open.length > 0 || isNewParagraph(line, before) : isOver;
+      const isStart = before
+        ? open.length > 0 || isNewParagraph(line, before)
+        : isOver || PLACE_ALONE.test(line.text); // whatever the last page ended with, such as a table
       if (isHeading(texts, index, isStart, scanned)) {
         flush();
         // Two headings below each other belong together, such as "Article 3.18" and "Statement on origin".
         const isNext =
           open.length > 0 && heading.length < 160 && !PLACE.test(line.text) && !SECTION.test(line.text);
         open = isNext ? [...open, line] : [line];
-        heading = join(open.map(({ text }) => text)).slice(0, 200);
+        const [place] = PLACE.exec(open[0]?.text ?? "") ?? [];
+        if (place && !INSIDE_ANNEX.test(place)) annex = ANNEX.test(place) ? place : "";
+        const parts = [place && annex !== place ? annex : "", join(open.map(({ text }) => text))];
+        heading = parts.filter(Boolean).join(", ").slice(0, 200);
         continue;
       }
       // The title of an article often has normal letters: a short line directly below the number, without a full stop.

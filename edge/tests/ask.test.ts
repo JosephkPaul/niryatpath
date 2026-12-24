@@ -66,6 +66,34 @@ describe("an answer", () => {
     expect((await ask(asha, "What is the capital of France?")).answer.outcome).toBe("not_found");
   });
 
+  test("begins with the article that the question names", async () => {
+    await upload(asha, "Agreement.pdf", [
+      ...Array.from({ length: 10 }, (_, page) =>
+        passage(page + 1, `What does this article say? It says that rule ${page} of Article 3.18 applies.`),
+      ),
+      passage(19, "It is made out by an exporter.", { heading: "ARTICLE 3.18 Statement on origin" }),
+      passage(20, "This is another article.", { heading: "ARTICLE 3.1 What this article says" }),
+    ]);
+    const { sources } = await ask(asha, "What does Article 3.18 say?");
+    expect(sources[0]).toMatchObject({ page: 19, heading: "ARTICLE 3.18 Statement on origin" });
+    expect((await ask(asha, "What does article 3.1 say?")).sources[0]?.page).toBe(20);
+  });
+
+  test("is searched with the words of the law too", async () => {
+    app.model.current = scriptedModel(() => "Yes [1].", "perishable goods, release after arrival");
+    const { sources } = await ask(asha, "When can I pick up my mangoes?");
+    expect(sources[0]?.page).toBe(5);
+  });
+
+  test("comes also when the model for the search words fails", async () => {
+    let calls = 0;
+    app.model.current = (name, input, response) => {
+      if (name.includes("gemma-4") && calls++ === 0) return void response.writeHead(500).end("broken");
+      return fakeModel(name, input, response);
+    };
+    expect((await ask(asha, "How long do I keep the records?")).answer.outcome).toBe("answered");
+  });
+
   test("only looks into the chosen files", async () => {
     const other = await upload(asha, "Other.pdf", [
       passage(1, "Keep the records of this shop for ten years."),
@@ -76,8 +104,8 @@ describe("an answer", () => {
 
   test("uses official texts only if wanted, and they open at their publisher", async () => {
     await app.local.db.exec(`INSERT INTO files (id, name, bytes, pages, status, url)
-        VALUES ('00000000-0000-4000-8000-000000000001', 'Agreement', 1, 900, 'ready', 'https://eu.example/a.pdf#page={page}');
-      INSERT INTO file_passages (file_id, position, page, text, meaning) SELECT id, 0, 64,
+        VALUES ('00000000-0000-4000-8000-000000000001', 'Agreement', 1, 900, 'ready', 'https://eu.example/a.pdf');
+      INSERT INTO file_passages (file_id, position, page, place, text, meaning) SELECT id, 0, 64, '#page=64',
         'A claim for preferential treatment is made within two years.', (SELECT meaning FROM file_passages LIMIT 1)
         FROM files WHERE owner_id IS NULL`);
     const question = "When is a claim for preferential treatment made?";
@@ -108,10 +136,12 @@ describe("an answer", () => {
 describe("a conversation", () => {
   test("remembers the question before", async () => {
     const heard: string[][] = [];
-    app.model.current = scriptedModel((messages) => {
+    const reply = (messages: { role: string; content: string }[]) => {
       heard.push(messages.map(({ role, content }) => `${role}: ${content}`));
       return "Three years [1].";
-    });
+    };
+    // The search for the second question needs the words of the first one.
+    app.model.current = scriptedModel(reply, "keep the records");
     const first = await ask(asha, "How long do I keep the records?");
     const conversation_id = first.answer.conversation_id;
     const second = await ask(asha, "And for toys?", { conversation_id });
@@ -120,7 +150,6 @@ describe("a conversation", () => {
       "user: How long do I keep the records?",
       "assistant: Three years.",
     ]);
-    // The short question alone would not find the records.
     expect(second.sources.map(({ page }) => page)).toEqual(expect.arrayContaining([3, 4]));
 
     const list = await ok<FileConversation[]>(asha.call("GET", "questions"));
@@ -148,9 +177,9 @@ describe("the limits of the day", () => {
 
   test("count what a question really used", async () => {
     await ask(asha, "How long do I keep the records?");
-    // 2,500 tokens read and 12 written, as the made-up model says, and the sorting.
-    expect(await units()).toBeGreaterThan(20);
-    expect(await units()).toBeLessThan(30);
+    // 2,500 tokens read and 12 written, as the made-up model says, and the words for the search and the sorting.
+    expect(await units()).toBeGreaterThan(25);
+    expect(await units()).toBeLessThan(35);
   });
 
   test("after 20 questions there are only the passages", async () => {

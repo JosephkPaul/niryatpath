@@ -8,8 +8,9 @@
 import { mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join, resolve } from "node:path";
-import { PGlite, type Transaction } from "@electric-sql/pglite";
+import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
+import { Pool } from "pg";
 import { fakeModel, type Model } from "./models.ts";
 
 const SQL_FILE = "../../services/api/src/niryat_api/database/migrations/sql/files.sql";
@@ -44,29 +45,49 @@ interface Query {
 /** Neon sends and receives every value as text. */
 const AS_TEXT = new Proxy({}, { get: () => (value: string) => value });
 
-async function runQuery(transaction: Transaction, { query, params }: Query) {
-  const result = await transaction.query(query, params, {
-    rowMode: "array",
-    parsers: AS_TEXT,
-    serializers: AS_TEXT,
-  });
-  return {
-    fields: result.fields,
-    rows: result.rows,
-    rowCount: result.rows.length,
-    command: "",
-    rowAsArray: true,
-  };
+/** The live version signs in as this role, so the rules for rows count here too. */
+const AS_EDGE = "SET LOCAL ROLE niryat_edge";
+
+/** Runs queries in one transaction. */
+type Run = (queries: Query[]) => Promise<unknown[]>;
+
+function answerOf({ fields, rows }: { fields: unknown[]; rows: unknown[] }) {
+  return { fields, rows, rowCount: rows.length, command: "", rowAsArray: true };
 }
 
-/** The live version signs in as this role, so the rules for rows count here too. */
-function runAll(db: PGlite, queries: Query[]) {
-  return db.transaction(async (transaction) => {
-    await transaction.exec("SET LOCAL ROLE niryat_edge");
-    const results = [];
-    for (const query of queries) results.push(await runQuery(transaction, query));
-    return results;
-  });
+function runInside(db: PGlite): Run {
+  const options = { rowMode: "array", parsers: AS_TEXT, serializers: AS_TEXT } as const;
+  return (queries) =>
+    db.transaction(async (transaction) => {
+      await transaction.exec(AS_EDGE);
+      const results = [];
+      for (const { query, params } of queries) {
+        results.push(answerOf(await transaction.query(query, params, options)));
+      }
+      return results;
+    });
+}
+
+/** The same on a PostgreSQL server, which the Python API can use at the same time. */
+function runOnServer(pool: Pool): Run {
+  const types = { getTypeParser: () => (value: string) => value };
+  return async (queries) => {
+    const client = await pool.connect();
+    try {
+      await client.query(`BEGIN; ${AS_EDGE}`);
+      const results = [];
+      for (const { query, params } of queries) {
+        results.push(answerOf(await client.query({ text: query, values: params, rowMode: "array", types })));
+      }
+      await client.query("COMMIT");
+      return results;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  };
 }
 
 async function bodyOf(request: IncomingMessage): Promise<Buffer> {
@@ -123,30 +144,57 @@ async function storage(request: IncomingMessage, response: ServerResponse, folde
   file.createReadStream({ start: from, end: to }).pipe(response);
 }
 
-export interface Local {
+export interface Services {
   url: string;
-  db: PGlite;
   /** What the app sent by email, the newest last. */
   mails: { to: string; subject: string; text: string }[];
+  /** Runs a statement with all rights. */
+  execute: (statement: string) => Promise<unknown>;
   close: () => Promise<void>;
 }
 
-export interface LocalOptions {
-  /** Keeps the data between two starts. Without it everything is gone at the end. */
+interface Options {
+  /** For the PDFs, and for the database if it is not temporary. */
   folder: string;
-  isTemporary?: boolean;
   port?: number;
   model?: Model;
 }
 
+export interface Local extends Services {
+  db: PGlite;
+}
+
+/** With a database of its own. A temporary one lives in memory and is gone at the end. */
 export async function startLocal({
-  folder,
   isTemporary,
-  port = 0,
-  model = fakeModel,
-}: LocalOptions): Promise<Local> {
-  const db = await openDatabase(isTemporary ? undefined : join(folder, "database"));
-  const mails: Local["mails"] = [];
+  ...options
+}: Options & { isTemporary?: boolean }): Promise<Local> {
+  const db = await openDatabase(isTemporary ? undefined : join(options.folder, "database"));
+  const services = await startServices(runInside(db), options);
+  return {
+    ...services,
+    db,
+    execute: (statement) => db.exec(statement),
+    close: () => services.close().then(() => db.close()),
+  };
+}
+
+/** With the database of the Python API, which has to create its tables first: "niryat prepare". */
+export async function startOnServer(address: string, options: Options): Promise<Services> {
+  const db = new Pool({ connectionString: address, max: 8 });
+  const services = await startServices(runOnServer(db), options);
+  return {
+    ...services,
+    execute: (statement) => db.query(statement),
+    close: () => services.close().then(() => db.end()),
+  };
+}
+
+async function startServices(
+  run: Run,
+  { folder, port = 0, model = fakeModel }: Options,
+): Promise<Omit<Services, "execute">> {
+  const mails: Services["mails"] = [];
 
   async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? "/", "http://local");
@@ -155,7 +203,7 @@ export async function startLocal({
     const body = JSON.parse((await bodyOf(request)).toString() || "{}");
     if (url.pathname === "/sql") {
       try {
-        return sendJson(response, 200, { results: await runAll(db, body.queries) });
+        return sendJson(response, 200, { results: await run(body.queries) });
       } catch (error) {
         return sendJson(response, 400, { message: (error as Error).message });
       }
@@ -181,12 +229,10 @@ export async function startLocal({
   const usedPort = typeof address === "object" ? address?.port : port;
   return {
     url: `http://127.0.0.1:${usedPort}`,
-    db,
     mails,
     async close() {
       server.closeAllConnections();
       await new Promise((closed) => server.close(closed));
-      await db.close();
     },
   };
 }

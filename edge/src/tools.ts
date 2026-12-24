@@ -56,4 +56,8 @@ export async function passOn(request: Request, env: Env): Promise<Response> {
 }
 
 const starting = () =>
-  new Problem(503, "starting", "The tools are starting. This can take a few minutes. Please try again soon.");
+  new Problem(
+    503,
+    "starting",
+    "The tools are starting. This takes about two minutes. Please try again then.",
+  );

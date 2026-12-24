@@ -18,7 +18,8 @@ export default defineConfig({
   webServer: {
     command: "node dev/start.ts",
     cwd: "../edge",
-    env: { TEMPORARY: "1" },
+    env: { TEMPORARY: "1" }, // together with DATABASE_URL, API_URL and ENGINE_URL, if they are set
+    reuseExistingServer: !process.env.CI,
     url: "http://127.0.0.1:8787/api/v1/none",
     ignoreHTTPSErrors: true,
     timeout: 60_000,

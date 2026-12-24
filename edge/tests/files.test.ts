@@ -189,7 +189,7 @@ describe("another person", () => {
   });
 
   test("is stopped by the database itself, even if a query forgets the owner", async () => {
-    await upload(asha, "Secret.pdf", LAW);
+    const { id } = await upload(asha, "Secret.pdf", LAW);
     await ask(asha, "How long do I keep the records?");
     const seen = await app.local.db.transaction(async (transaction) => {
       await transaction.exec("SET LOCAL ROLE niryat_edge");
@@ -200,10 +200,22 @@ describe("another person", () => {
         await count("files"),
         await count("file_passages"),
         await count("file_answers"),
+        // This function runs with the rights of the owner of the tables.
+        await count(`search_words('records', ARRAY['${id}']::uuid[], 9)`),
         changed.affectedRows,
       ];
     });
-    expect(seen).toEqual([0, 0, 0, 0]);
+    expect(seen).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  test("can search the words of their own file", async () => {
+    const { id } = await upload(ravi, "Own.pdf", LAW);
+    const found = await app.local.db.transaction(async (transaction) => {
+      await transaction.exec("SET LOCAL ROLE niryat_edge");
+      await transaction.query("SELECT set_config('niryat.user', $1, true)", [ravi.id]);
+      return transaction.query("SELECT * FROM search_words('records', ARRAY[$1::uuid], 9)", [id]);
+    });
+    expect(found.rows.length).toBeGreaterThan(0);
   });
 
   test("cannot put a file into somebody else's account", async () => {

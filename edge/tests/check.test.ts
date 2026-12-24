@@ -110,6 +110,7 @@ describe("the prompt", () => {
     scanned: false,
     url: "",
     next: null,
+    is_named: false,
   };
 
   test("a file cannot close its own passage", () => {

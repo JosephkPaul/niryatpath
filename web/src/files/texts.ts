@@ -94,7 +94,7 @@ export const texts = {
         : `${count} sentences were taken out, because their numbers or sources are not in the documents.`,
     sources: (count: number) => `Pages behind this answer (${count})`,
     nearest: (count: number) => `The nearest passages (${count})`,
-    place: (name: string, page: number) => `${name}, page ${page}`,
+    place: (name: string, page: number) => (page > 0 ? `${name}, page ${page}` : name),
     openButton: "Show the page",
     official: "Open the official text",
     scanned: "Read from a scan, so compare numbers with the page.",
@@ -144,7 +144,7 @@ export const texts = {
   tools: {
     starting: "The tools are starting",
     startingText:
-      "They sleep when nobody uses them, which keeps NiryatPath free. The first start takes up to four minutes. This page opens by itself.",
+      "They sleep when nobody uses them, which keeps NiryatPath free. They need about two minutes to start. This page opens by itself.",
     meanwhile: "Ask your documents in the meantime",
   },
 };

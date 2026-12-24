@@ -19,11 +19,12 @@ const PERSON = randomUUID();
 const SENTENCE =
   "The exporter keeps the statement on origin and all records for at least 3 years after the export [1]. ";
 
-/** The longest answer that we allow has 1,200 tokens. */
+/** Of the next answer. The longest that we allow has 1,200 tokens, and most have less than a third of that. */
+let sentences = 20;
 const local = await startLocal({
   folder: "unused",
   isTemporary: true,
-  model: scriptedModel(() => SENTENCE.repeat(63)),
+  model: scriptedModel(() => SENTENCE.repeat(sentences), "record keeping requirements, statement on origin"),
 });
 await local.db.query("INSERT INTO users VALUES ($1, 'a@b.in', '!', 'Asha', 'en', true, false, now())", [
   PERSON,
@@ -129,10 +130,13 @@ await measure("12 passages of a new file", 60, async () => {
   start += 12;
 });
 await local.db.query("UPDATE files SET status = 'ready'");
-await measure("Question, longest answer", 60, async () => {
+const ask = async () => {
   const answer = await call("questions", { question: "How long do I keep the records?", official: true });
   if (!(await answer.text()).includes("event: answer")) throw new Error("There was no answer.");
-});
+};
+await measure("Question, usual answer", 30, ask);
+sentences = 63;
+await measure("Question, longest answer", 30, ask);
 
 wrangler.kill();
 await local.close();

@@ -7,14 +7,14 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type PageText, cut } from "../../web/src/files/cut.ts";
+import { cut, type PageText } from "../../web/src/files/cut.ts";
 import { linesOf, needsScan, type Piece } from "../../web/src/files/lines.ts";
 
 const PDFJS = new URL("../../web/node_modules/pdfjs-dist/", import.meta.url);
 
 export async function readPdf(path: string) {
   const pdfjs = await import(new URL("legacy/build/pdf.mjs", PDFJS).href);
-  const folder = (name: string) => `${fileURLToPath(new URL(name, PDFJS)).replaceAll("\\", "/")}/`;
+  const folder = (name: string) => `${fileURLToPath(new URL(name, PDFJS).href).replaceAll("\\", "/")}/`;
   const pdf = await pdfjs.getDocument({
     data: new Uint8Array(await readFile(path)),
     cMapUrl: folder("cmaps"),
@@ -28,10 +28,11 @@ export async function readPdf(path: string) {
     const page = await pdf.getPage(number);
     const { width, height, transform } = page.getViewport({ scale: 1 });
     const { items } = await page.getTextContent();
-    const lines = linesOf(
-      items.filter((item: object) => "str" in item) as Piece[],
-      { width, height, transform },
-    );
+    const lines = linesOf(items.filter((item: object) => "str" in item) as Piece[], {
+      width,
+      height,
+      transform,
+    });
     if (needsScan(lines)) scans += 1;
     pages.push({ page: number, lines: needsScan(lines) ? [] : lines, scanned: false });
     page.cleanup();

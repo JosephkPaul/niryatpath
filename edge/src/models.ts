@@ -8,6 +8,7 @@ const EMBEDDER = { name: "@cf/google/embeddinggemma-2", input: 154 };
 const SORTER = { name: "@cf/baai/bge-reranker-base-v2", input: 283 };
 
 export const LONGEST_ANSWER = 1200;
+export const LONGEST_SEARCH = 90;
 
 /** Cloudflare itself says that the free units of the day are used up. */
 export class OutOfUnits extends Error {}
@@ -80,12 +81,12 @@ export class Models {
   }
 
   /** Server-sent events in the format of OpenAI. */
-  async write(messages: Message[]): Promise<ReadableStream<Uint8Array>> {
+  async write(messages: Message[], longest = LONGEST_ANSWER): Promise<ReadableStream<Uint8Array>> {
     const answer = await this.#run(WRITER.name, {
       messages,
       stream: true,
       stream_options: { include_usage: true },
-      max_completion_tokens: LONGEST_ANSWER,
+      max_completion_tokens: longest,
       temperature: 0.1,
       chat_template_kwargs: { enable_thinking: false },
     });

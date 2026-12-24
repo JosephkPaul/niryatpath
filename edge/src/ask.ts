@@ -16,6 +16,7 @@ import { PRIVATE, text, uuid } from "./http.ts";
 import {
   embeddingUnits,
   LONGEST_ANSWER,
+  LONGEST_SEARCH,
   type Models,
   OutOfUnits,
   readStream,
@@ -23,13 +24,15 @@ import {
   tokens,
   writingUnits,
 } from "./models.ts";
-import { messagesFor, type Turn } from "./prompt.ts";
+import { messagesFor, searchMessages, type Turn } from "./prompt.ts";
 import { type Hit, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
 const TURNS = 2;
+/** What the search for one question costs at most: the words of the law, their embedding and the sorting. */
+const SEARCHING = writingUnits(400, LONGEST_SEARCH) + embeddingUnits(700) + sortingUnits(20_000);
 /** Set aside before a question starts, and corrected afterwards: about 5,000 tokens read and the longest answer. */
-const RESERVED = writingUnits(5000, LONGEST_ANSWER) + sortingUnits(10_000) + embeddingUnits(700);
+const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER);
 
 const NOTHING = "I could not find an answer to this in your files.";
 const ONLY_PASSAGES =
@@ -45,7 +48,7 @@ interface Asked {
 }
 
 function sourcesOf(hits: Hit[]): FileSource[] {
-  return hits.map(({ next: _, ...hit }, index) => ({ number: index + 1, ...hit }));
+  return hits.map(({ next: _, is_named: __, ...hit }, index) => ({ number: index + 1, ...hit }));
 }
 
 /**
@@ -73,6 +76,22 @@ async function begin(
   return { before: turns, units: 0 };
 }
 
+/**
+ * Adds the words of the law to a question in everyday words: "the ship changes in Dubai" is "transhipment" there. The
+ * model also translates, and it knows from the question before what "And for shoes?" means.
+ */
+export async function wordsFor(models: Models, question: string, before: Turn[]): Promise<string> {
+  try {
+    const stream = await models.write(searchMessages(question, before), LONGEST_SEARCH);
+    const { text } = readStream(await new Response(stream).text());
+    return `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 400)}`;
+  } catch (error) {
+    if (error instanceof OutOfUnits) throw error;
+    console.warn("search_words_failed", String(error));
+    return question.length < 60 && before[0] ? `${before[0].question} ${question}` : question;
+  }
+}
+
 /** Everything before the first word of the answer. Mistakes in the request become normal errors here. */
 async function prepare(
   db: Database,
@@ -86,18 +105,23 @@ async function prepare(
     : crypto.randomUUID();
   const files = (body.file_ids ?? []).slice(0, LIMITS.files).map((id) => uuid(id, "file"));
   let { before, units } = await begin(db, person, conversation);
-  // "And for shoes?" means nothing alone, so a short question is searched together with the one before.
-  const words = question.length < 60 && before[0] ? `${before[0].question} ${question}` : question;
+  let words = question;
   let vector = "";
   if (units > 0) {
     try {
+      words = await wordsFor(models, question, before);
       vector = await models.embedQuestion(words);
     } catch (error) {
       if (!(error instanceof OutOfUnits)) throw error;
       units = 0;
     }
   }
-  const found = await search(db, person, words, vector, { files, official: body.official !== false });
+  const found = await search(
+    db,
+    person,
+    { question, words, vector },
+    { files, official: body.official !== false },
+  );
   const hits = units > 0 ? await sortHits(models, words, found) : found.slice(0, 8);
   return { question, conversation, before: before.reverse(), hits, units };
 }
@@ -196,7 +220,7 @@ async function respond(
     for (const item of events) await writer.write(item).catch(() => {});
     writer.releaseLock();
   };
-  const finish = async (answer: Parameters<typeof save>[3], spent = 0) => {
+  const finish = async (answer: Parameters<typeof save>[3], spent = asked.units && SEARCHING) => {
     await send(event("answer", await save(db, person, asked, answer, spent)));
     await writable.close().catch(() => {});
   };
@@ -224,7 +248,7 @@ async function respond(
   const { answer, usage } = judge(raw, asked);
   const read = usage?.prompt_tokens ?? tokens(messages.reduce((sum, { content }) => sum + content.length, 0));
   const written = usage?.completion_tokens ?? tokens(answer.text.length);
-  await finish(answer, writingUnits(read, written) + sortingUnits(tokens(20 * LIMITS.passageLength)) + 1);
+  await finish(answer, SEARCHING + writingUnits(read, written));
 }
 
 export function listConversations(db: Database, person: string): Promise<FileConversation[]> {

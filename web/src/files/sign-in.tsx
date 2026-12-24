@@ -42,7 +42,6 @@ export function SignIn() {
             autoComplete="one-time-code"
             pattern="\s*(\d\s*){6}"
             required
-            // biome-ignore lint/a11y/noAutofocus: the person has just asked for this step
             autoFocus
           />
           {enter.error && <ErrorNote error={enter.error} />}
