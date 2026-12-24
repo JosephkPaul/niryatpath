@@ -22,7 +22,7 @@ The base rate in the schedule combines basic customs duty, the agriculture cess,
 Cheaper European machines, tools and inputs lower your production cost. EU-origin materials also count as originating when you use them in goods you export back to the EU.
 
 ## What happens to wine, spirits and cars?
-Wine falls from 150 % to 20 or 30 % over eight years, depending on price, with no cut below 2.50 euro a bottle. Spirits fall to 75 % at once and to 40 % by year 8 or 11. Cars come in under yearly quotas that depend on price and type.
+The duty on wine is 150 % today. Wine worth less than 2.50 euro a bottle (CIF value of 750 ml) gets no cut at all. From 2.50 euro the duty falls to 75 % in year 1 and to 30 % by year 8, and from 10 euro to 20 %. (Annex 2-A, Section D, paragraph 8, page 44) Spirits fall to 75 % at once and to 40 % by year 8 or 11. Cars come in under yearly quotas that depend on price and type.
 
 ## Who claims the lower Indian duty?
 The Indian importer, in the bill of entry, using the EU exporter's Statement on Origin. (Article 3.16)

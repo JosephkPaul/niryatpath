@@ -69,8 +69,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The note about wine says clearly that wine under 2.50 euro a bottle gets no lower duty.
 - In tables of the agreement, a cell over several rows stands in each of them. Before, numbers of the duty tables for wine and
-  cars stood in the wrong column. Run `tradecore library build` and `niryat index-library` once after the update.
+  cars stood in the wrong column. This also works for a table that goes on after a page break.
+  Run `tradecore library build` and `niryat index-library` once after the update.
+- Databricks reads a corrected note. Before, the file of the notes always had the same name, and Auto Loader reads each name once.
 - A fresh checkout can deploy the Databricks bundle: the folder that the CLI looks for is now in git.
 - Questions that arrive at the same moment no longer block each other. Each one kept a database connection while it waited
   for a second one, and ten of them held all there were.

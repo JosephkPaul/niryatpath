@@ -28,7 +28,7 @@ from tradecore.reference import data_dir
 
 AGREEMENT = "india-eu"
 #: Raise this number when a reader or the cutting changes: then all passages are made again.
-READER_VERSION = 5
+READER_VERSION = 6
 
 #: "Articles 5-30" or "Annex 3-A, Notes 5-8".
 _RANGE = re.compile(r"^(.*\w)s (\d[\d.]*)-(\d[\d.]*)$")

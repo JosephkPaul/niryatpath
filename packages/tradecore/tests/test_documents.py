@@ -195,6 +195,49 @@ def test_a_cell_over_several_rows_stands_in_each_of_them(tmp_path: Path) -> None
     ]
 
 
+def test_a_cell_over_several_rows_goes_on_after_a_page_break(tmp_path: Path) -> None:
+    def table(*rows: tuple[str, str, str]) -> list[str]:
+        """Below the title and the header, the second column is one cell for all rows."""
+        bottom = 580 - 30 * len(rows)
+        parts = [
+            *(rule(72, y, 500, y) for y in (640, 610, 580, bottom)),
+            *(rule(x, bottom, x, 640) for x in (72, 500)),
+            *(rule(x, bottom, x, 610) for x in (200, 350)),
+            text(80, 620, "Cars"),
+            text(80, 590, "Year"),
+            text(208, 590, "Below EUR 15,000"),
+            text(358, 590, "Above"),
+        ]
+        for number, cells in enumerate(rows, start=1):
+            parts += [
+                rule(left, 580 - 30 * number, right, 580 - 30 * number)
+                for left, right in ((72, 200), (350, 500))
+            ]
+            parts += [
+                text(x, 590 - 30 * number, cell)
+                for x, cell in zip((80, 208, 358), cells, strict=True)
+                if cell
+            ]
+        return parts
+
+    pages = [
+        [
+            text(255, 740, "ARTICLE 2.5"),
+            text(285, 710, "Cars"),
+            text(72, 670, "The duties are:"),
+            *table(("1", "No concession", "35 %"), ("2", "", "28 %")),
+        ],
+        table(("3", "", "22 %"), ("4", "", "16 %")),
+    ]
+    (cars,) = read_treaty(write_pdf(tmp_path / "treaty.pdf", *pages), pages=[1, 2])
+    assert [line for line in texts(cars) if line[0].isdigit()] == [
+        "1 | No concession | 35 %",
+        "2 | No concession | 28 %",
+        "3 | No concession | 22 %",
+        "4 | No concession | 16 %",
+    ]
+
+
 def test_annexes_without_articles_are_cut_at_their_notes(tmp_path: Path) -> None:
     page = [
         text(255, 780, "ANNEX 3-A"),

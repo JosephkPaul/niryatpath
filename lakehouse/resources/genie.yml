@@ -190,7 +190,7 @@ targets:
                     FROM ${var.catalog}.${resources.schemas.silver.name}.tariff_lines
                     WHERE side = 'IN' AND LOWER(full_description) RLIKE r'\bwine'
                     ORDER BY code
-                  usage_guidance: For imports from the EU into India. The words behind a staging category are in Annex 2-A, so also ask find_in_documents. Wine has price bands and no limited amount.
+                  usage_guidance: For imports from the EU into India. The words behind a staging category are in Annex 2-A, so also ask find_in_documents. Wine has price bands and no limited amount. "No concession" in a price band means that goods of this price get no cut at all. It is not a lowest duty (Annex 2-A, Section D, paragraph 8, page 44).
                 - id: "00000000000000000000000000000047"
                   question: Does the CBAM law cover steel screws, HS 7318?
                   sql: |-
