@@ -53,6 +53,7 @@ follow [Semantic Versioning](https://semver.org/).
   for a second one, and ten of them held all there were.
 - A shared answer never belongs to a question about another amount or currency. An answer that breaks off in the middle is
   not shown as a complete one, and a slow model no longer costs the visitor the answer.
+- The question for approval of a statement comes after its state is stored. Before, a quick decision could find nothing to approve.
 - A plan that stops its function every time is given up after three attempts, and the owner gets a mail about failed plans.
 - Phone numbers that start with 0 are removed too, titles of conversations contain no identifiers, and deleting an account also
   deletes the states of the assistant. The log contains no values of a database statement.
