@@ -189,7 +189,7 @@ describe("the conversation", () => {
 
   it.each([
     ["NOT_IN", ""],
-    ["NOT_IN_FILES", ""],
+    ["NOT_IN_FILES\nBut [1].", "The texts that I searched do not answer this question.\n\nBut [1]."],
     ["Not every file", "Not every file"],
   ])("never shows the word for nothing: %s", (draft, visible) => {
     expect(visibleDraft(draft)).toBe(visible);

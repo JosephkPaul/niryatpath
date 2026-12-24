@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from collections.abc import Sequence
+from datetime import date
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 import structlog
@@ -25,14 +26,31 @@ def _id(document: Document) -> UUID:
 
 
 def _name(document: Document) -> str:
-    """The parts of an agreement share one short title, and each has its own page 1. So the part is named too."""
+    """The parts of an agreement share one short title, and each has its own page 1. So the part is named too.
+
+    The writer of the answers knows nothing else about a text. So the name also says how old it is, or that it does not apply yet.
+    """
     parts = dict.fromkeys((document.short_title, document.name))
-    return ": ".join(parts)[:200]
+    day = date.fromisoformat(document.version)
+    state = document.state or f"text of {day.day} {day:%B %Y}"
+    return f"{': '.join(parts)[:150]} ({state})"
 
 
 def meaning_of(document: Document, passage: DocumentPassage) -> str:
     """The same form as for the PDFs of the users (embedPassages in edge/src/models.ts)."""
     return f"title: {document.short_title}. {passage.heading} | text: {passage.text}"
+
+
+async def name_official(database: Database, documents: Sequence[Document]) -> int:
+    """Brings the names of the loaded texts up to date. That needs no model, so every release does it."""
+    async with database.session() as session:
+        rows = await session.execute(text("SELECT id, name FROM files WHERE owner_id IS NULL"))
+        loaded = dict(rows.tuples().all())
+        names = [{"id": _id(document), "name": _name(document)} for document in documents]
+        new = [row for row in names if row["id"] in loaded and loaded[row["id"]] != row["name"]]
+        if new:
+            await session.execute(text("UPDATE files SET name = :name WHERE id = :id"), new)
+    return len(new)
 
 
 async def load_official(

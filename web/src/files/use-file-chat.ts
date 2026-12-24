@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useReducer, useRef } from "react";
 import { ApiError } from "~/api/client";
 import { type AnswerEvent, askFiles, fileQueries, readConversation } from "./api";
-import { type FileAnswer, type FileSource, NOT_IN_FILES } from "./contract";
+import { type FileAnswer, type FileSource, NOT_IN_FILES, NOTHING_FOUND } from "./contract";
 import { texts } from "./texts";
 
 export interface Turn {
@@ -74,10 +74,13 @@ export function fileChatReducer(state: FileChat, action: FileChatAction): FileCh
   }
 }
 
-/** The word that means "nothing found" comes letter by letter too, and nobody should see it. */
+/** The word that means "nothing found" comes letter by letter too, and nobody should see it. What follows is still useful. */
 export function visibleDraft(draft: string): string {
   const text = draft.trimStart();
-  return NOT_IN_FILES.startsWith(text) || text.startsWith(NOT_IN_FILES) ? "" : text;
+  if (NOT_IN_FILES.startsWith(text)) return "";
+  return text.startsWith(NOT_IN_FILES)
+    ? `${NOTHING_FOUND}\n\n${text.slice(NOT_IN_FILES.length).replace(/^[\s.:]+/, "")}`
+    : text;
 }
 
 export interface Scope {

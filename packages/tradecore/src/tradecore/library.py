@@ -98,6 +98,8 @@ class Document(BaseModel):
     licence: str
     #: False: the publisher wants to be asked first. Then the text is neither searched nor shown, only linked.
     may_be_shown: bool = True
+    #: A few words for its name, if not all of it applies today, such as "not in force yet".
+    state: str = ""
     #: What a reader has to know about this text, for example that a newer one exists.
     note: str = ""
     topics: list[str] = Field(default_factory=list)

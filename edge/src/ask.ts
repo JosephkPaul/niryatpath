@@ -6,13 +6,14 @@ import {
   type FileSource,
   LIMITS,
   NOT_IN_FILES,
+  NOTHING_FOUND,
   type Outcome,
   type Question,
 } from "../../web/src/files/contract.ts";
 import { correct, counters, take } from "./budget.ts";
 import { checkAnswer } from "./check.ts";
 import { type Database, sql } from "./db.ts";
-import { PRIVATE, text, uuid } from "./http.ts";
+import { PRIVATE, text, uuid, within } from "./http.ts";
 import {
   embeddingUnits,
   LONGEST_ANSWER,
@@ -24,23 +25,29 @@ import {
   tokens,
   writingUnits,
 } from "./models.ts";
-import { messagesFor, searchMessages, type Turn } from "./prompt.ts";
-import { type Hit, search, sortHits } from "./search.ts";
+import { messagesFor, searchMessages, type Turn, today } from "./prompt.ts";
+import { BEST, type Hit, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
 const TURNS = 2;
 /** What the search for one question costs at most: the words of the law, their embedding and the sorting. */
-const SEARCHING = writingUnits(400, LONGEST_SEARCH) + embeddingUnits(700) + sortingUnits(20_000);
+const SEARCHING = writingUnits(500, LONGEST_SEARCH) + embeddingUnits(1000) + sortingUnits(20_000);
 /** Set aside before a question starts, and corrected afterwards: about 5,000 tokens read and the longest answer. */
 const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER);
 
-const NOTHING = "I could not find an answer to this in your files.";
-const ONLY_PASSAGES =
-  "The free answers for today are used up. These passages fit your question best. Written answers are back at 5:30 in the morning, Indian time.";
+const BACK = "Written answers are back at 5:30 in the morning, Indian time.";
+const ONLY_PASSAGES = `The free answers for today are used up. These passages fit your question best. ${BACK}`;
+const NOT_EVEN_PASSAGES = `The free answers for today are used up. Until then the search needs the words of the texts, and yours are not in them. ${BACK}`;
+const UNPROVEN =
+  "The answer did not pass the check of its sources, so it is not shown. These passages come closest. You can ask again with other words.";
+const CUT_OFF = "This answer is not complete, because it got too long. Please ask about one part of it.";
+/** Seconds for a written answer. A model that has gone silent must not keep a question for ever. */
+const PATIENCE = 90;
 
 interface Asked {
   question: string;
   conversation: string;
+  /** The last turns, the oldest first. */
   before: Turn[];
   hits: Hit[];
   /** The units that were taken for this question, or 0 if there were none left. */
@@ -63,17 +70,23 @@ async function begin(
   const [asking, questions] = [counters.asking(), counters.questions(person)];
   const [before = [], units = [], count = []] = await db.all(
     person,
-    sql`SELECT question, text FROM file_answers WHERE owner_id = me() AND conversation_id = ${conversation}::uuid
-      AND outcome = 'answered' ORDER BY created_at DESC LIMIT ${TURNS}`,
+    sql`SELECT question, text, outcome FROM file_answers WHERE owner_id = me()
+      AND conversation_id = ${conversation}::uuid ORDER BY created_at DESC LIMIT ${TURNS}`,
     take(asking, RESERVED),
     take(questions, 1),
   );
-  const turns = before as unknown as Turn[];
+  const turns = (before as unknown as Turn[]).reverse();
   if (units.length > 0 && count.length > 0) return { before: turns, units: RESERVED };
   // Only one of the two was still available, so it is given back.
   if (units.length > 0) await db.all(null, correct(asking, -RESERVED));
   if (count.length > 0) await db.all(null, correct(questions, -1));
   return { before: turns, units: 0 };
+}
+
+/** "And for shoes?" means nothing to a search without the question before. */
+export function standalone(question: string, before: Turn[]): string {
+  const last = before.at(-1);
+  return last && question.length < 60 ? `${last.question} ${question}` : question;
 }
 
 /**
@@ -83,12 +96,12 @@ async function begin(
 export async function wordsFor(models: Models, question: string, before: Turn[]): Promise<string> {
   try {
     const stream = await models.write(searchMessages(question, before), LONGEST_SEARCH);
-    const { text } = readStream(await new Response(stream).text());
-    return `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 400)}`;
+    const { text } = readStream(await within(20, new Response(stream).text(), "The model for the search"));
+    return `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 600)}`;
   } catch (error) {
     if (error instanceof OutOfUnits) throw error;
     console.warn("search_words_failed", String(error));
-    return question.length < 60 && before[0] ? `${before[0].question} ${question}` : question;
+    return standalone(question, before);
   }
 }
 
@@ -105,25 +118,27 @@ async function prepare(
     : crypto.randomUUID();
   const files = (body.file_ids ?? []).slice(0, LIMITS.files).map((id) => uuid(id, "file"));
   let { before, units } = await begin(db, person, conversation);
-  let words = question;
-  let vector = "";
+  const alone = standalone(question, before);
+  let words = alone;
+  let vectors: string[] = [];
   if (units > 0) {
     try {
       words = await wordsFor(models, question, before);
-      vector = await models.embedQuestion(words);
+      vectors = await models.embedQuestions([words, alone]);
     } catch (error) {
-      if (!(error instanceof OutOfUnits)) throw error;
-      units = 0;
+      // Without the meaning, the search goes on with words alone.
+      if (error instanceof OutOfUnits) units = 0;
+      else console.warn("embedding_failed", String(error));
     }
   }
   const found = await search(
     db,
     person,
-    { question, words, vector },
+    { question: alone, words, vectors },
     { files, official: body.official !== false },
   );
-  const hits = units > 0 ? await sortHits(models, words, found) : found.slice(0, 8);
-  return { question, conversation, before: before.reverse(), hits, units };
+  const hits = units > 0 ? await sortHits(models, words, found) : found.slice(0, BEST);
+  return { question, conversation, before, hits, units };
 }
 
 /** Saves the answer, and corrects the units that were set aside for it. */
@@ -151,23 +166,46 @@ async function save(
   };
 }
 
+/** NOTHING_FOUND says this already. */
+const SAID_ALREADY = /\bthe (?:passages|texts|documents|files) do not [^.\n]*\./gi;
+/** Up to the end of the last sentence. */
+const whole = (text: string) => /^[\s\S]*[.!?।](?:["”’)*]|\s?\[\d{1,2}\])*/.exec(text)?.[0] ?? "";
+
 /** The written answer after its check, and what it really cost. */
 function judge(raw: string, { question, hits, before }: Asked) {
-  const { text, usage } = readStream(raw);
-  const passages = hits.map(({ file_name, heading, text, next, page }) =>
-    [file_name, heading, text, next ?? "", page].join("\n"),
-  );
-  const checked = checkAnswer(text, passages, [question, ...before.map((turn) => turn.question)].join("\n"));
-  const isFound = checked.used.length > 0 && !text.includes(NOT_IN_FILES);
+  const { text, isComplete, usage } = readStream(raw);
+  const passages = hits.map(({ heading, text, next }) => [heading, text, next ?? ""].join("\n"));
+  const context = [
+    question,
+    today(),
+    ...before.map((turn) => turn.question),
+    ...hits.map((hit) => hit.file_name),
+  ];
+  // The word for "nothing" stands at the beginning. Behind a proven answer it means that a part is missing, which the answer says.
+  const [first = "", ...others] = text.split(NOT_IN_FILES);
+  const isFound = others.length === 0 || /\[\d/.test(first);
+  const written = isFound
+    ? first
+    : others
+        .join(" ")
+        .replace(SAID_ALREADY, "")
+        .replace(/^[\s.:]+/, "");
+  const checked = checkAnswer(isComplete ? written : whole(written), passages, context.join("\n"));
   const sources = sourcesOf(hits);
+  // Without a source there is no answer. The closest passages may still help.
+  if (checked.used.length === 0) {
+    const reason = isFound ? UNPROVEN : NOTHING_FOUND;
+    const answer = { text: reason, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
+    return { usage, answer };
+  }
+  const parts = [isFound ? "" : NOTHING_FOUND, checked.text, isComplete ? "" : CUT_OFF];
   return {
     usage,
     answer: {
-      text: isFound ? checked.text : NOTHING,
+      text: parts.filter(Boolean).join("\n\n"),
       outcome: isFound ? ("answered" as const) : ("not_found" as const),
-      // Without an answer, the closest passages may still help.
-      sources: isFound ? sources.filter(({ number }) => checked.used.includes(number)) : sources.slice(0, 3),
-      removed: isFound ? checked.removed : 0,
+      sources: sources.filter(({ number }) => checked.used.includes(number)),
+      removed: checked.removed,
     },
   };
 }
@@ -195,6 +233,7 @@ export async function ask(
   later(
     respond(db, models, person, asked, writable).catch(async (error) => {
       console.error("answer_failed", String(error));
+      await giveBack(db, person, asked).catch(() => {});
       const writer = writable.getWriter();
       const detail = "The answer could not be written. Please try again in a minute.";
       await writer.write(event("error", { detail })).catch(() => {});
@@ -204,6 +243,12 @@ export async function ask(
   return new Response(readable, {
     headers: { ...PRIVATE, "content-type": "text/event-stream; charset=utf-8" },
   });
+}
+
+/** A question without an answer does not count, and only the search has cost something. */
+async function giveBack(db: Database, person: string, { units }: Asked): Promise<void> {
+  if (units === 0) return;
+  await db.all(null, correct(counters.asking(), SEARCHING - units), correct(counters.questions(person), -1));
 }
 
 async function respond(
@@ -225,11 +270,15 @@ async function respond(
     await writable.close().catch(() => {});
   };
 
-  if (asked.hits.length === 0) {
-    return finish({ text: NOTHING, outcome: "not_found", sources: [], removed: 0 });
-  }
-  const onlyPassages = { text: ONLY_PASSAGES, outcome: "passages_only" as const, sources, removed: 0 };
+  const isEmpty = sources.length === 0;
+  const onlyPassages = {
+    text: isEmpty ? NOT_EVEN_PASSAGES : ONLY_PASSAGES,
+    outcome: "passages_only" as const,
+    sources,
+    removed: 0,
+  };
   if (asked.units === 0) return finish(onlyPassages);
+  if (isEmpty) return finish({ text: NOTHING_FOUND, outcome: "not_found", sources, removed: 0 });
 
   await send(event("sources", sources));
   const messages = messagesFor(asked.question, asked.hits, asked.before);
@@ -241,10 +290,20 @@ async function respond(
     throw error;
   }
   const [forPerson, forCheck] = stream.tee();
-  const [, raw] = await Promise.all([
-    forPerson.pipeTo(writable, { preventClose: true, preventAbort: true }).catch(() => {}),
-    new Response(forCheck).text(),
-  ]);
+  const stop = new AbortController();
+  const passing = forPerson
+    .pipeTo(writable, { preventClose: true, preventAbort: true, signal: stop.signal })
+    .catch(() => {});
+  let raw: string;
+  try {
+    raw = await within(PATIENCE, new Response(forCheck).text(), "The writer");
+    await passing;
+  } catch (error) {
+    // Only then is the way to the person free again for the message about the error.
+    stop.abort();
+    await passing;
+    throw error;
+  }
   const { answer, usage } = judge(raw, asked);
   const read = usage?.prompt_tokens ?? tokens(messages.reduce((sum, { content }) => sum + content.length, 0));
   const written = usage?.completion_tokens ?? tokens(answer.text.length);

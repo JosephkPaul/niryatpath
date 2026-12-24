@@ -55,7 +55,7 @@ describe("an answer", () => {
     app.model.current = scriptedModel(() => "You should ask a lawyer.");
     const { answer } = await ask(asha, "How long do I keep the records?");
     expect(answer).toMatchObject({
-      text: "I could not find an answer to this in your files.",
+      text: expect.stringContaining("did not pass the check"),
       outcome: "not_found",
     });
     expect(answer.sources.length).toBeGreaterThan(0);
@@ -64,6 +64,20 @@ describe("an answer", () => {
   test("stays honest when the model finds nothing", async () => {
     app.model.current = scriptedModel(() => "NOT_IN_FILES");
     expect((await ask(asha, "What is the capital of France?")).answer.outcome).toBe("not_found");
+  });
+
+  test("says what the texts do say, when they do not answer the question", async () => {
+    app.model.current = scriptedModel(
+      () =>
+        "NOT_IN_FILES.\nThe passages do not name the best toys [1]. Toys need a mark first [1]. They sell best in 1999 [2].",
+    );
+    const { answer } = await ask(asha, "Which toys sell best?");
+    expect(answer).toMatchObject({
+      outcome: "not_found",
+      text: "The texts that I searched do not answer this question.\n\nToys need a mark first [1].",
+      removed: 1,
+    });
+    expect(answer.sources.map(({ number }) => number)).toEqual([1]);
   });
 
   test("begins with the article that the question names", async () => {
@@ -88,7 +102,7 @@ describe("an answer", () => {
   test("comes also when the model for the search words fails", async () => {
     let calls = 0;
     app.model.current = (name, input, response) => {
-      if (name.includes("gemma-4") && calls++ === 0) return void response.writeHead(500).end("broken");
+      if (name.includes("gemma-4") && calls++ < 2) return void response.writeHead(500).end("broken");
       return fakeModel(name, input, response);
     };
     expect((await ask(asha, "How long do I keep the records?")).answer.outcome).toBe("answered");
@@ -115,13 +129,36 @@ describe("an answer", () => {
     expect((await ask(asha, question)).sources.map((source) => source.file_name)).not.toContain("Agreement");
   });
 
-  test("shows an error if the model fails, and gives the units back tomorrow", async () => {
+  test("shows an error if the model fails, and does not count", async () => {
     app.model.current = (name, input, response) => {
       if (name.includes("gemma-4")) return void response.writeHead(500).end("broken");
       return fakeModel(name, input, response);
     };
     const response = await asha.call("POST", "questions", { question: "How long?", official: false });
     expect(await response.text()).toContain("event: error");
+    const { rows } = await app.local.db.query<{ name: string; value: string }>(
+      "SELECT name, value FROM counters",
+    );
+    const left = Object.fromEntries(rows.map(({ name, value }) => [name.split(":")[0], Number(value)]));
+    expect(left.questions).toBe(0);
+    expect(left.units).toBeLessThan(20); // only the search
+  });
+
+  test("is still answered when the meaning cannot be compared", async () => {
+    app.model.current = (name, input, response) => {
+      if (name.includes("embedding")) return void response.writeHead(500).end("3040: Capacity exceeded.");
+      return fakeModel(name, input, response);
+    };
+    expect((await ask(asha, "How long do I keep the records?")).answer.outcome).toBe("answered");
+  });
+
+  test("does not say that the texts are silent, when it was the check that found nothing", async () => {
+    app.model.current = scriptedModel(() => "Keep them for 99 years [1].");
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer).toMatchObject({
+      outcome: "not_found",
+      text: expect.stringContaining("did not pass the check"),
+    });
   });
 
   test.each([
@@ -151,6 +188,11 @@ describe("a conversation", () => {
       "assistant: Three years.",
     ]);
     expect(second.sources.map(({ page }) => page)).toEqual(expect.arrayContaining([3, 4]));
+    // Also without any model, "And for toys?" is searched together with the last question.
+    app.model.current = (_, __, response) => void response.writeHead(429).end("3036: daily free allocation");
+    const third = await ask(asha, "And for us?", { conversation_id });
+    expect(third.answer.outcome).toBe("passages_only");
+    expect(third.answer.sources.map(({ page }) => page)).toContain(4);
 
     const list = await ok<FileConversation[]>(asha.call("GET", "questions"));
     expect(list).toMatchObject([{ id: conversation_id, title: "How long do I keep the records?" }]);
@@ -179,7 +221,7 @@ describe("the limits of the day", () => {
     await ask(asha, "How long do I keep the records?");
     // 2,500 tokens read and 12 written, as the made-up model says, and the words for the search and the sorting.
     expect(await units()).toBeGreaterThan(25);
-    expect(await units()).toBeLessThan(35);
+    expect(await units()).toBeLessThan(40);
   });
 
   test("after 20 questions there are only the passages", async () => {

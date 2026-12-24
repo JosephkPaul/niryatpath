@@ -22,6 +22,7 @@ import { Models } from "./models.ts";
 import { account, invite, listPeople, remove, sendCode, signIn } from "./people.ts";
 import { currentPerson, refuseOtherSites, sessionCookie } from "./session.ts";
 import { Storage } from "./storage.ts";
+import "./warm.ts";
 import { passOn, toolState } from "./tools.ts";
 
 interface Call {

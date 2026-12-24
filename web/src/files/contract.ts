@@ -14,6 +14,8 @@ export const LIMITS = {
 
 /** The model answers with this word alone when the passages do not help. People never see it. */
 export const NOT_IN_FILES = "NOT_IN_FILES";
+/** What people read instead of that word. */
+export const NOTHING_FOUND = "The texts that I searched do not answer this question.";
 
 /** Left, top, width and height as parts of the page, so they fit every zoom. */
 export type Box = [left: number, top: number, width: number, height: number];

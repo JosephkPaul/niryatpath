@@ -68,13 +68,17 @@ def tasks(host: str = "127.0.0.1", port: int = 8000) -> None:
 @app.command()
 def prepare() -> None:
     """Create the database, load the data and build the search index. ``serve`` does the same on its first start."""
+    from tradecore.library import load_documents
 
     from niryat_api.assistant.checkpoints import open_checkpointer
+    from niryat_api.search.official import name_official
 
     settings = _for_migrations(get_settings())
 
     async def run() -> None:
-        async with _services(settings), open_checkpointer(settings):
+        async with _services(settings) as services, open_checkpointer(settings):
+            if settings.is_postgres:
+                await name_official(services.database, load_documents())
             typer.echo("Database, data and search index are ready.")
 
     _wait(run())
