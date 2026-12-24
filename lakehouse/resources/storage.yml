@@ -13,9 +13,6 @@ resources:
       catalog_name: ${var.catalog}
       name: gold
       comment: Tables, metrics and functions for people, applications and agents.
-      grants:
-        - principal: ${var.readers}
-          privileges: [USE_SCHEMA, SELECT, EXECUTE]
     ops:
       catalog_name: ${var.catalog}
       name: ops
@@ -28,6 +25,12 @@ resources:
       name: landing
       volume_type: MANAGED
       comment: New files arrive here, one folder per feed.
+    documents:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.gold.name}
+      name: documents
+      volume_type: MANAGED
+      comment: The official PDF files of the India-EU agreement, as published, for people and for Genie.
     exports:
       catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.ops.name}

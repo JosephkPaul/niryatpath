@@ -14,7 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from niryat_lakehouse import history, transforms
+from niryat_lakehouse import history, quality, transforms
 from pyspark.sql import DataFrame, SparkSession
 
 Query = Callable[[], DataFrame]
@@ -53,9 +53,9 @@ class _Reader:
     def __init__(self, pipeline: Pipeline) -> None:
         self._pipeline = pipeline
 
-    def format(self, name: str) -> _Files:
-        assert name == "cloudFiles"
-        return _Files(self._pipeline.real)
+    def format(self, name: str) -> Any:
+        real = self._pipeline.real
+        return _Files(real) if name == "cloudFiles" else real.read.format(name)
 
     def table(self, name: str) -> DataFrame:
         return self._pipeline.table(name)
@@ -89,6 +89,7 @@ class Pipeline:
         dp.table = dp.materialized_view = self._define(view=False)
         dp.temporary_view = self._define(view=True)
         dp.expect_all_or_drop = self._expect
+        dp.expect_all_or_fail = self._demand
         dp.create_streaming_table = lambda name, **_: self.streaming_tables.add(name)
         dp.create_auto_cdc_flow = self._auto_cdc
         dp.create_auto_cdc_from_snapshot_flow = self._auto_cdc_from_snapshot
@@ -119,6 +120,17 @@ class Pipeline:
 
         return decorator
 
+    def _demand(self, rules: dict[str, str]) -> Callable[[Query], Query]:
+        def decorator(query: Query) -> Query:
+            def complete() -> DataFrame:
+                rows = query()
+                assert quality.bad(quality.checked(rows, rules)).count() == 0, f"rows break {list(rules)}"
+                return rows
+
+            return complete
+
+        return decorator
+
     def _auto_cdc(self, target: str, source: str, keys: list[str], sequence_by: Any, **options: Any) -> None:
         assert target in self.streaming_tables, "the target must be created first"
         assert options["stored_as_scd_type"] == 1
@@ -135,6 +147,7 @@ class Pipeline:
     ) -> None:
         assert target in self.streaming_tables, "the target must be created first"
         assert options["stored_as_scd_type"] == 2
+        source(None)  # like Lakeflow, which asks once before it has built any table
 
         def apply() -> None:
             version = None

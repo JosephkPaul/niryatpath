@@ -85,7 +85,8 @@ SELECT
   ROW_NUMBER() OVER (ORDER BY score DESC, india_eur DESC, hs6) AS overall_rank,
   ROW_NUMBER() OVER (PARTITION BY chapter ORDER BY score DESC, india_eur DESC, hs6) AS chapter_rank,
   ROUND(eu_import_eur) AS eu_import_eur,
-  ROUND(market_growth, 4) AS market_growth,
+  -- As a DECIMAL there is no "minus zero", which DuckDB writes and Databricks does not.
+  CAST(ROUND(CAST(market_growth AS DECIMAL(24, 8)), 4) AS DOUBLE) AS market_growth,
   ROUND(india_eur) AS india_eur,
   india_share,
   india_growth,
@@ -99,7 +100,7 @@ SELECT
   fta_year5_pct,
   cut_year1_pp,
   cut_year5_pp,
-  ROUND(yearly_saving_eur) AS yearly_saving_eur,
+  CAST(ROUND(CAST(yearly_saving_eur AS DECIMAL(24, 6)), 0) AS DOUBLE) AS yearly_saving_eur,
   quota_lines,
   is_simple,
   CAST(ROUND(CAST(duty_score AS DECIMAL(18, 9)), 3) AS DOUBLE) AS duty_score,

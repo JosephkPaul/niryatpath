@@ -2327,6 +2327,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+documents = [
+    { name = "tradecore", extra = ["ingest"] },
+]
 local = [
     { name = "delta-spark" },
     { name = "pandas" },
@@ -2348,8 +2351,9 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8.4" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "tradecore", editable = "packages/tradecore" },
+    { name = "tradecore", extras = ["ingest"], marker = "extra == 'documents'", editable = "packages/tradecore" },
 ]
-provides-extras = ["local", "test"]
+provides-extras = ["local", "documents", "test"]
 
 [[package]]
 name = "niryat-office"

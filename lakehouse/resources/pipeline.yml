@@ -13,8 +13,11 @@ resources:
             include: ../pipelines/**
       environment:
         dependencies:
-          - ../dist/*.whl
+          # In this order: a pipeline installs them one by one, and the second needs the first.
+          - ../dist/tradecore-*.whl
+          - ../dist/niryat_lakehouse-*.whl
       configuration:
+        pipelines.numUpdateRetryAttempts: "1" # the default tries up to five times, which costs quota and hides the error
         niryat.landing: /Volumes/${var.catalog}/${resources.schemas.bronze.name}/${resources.volumes.landing.name}
         niryat.bronze: ${resources.schemas.bronze.name}
         niryat.silver: ${resources.schemas.silver.name}

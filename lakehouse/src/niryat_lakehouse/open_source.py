@@ -19,10 +19,12 @@ from niryat_lakehouse import history, quality, transforms
 from niryat_lakehouse.tables import (
     ANSWERS,
     CHAPTERS,
+    DOCUMENTS,
     EXPORTERS,
     FEEDS,
     IMPORTS,
     NOTES,
+    PASSAGES,
     PRODUCT_NAMES,
     TARIFF_LINES,
     Feed,
@@ -123,6 +125,23 @@ def refine_notes(spark: SparkSession) -> None:
     _replace(quality.bad(notes), "silver.notes_quarantine")
 
 
+def refine_library(spark: SparkSession) -> None:
+    """The official texts. A document that did not arrive completely stops the run."""
+    checked = quality.checked(transforms.passages(spark.table(f"bronze.{PASSAGES.name}")), quality.PASSAGES)
+    history.upsert_newest(
+        transforms.newest(quality.good(checked), ["id"], "file_time"), "silver.passages", ["id"], "file_time"
+    )
+    _replace(quality.bad(checked), "silver.passages_quarantine")
+    _replace(transforms.documents(spark.table(f"bronze.{DOCUMENTS.name}")), "silver.documents")
+    check = transforms.library_check(spark.table("silver.passages"), spark.table("silver.documents"))
+    incomplete = [
+        row["document_id"] for row in quality.bad(quality.checked(check, quality.LIBRARY)).collect()
+    ]
+    if incomplete:
+        raise ValueError(f"These documents did not arrive completely: {', '.join(sorted(incomplete))}")
+    _replace(check, "silver.library_check")
+
+
 def refine_events(spark: SparkSession) -> None:
     """Silver for the data of our own application."""
     events = quality.checked(transforms.answers(spark.table(f"bronze.{ANSWERS.name}")), quality.ANSWERS)
@@ -150,6 +169,8 @@ def _exists(spark: SparkSession) -> bool:
 def aggregate(spark: SparkSession) -> None:
     """Gold: the same SQL files that DuckDB runs for the published marts."""
     _replace(transforms.product_names(spark.table(f"bronze.{PRODUCT_NAMES.name}")), "gold.product_names")
+    library = transforms.library(spark.table("silver.passages"), spark.table("silver.documents"))
+    _replace(library, "gold.library")
     for table, sql in gold_statements():
         _replace(spark.sql(sql), f"gold.{table}")
 
@@ -162,6 +183,7 @@ def run(landing: Path, warehouse: Path) -> SparkSession:
     steps += [
         ("silver tariffs and trade", partial(refine, spark)),
         ("silver notes", partial(refine_notes, spark)),
+        ("silver official texts", partial(refine_library, spark)),
         ("silver application events", partial(refine_events, spark)),
         ("gold", partial(aggregate, spark)),
     ]

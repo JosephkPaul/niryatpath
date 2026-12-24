@@ -4,7 +4,7 @@ resources:
   jobs:
     search:
       name: niryat-search
-      description: Creates the AI Search index of the notes, or lets it read the changes. Set "remove" to true after practice.
+      description: Creates the AI Search indexes of the notes and the official texts, or lets them read the changes. Set "remove" to true after practice.
       parameters:
         - {name: remove, default: "false"}
       tags: {project: niryatpath}
@@ -20,9 +20,22 @@ resources:
           spark_python_task:
             python_file: ../jobs/sync_search_index.py
             parameters:
-              - --source=${var.catalog}.${resources.schemas.silver.name}.notes
-              - --index=${var.catalog}.${resources.schemas.gold.name}.notes_index
-              - --endpoint=niryat-search
+              - --index
+              - ${var.catalog}.${resources.schemas.silver.name}.notes
+              - ${var.catalog}.${resources.schemas.gold.name}.notes_index
+              - --index
+              - ${var.catalog}.${resources.schemas.silver.name}.passages # not gold.library: a materialized view sends no changes
+              - ${var.catalog}.${resources.schemas.gold.name}.passages_index
+              - --endpoint=niryat-search # one for both: the Free Edition has only one
+              - --remove={{job.parameters.remove}}
+        - task_key: document_search
+          depends_on: [{task_key: index}]
+          environment_key: python
+          spark_python_task:
+            python_file: ../jobs/create_document_search.py
+            parameters:
+              - --schema=${var.catalog}.${resources.schemas.gold.name}
+              - --index=${var.catalog}.${resources.schemas.gold.name}.passages_index
               - --remove={{job.parameters.remove}}
 
     evaluate:

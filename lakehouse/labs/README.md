@@ -43,6 +43,8 @@ SQL warehouse, one pipeline at a time and up to five job tasks at once. This bun
    databricks bundle deploy
    ```
 
+   The first time it ends with an error for `genie_agents.trade_deal`, because the tables of the agent do not exist yet. Everything else is there.
+
 4. Make the input files and send them to your volume. The first command prints the second one:
 
    ```
@@ -50,14 +52,32 @@ SQL warehouse, one pipeline at a time and up to five job tasks at once. This bun
    databricks fs cp -r ../var/landing dbfs:/Volumes/workspace/dev_<your name>_bronze/landing --overwrite
    ```
 
-5. Run the job, and then the functions, metrics and masks:
+   The texts of the agreement and the laws come from the shared folder (`tradecore library fetch` and `build`). Without it, these two tables stay empty.
+   The official PDF files are for reading in the workspace:
+
+   ```
+   uv run --package niryat-lakehouse --extra documents niryat-lakehouse documents ../var/documents
+   databricks fs cp -r ../var/documents dbfs:/Volumes/workspace/dev_<your name>_gold/documents --overwrite
+   ```
+
+5. Run the job, and then the functions, metrics and rights:
 
    ```
    databricks bundle run refresh
    databricks bundle run govern
    ```
 
-6. Open the folder of the bundle in your workspace (`databricks bundle summary` prints the address), then `files/labs/01_delta_lake`. The first cell installs the two packages of this project, which the bundle
+   `govern` can hide the references to persons with a policy. This needs a tag that an admin of the account creates once (see `jobs/protect_people.py`), so your own copy, where all persons are
+   invented, leaves the policy out (`privacy_policy` in `databricks.yml`).
+
+6. Build the search in the notes and in the official texts, and then the Genie agent. A new search endpoint can take half an hour:
+
+   ```
+   databricks bundle run search
+   databricks bundle deploy
+   ```
+
+7. Open the folder of the bundle in your workspace (`databricks bundle summary` prints the address), then `files/labs/01_delta_lake`. The first cell installs the two packages of this project, which the bundle
    has uploaded with the notebooks.
 
 Without an account you can still do most of the work: `docker compose --profile lakehouse run --rm spark-tests` in `infra/compose` runs everything on open-source Spark.

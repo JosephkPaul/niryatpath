@@ -28,7 +28,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Lakehouse on open-source Spark and Delta Lake: streaming ingestion, quarantine, history with `MERGE`, and gold tables from
   the same SQL as DuckDB.
 - The same lakehouse on Databricks, as a bundle: declarative pipeline, jobs, functions for agents, metric view, masks for
-  personal data, dashboard, cost alert, AI Search, evaluation and the console as an app.
+  personal data, dashboard, cost alert, AI Search, evaluation and the console as an app. The target `dev` ran in a real
+  workspace.
+- The official texts of the agreement and the EU laws in the lakehouse, with checks that nothing is missing, and a Genie agent
+  that answers from them and from the duty and market tables.
 - Twelve labs with exercises, checks and solutions for the exam "Data Engineer Professional". CI runs them.
 - Workflows that release the lakehouse without stored passwords, and that bring new numbers back as a pull request.
 - The cloud version on AWS as code: Lambda for the API, the tasks and the rules engine, CloudFront, a queue, alarms and a
@@ -70,6 +73,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- In tables of the agreement, a cell over several rows stands in each of them. Before, numbers of the duty tables for wine and
+  cars stood in the wrong column. Run `tradecore library build` and `niryat index-library` once after the update.
 - A fresh checkout can deploy the Databricks bundle: the folder that the CLI looks for is now in git.
 - Questions that arrive at the same moment no longer block each other. Each one kept a database connection while it waited
   for a second one, and ten of them held all there were.

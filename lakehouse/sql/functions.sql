@@ -26,10 +26,14 @@ CREATE OR REPLACE FUNCTION best_products(
 RETURNS TABLE (hs6 STRING, score DOUBLE, yearly_saving_eur DOUBLE, india_share DOUBLE, top_rival STRING)
 COMMENT 'The products of a chapter that gain most from the agreement, best first.'
 RETURN
-  SELECT o.hs6, o.score, o.yearly_saving_eur, o.india_share, o.top_rival
-  FROM opportunity AS o
-  WHERE o.chapter = chapter_code
-  QUALIFY ROW_NUMBER() OVER (ORDER BY o.score DESC, o.hs6) <= LEAST(how_many, 20);
+  -- QUALIFY would be shorter, but it does not know the parameters of a function.
+  SELECT hs6, score, yearly_saving_eur, india_share, top_rival
+  FROM (
+    SELECT o.*, ROW_NUMBER() OVER (ORDER BY o.score DESC, o.hs6) AS best
+    FROM opportunity AS o
+    WHERE o.chapter = chapter_code
+  )
+  WHERE best <= LEAST(how_many, 20);
 
 -- A small duty calculator. Percent of the customs value, rounded to cents.
 CREATE OR REPLACE FUNCTION duty_in_eur(

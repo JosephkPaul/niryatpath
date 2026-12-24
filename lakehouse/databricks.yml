@@ -29,11 +29,23 @@ variables:
       /Workspace/Shared.
     default: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}
   chat_model:
-    description: The model that writes answers in the evaluation job.
-    default: databricks-claude-haiku-5-5
+    description: The model that writes answers in the evaluation job. An open one, which the Free Edition has too.
+    default: databricks-gpt-oss-120b
   readers:
-    description: The group that may read the gold tables.
-    default: users
+    description: >-
+      The group that may read the shared gold tables. It must be a group of the account: Unity Catalog does not know the
+      group "users" of a workspace. Your own copy (dev) is for you alone.
+    default: account users
+  privacy_policy:
+    description: >-
+      "required", or "skip" for a copy with invented people. The policy needs a governed tag, which an admin of the account
+      creates once, see jobs/protect_people.py.
+    default: required
+  privacy_readers:
+    description: >-
+      A group of the account that may see the references to persons, for example of the people who answer data requests.
+      Empty: nobody except the identity that deploys.
+    default: ""
 
 artifacts:
   wheels:
@@ -56,6 +68,8 @@ targets:
   dev:
     mode: development # your name in front of every resource, triggers paused, one run at a time
     default: true
+    variables:
+      privacy_policy: skip # everyone in this copy is invented
 
   staging:
     # The release workflow deploys here first and runs the whole job once.
@@ -66,6 +80,12 @@ targets:
       catalog: niryat_staging
     workspace:
       root_path: ${var.deployments}/${bundle.target}
+    resources:
+      schemas:
+        gold:
+          grants: &readers
+            - principal: ${var.readers}
+              privileges: [USE_SCHEMA, SELECT, EXECUTE]
 
   prod:
     mode: production # checks that nothing is left over from development
@@ -78,3 +98,7 @@ targets:
         user_name: ${workspace.current_user.userName}
       - level: CAN_VIEW
         group_name: users
+    resources:
+      schemas:
+        gold:
+          grants: *readers
