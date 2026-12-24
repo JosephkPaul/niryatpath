@@ -8,7 +8,7 @@ dependencies = ["pyyaml>=6.0", "tradecore"]
 [project.optional-dependencies]
 # Databricks brings its own Spark. These are for the open-source run in Docker and for the tests.
 # PySpark does not work with pandas 3 yet, and Databricks has pandas 2 as well.
-local = ["delta-spark>=4.5,<4.6", "pandas>=2.3,<3", "psycopg[binary]>=3.3", "pyarrow>=21", "pyspark>=4.3,<4.4"]
+local = ["delta-spark>=4.5,<4.6", "pandas>=2.3,<4", "psycopg[binary]>=3.3", "pyarrow>=21", "pyspark>=4.3,<4.4"]
 # To count the pages of the PDF files that go to Genie.
 documents = ["tradecore[ingest]"]
 test = ["pytest>=8.4"]
