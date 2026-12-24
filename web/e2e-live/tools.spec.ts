@@ -56,5 +56,13 @@ test("the assistant answers with a source", async ({ page }) => {
   await expect(question).toBeVisible({ timeout: 180_000 });
   await question.fill("What duty does my buyer in Germany pay for cotton T-shirts?");
   await question.press("Enter");
-  await expect(page.getByText(/9\.6 ?%/).first()).toBeVisible({ timeout: 90_000 });
+  // The folded steps of the work name the duty too, so only visible text of the finished answer counts.
+  const answer = page.locator("article.answer").last();
+  await expect(answer.locator(".sources")).toBeVisible({ timeout: 90_000 });
+  await expect(
+    answer
+      .getByText(/9\.6 ?%/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
 });
