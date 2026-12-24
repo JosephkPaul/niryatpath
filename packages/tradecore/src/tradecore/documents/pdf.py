@@ -96,17 +96,49 @@ class _Box(NamedTuple):
     bottom: float
 
 
+@dataclass(slots=True, eq=False)
+class _Row:
+    """A table row and the borders of its cells."""
+
+    paragraph: Paragraph
+    boxes: list[_Box] = field(default_factory=list)
+    #: The cells with their own text. Empty if the borders do not fit the text.
+    cells: list[tuple[_Box, str]] = field(default_factory=list)
+    #: Cells that began in another row and reach into this one: left border and text.
+    from_above: list[tuple[float, str]] = field(default_factory=list)
+
+    @property
+    def middle(self) -> float:
+        return (self.boxes[0].top + self.boxes[0].bottom) / 2
+
+    def has_column(self, left: float) -> bool:
+        taken = [*(box.left for box, _ in self.cells), *(left for left, _ in self.from_above)]
+        return any(_is_near(left, other) for other in taken)
+
+    def split(self) -> None:
+        texts = self.paragraph.text.split(" | ")
+        if len(texts) == len(self.boxes):
+            self.cells = list(zip(self.boxes, texts, strict=True))
+
+    def write(self) -> None:
+        if self.from_above:
+            cells = [*((box.left, text) for box, text in self.cells), *self.from_above]
+            self.paragraph.text = " | ".join(text for _, text in sorted(cells, key=lambda cell: cell[0]))
+
+
 def read_paragraphs(path: Path, pages: Iterable[int]) -> list[Paragraph]:
     """All paragraphs of the given pages (counted from 1) in reading order."""
     import pypdfium2 as pdfium
 
     paragraphs: list[Paragraph] = []
+    rows: list[_Row] = []
     pdf = pdfium.PdfDocument(str(path))
     try:
         for number in pages:
             page = pdf[number - 1]
             text_page = page.get_textpage()
-            _append(paragraphs, _paragraphs(number, _lines(text_page), *rulings(page)))
+            new, rows = _paragraphs(number, _lines(text_page), *rulings(page), rows)
+            _append(paragraphs, new)
             text_page.close()
             page.close()
     finally:
@@ -162,11 +194,16 @@ def _is_same_line(last: _Char, following: _Char) -> bool:
 
 
 def _paragraphs(
-    page: int, lines: list[_Line], horizontal: Sequence[Segment], vertical: Sequence[Segment]
-) -> list[Paragraph]:
+    page: int,
+    lines: list[_Line],
+    horizontal: Sequence[Segment],
+    vertical: Sequence[Segment],
+    rows_before: Sequence[_Row],
+) -> tuple[list[Paragraph], list[_Row]]:
+    """The paragraphs of a page, and its table rows. A table can go on from the rows of the page before."""
     lines = [line for line in lines if not _is_page_number(line)]
     if not lines:
-        return []
+        return [], []
     vertical = [*vertical, *_missing_rules(horizontal, vertical)]
     for line in lines:
         line.cells = _cell(line.first, horizontal, vertical), _cell(line.last, horizontal, vertical)
@@ -178,7 +215,7 @@ def _paragraphs(
     paragraphs: list[Paragraph] = []
     cited_in: dict[str, Paragraph] = {}
     notes: list[tuple[str, Paragraph]] = []
-    rows: list[tuple[Paragraph, list[_Box]]] = []
+    rows: list[_Row] = []
     row: _Cell | None = None
     previous: _Line | None = None
     is_open = False
@@ -208,19 +245,25 @@ def _paragraphs(
             if line.note:
                 notes.append((line.note, new))
             elif cell:
-                rows.append((new, []))
+                rows.append(_Row(new))
         elif cell and row and not _is_near(cell[1], row[1]):
             paragraphs[-1].text += f" | {text}"
         else:
             paragraphs[-1].text += _LINE_END + text
-        if cell and rows and rows[-1][0] is paragraphs[-1]:
-            _add_boxes(rows[-1][1], line, horizontal, vertical)
+        if cell and rows and rows[-1].paragraph is paragraphs[-1]:
+            _add_boxes(rows[-1].boxes, line, horizontal, vertical)
         is_open = not (cell or _FINISHED.search(text))
         paragraphs[-1].is_open = is_open and line.last.x > right - 90
         cited_in.update(dict.fromkeys(line.marks, paragraphs[-1]))
         row, previous = last_cell or cell, line
+    for table_row in rows:
+        table_row.split()
+    joined = _join_header_levels(rows)
+    rows = [table_row for table_row in rows if table_row not in joined]
+    paragraphs = [p for p in paragraphs if not any(p is table_row.paragraph for table_row in joined)]
     _repeat_merged_cells(rows)
-    return _place_notes(paragraphs, notes, cited_in)
+    _continue_merged_cells(rows_before, rows, horizontal, vertical)
+    return _place_notes(paragraphs, notes, cited_in), rows
 
 
 def _add_boxes(
@@ -234,24 +277,83 @@ def _add_boxes(
             boxes.append(_Box(cell[1], cell[0], bottom))
 
 
-def _repeat_merged_cells(rows: Sequence[tuple[Paragraph, list[_Box]]]) -> None:
+def _join_header_levels(rows: Sequence[_Row]) -> list[_Row]:
+    """In a header, "Price below EUR 15,000" can stand over the two columns "Duty" and "Quota". One row names every
+    column in full: "Price below EUR 15,000: Duty". Returns the rows of a second level that are now part of the first."""
+    joined: list[_Row] = []
+    for number, row in enumerate(rows):
+        if len(row.cells) < 2 or row in joined:
+            continue
+        # The first column has one level only, so its cell is as high as the whole header.
+        header = row.boxes[0]
+        following = rows[number + 1] if number + 1 < len(rows) else row
+        second = [cell for cell in following.cells if following is not row]
+        if not all(_is_near(box.bottom, header.bottom) for box, _ in second):
+            second = []
+        cells = [*row.cells, *second]
+        upper = sorted(cell for cell in cells if _is_near(cell[0].top, header.top))
+        lower = [cell for cell in cells if cell not in upper]
+        if not all(_is_near(box.bottom, header.bottom) for box, _ in lower):
+            continue
+        columns: list[tuple[_Box, str]] = []
+        most = 0
+        for (box, text), after in itertools.zip_longest(upper, upper[1:]):
+            right = after[0].left if after else float("inf")
+            below = [
+                cell
+                for cell in lower
+                if _is_near(cell[0].top, box.bottom) and box.left - 3 < cell[0].left < right - 3
+            ]
+            columns += [(part, f"{text}: {name}") for part, name in below] or [(box, text)]
+            most = max(most, len(below))
+        if most < 2 or len(columns) != len(lower) + sum(_is_near(b.bottom, header.bottom) for b, _ in upper):
+            continue
+        row.cells = [(box._replace(top=header.top), text) for box, text in sorted(columns)]
+        row.boxes = [box for box, _ in row.cells]
+        row.paragraph.text = " | ".join(text for _, text in row.cells)
+        if second:
+            joined.append(following)
+    return joined
+
+
+def _repeat_merged_cells(rows: Sequence[_Row]) -> None:
     """A cell can reach over several rows, such as "No concession" for all years. Its text stands in one of them only,
     and the numbers of the others would move into the wrong column. So every row with several cells gets it, but no
     long texts."""
-    tables = [(row, boxes, row.text.split(" | ")) for row, boxes in rows]
-    tables = [(row, boxes, texts) for row, boxes, texts in tables if boxes and len(boxes) == len(texts)]
-    for row, boxes, texts in tables:
-        if len(texts) < 2:
+    for row in rows:
+        if len(row.cells) < 2:
             continue
-        middle = (boxes[0].top + boxes[0].bottom) / 2
-        cells = list(zip((box.left for box in boxes), texts, strict=True))
-        for other, other_boxes, other_texts in tables:
-            for box, text in zip(other_boxes, other_texts, strict=True):
-                is_taken = any(_is_near(box.left, left) for left, _ in cells)
-                if other is not row and box.bottom < middle < box.top and len(text) <= 40 and not is_taken:
-                    cells.append((box.left, text))
-        if len(cells) > len(texts):
-            row.text = " | ".join(text for _, text in sorted(cells, key=lambda cell: cell[0]))
+        for other in rows:
+            for box, text in other.cells:
+                is_beside = other is not row and box.bottom < row.middle < box.top
+                if is_beside and len(text) <= 40 and not row.has_column(box.left):
+                    row.from_above.append((box.left, text))
+    for row in rows:
+        row.write()
+
+
+def _continue_merged_cells(
+    before: Sequence[_Row], rows: Sequence[_Row], horizontal: Sequence[Segment], vertical: Sequence[Segment]
+) -> None:
+    """A table that goes on after a page break repeats its title, but a cell over several rows is empty there. Its text
+    stands on the page before."""
+    if not (before and rows) or rows[0].paragraph.text not in [row.paragraph.text for row in before]:
+        return
+    filled = [box for row in rows for box in row.boxes]
+    for left, text in before[-1].from_above:
+        top: float | None = None
+        for row in rows:
+            if len(row.cells) < 2 or row.has_column(left):
+                continue
+            cell = _cell(_Char("", left + 2, row.middle, 0, is_tab=False), horizontal, vertical)
+            if not cell or any(_is_near(b.left, cell[1]) and _is_near(b.top, cell[0]) for b in filled):
+                continue
+            # Only the first empty cell of the column goes on from the page before.
+            top = cell[0] if top is None else top
+            if _is_near(cell[1], left) and _is_near(cell[0], top):
+                row.from_above.append((left, text))
+    for row in rows:
+        row.write()
 
 
 def _missing_rules(horizontal: Sequence[Segment], vertical: Sequence[Segment]) -> Iterator[Segment]:
@@ -353,7 +455,7 @@ def _text(line: _Line, vertical: Sequence[Segment]) -> str:
     for number, char in enumerate(line.chars):
         before = line.chars[number - 1] if number else None
         if before and any(
-            before.x < rule.at <= char.x and rule.start <= char.y <= rule.end
+            min(before.x, char.x) < rule.at <= max(before.x, char.x) and rule.start <= char.y <= rule.end
             for rule in vertical
             if not char.is_tab
         ):
