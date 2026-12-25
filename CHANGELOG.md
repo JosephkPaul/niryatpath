@@ -61,6 +61,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The live version searches with the question and with the words that a law would use, and checks numbers together with their
+  units. When the texts do not answer a question, it says so and names the rules that come closest.
+- Answers say when a law or the agreement is not in force yet.
+- GitHub tests pull requests, and `main` only when somebody asks for it, because the free minutes are limited.
 - The app opens as one screen with the assistant. All other pages, and the official news, are behind one link, "More tools".
 - Words that nobody understands are no longer called off topic, and words that fit several products say so.
 - The local model for answers is Gemma 4 E4B instead of Qwen 2.5 7B. A model on a laptop no longer writes export plans.
@@ -73,6 +77,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The live version refused PDFs that had arrived completely, when somebody added them for the first time.
+- PDFs in the live version can be read in browsers that are a year old. A lost connection, an ended session and a tab from before
+  a release say how to go on. The number of a footnote no longer changes the number before it.
+- Titles of articles that stand close to their text are recognised.
+- The nightly backup works for a database of any size, and the way back is described and tested.
+- Deleted people, files and unfinished uploads leave no PDFs in the storage of the live version.
 - The note about wine says clearly that wine under 2.50 euro a bottle gets no lower duty.
 - In tables of the agreement, a cell over several rows stands in each of them. Before, numbers of the duty tables for wine and
   cars stood in the wrong column. This also works for a table that goes on after a page break.
