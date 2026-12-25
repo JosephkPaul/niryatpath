@@ -10,9 +10,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { wordsFor } from "../src/ask.ts";
 import { Database } from "../src/db.ts";
-import type { Env } from "../src/env.ts";
-import { Models } from "../src/models.ts";
 import { BEST, search, sortHits } from "../src/search.ts";
+import { env, models } from "./check-models.ts";
 
 interface Question {
   id: string;
@@ -22,18 +21,7 @@ interface Question {
   right: string[];
 }
 
-const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN, DATABASE_URL } = process.env;
-const AI = {
-  run: (model: string, input: object) =>
-    fetch(`https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${model}`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${CLOUDFLARE_AI_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify(input),
-    }),
-};
-const env = { AI, DATABASE_URL } as unknown as Env;
 const db = new Database(env);
-const models = new Models(env);
 const questions: Question[] = JSON.parse(
   await readFile(join(import.meta.dirname, "../../evals/live-search.json"), "utf-8"),
 );

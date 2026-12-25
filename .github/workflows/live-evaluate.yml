@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: edge/package-lock.json
       - run: npm ci --omit=dev --no-audit --no-fund
         working-directory: edge
-      - run: node dev/evaluate-live.ts
+      - run: node dev/check-models.ts
         working-directory: edge
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
