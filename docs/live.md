@@ -230,7 +230,7 @@ People add the same PDFs once more: the list shows them as "Not complete". Delet
 | "The free answers for today are used up" | nothing is broken. It goes on at 05:30 Indian time |
 | The tools never wake up | the log of the service in Render, and the 750 hours of the month in "Billing" |
 | Every page says that something went wrong | Neon: its 100 computing hours or 5 GB of traffic may be used up until the next month |
-| `sorting_failed` in the log | the sorting model did not answer. Answers still come, with the order of the search |
+| `sorting_failed` in the log | the sorting model did not answer. Answers still come, with the order of the search. If it is in the log for every question, Cloudflare may have taken the model away: `node dev/check-models.ts` in `edge/` tells |
 
 **Change a key**: set it again with `gh secret set`, change it in Render if it is there too, and start a release. A new
 `JWT_SECRET` signs everybody out. `live-setup.cmd <account ID> new` changes all keys. The app stands still from then until Render has

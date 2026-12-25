@@ -57,7 +57,9 @@ follow [Semantic Versioning](https://semver.org/).
 - The live version on free plans (`edge/`): sign-in with a code by email, own PDFs with scans, answers that cite the page, and the
   page beside the answer with the passage marked. Every number of an answer has to stand in the passages that the model read.
 - The agreement and the EU laws beside the PDFs of the users, so that one question can search both.
-- Release of the live version with one command, and an encrypted backup every night.
+- Release of the live version with one command, and an encrypted backup every night. Every Sunday it is brought back into an empty
+  database for practice, and a release stops if a model does not answer.
+- 110 questions that measure the search with the models of the live version.
 
 ### Changed
 
@@ -81,7 +83,9 @@ follow [Semantic Versioning](https://semver.org/).
 - PDFs in the live version can be read in browsers that are a year old. A lost connection, an ended session and a tab from before
   a release say how to go on. The number of a footnote no longer changes the number before it.
 - Titles of articles that stand close to their text are recognised.
-- The nightly backup works for a database of any size, and `docs/live.md` describes the way back.
+- The nightly backup works for a database of any size, and `docs/live.md` describes the way back. The first practice showed that
+  a new database refused the rights of Neon's own roles, so these are left out now.
+- The live version sorts the passages that it found. Before, Cloudflare did not know the model, and the search went on without it.
 - Deleted people, files and unfinished uploads leave no PDFs in the storage of the live version.
 - The note about wine says clearly that wine under 2.50 euro a bottle gets no lower duty.
 - In tables of the agreement, a cell over several rows stands in each of them. Before, numbers of the duty tables for wine and

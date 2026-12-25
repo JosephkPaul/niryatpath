@@ -4,9 +4,6 @@ name: Measure the live search
 # takes about 1,700 of the 10,000 free units of a day, so start it in the evening, Indian time, and only after a change of the search.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-jh35l0]
-    paths: [edge/src/**, edge/dev/evaluate-live.ts, .github/workflows/live-evaluate.yml]
 
 permissions:
   contents: read
@@ -26,7 +23,7 @@ jobs:
           cache-dependency-path: edge/package-lock.json
       - run: npm ci --omit=dev --no-audit --no-fund
         working-directory: edge
-      - run: node dev/check-models.ts
+      - run: node dev/evaluate-live.ts
         working-directory: edge
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
