@@ -86,6 +86,7 @@ follow [Semantic Versioning](https://semver.org/).
 - The nightly backup works for a database of any size, and `docs/live.md` describes the way back. The first practice showed that
   a new database refused the rights of Neon's own roles, so these are left out now.
 - The live version sorts the passages that it found. Before, Cloudflare did not know the model, and the search went on without it.
+- People who are invited to the live version get an email that says how to sign in. The operator can send it again.
 - Deleted people, files and unfinished uploads leave no PDFs in the storage of the live version.
 - The note about wine says clearly that wine under 2.50 euro a bottle gets no lower duty.
 - In tables of the agreement, a cell over several rows stands in each of them. Before, numbers of the duty tables for wine and

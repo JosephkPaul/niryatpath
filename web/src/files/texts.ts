@@ -130,10 +130,12 @@ export const texts = {
     signOut: "Sign out",
     people: "People who can use NiryatPath",
     peopleLead:
-      "They sign in with a code by email, so nobody needs a password. Tell them the address of this page.",
+      "Everybody you invite gets an email with the address of NiryatPath. They sign in with a code by email, so nobody needs a password.",
     name: "Name",
     invite: "Invite",
-    invited: (name: string) => `${name} can sign in now.`,
+    invited: (name: string) =>
+      `${name} can sign in now, and the invitation is on its way. It may land in the spam folder.`,
+    sendAgain: "Send the invitation again",
     operator: "Operator",
     remove: (name: string) => `Remove ${name}`,
     removeTitle: (name: string) => `Remove ${name}?`,

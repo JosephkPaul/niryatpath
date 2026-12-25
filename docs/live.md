@@ -226,7 +226,7 @@ People add the same PDFs once more: the list shows them as "Not complete". Delet
 
 | You see | Look here first |
 |---|---|
-| No code arrives | the Worker's log in Cloudflare, `code_not_sent`. Gmail stops an app password when the password of the account changes |
+| No code or invitation arrives | first the spam folder, then the Worker's log in Cloudflare, `code_not_sent` or `invitation_not_sent`. Gmail stops an app password when the password of the account changes |
 | "The free answers for today are used up" | nothing is broken. It goes on at 05:30 Indian time |
 | The tools never wake up | the log of the service in Render, and the 750 hours of the month in "Billing" |
 | Every page says that something went wrong | Neon: its 100 computing hours or 5 GB of traffic may be used up until the next month |

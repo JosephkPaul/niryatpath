@@ -19,7 +19,7 @@ import {
 } from "./files.ts";
 import { done, json, Problem, readJson, uuid } from "./http.ts";
 import { Models } from "./models.ts";
-import { account, invite, listPeople, remove, sendCode, signIn } from "./people.ts";
+import { account, invite, listPeople, remove, sendCode, sendInvitation, signIn } from "./people.ts";
 import { currentPerson, refuseOtherSites, sessionCookie } from "./session.ts";
 import { Storage } from "./storage.ts";
 import "./warm.ts";
@@ -77,6 +77,10 @@ const ROUTES: Record<string, Handler> = {
   "GET people": async ({ db, person }) => json(await listPeople(db, person)),
   "POST people": async ({ request, db, person }) =>
     json(await invite(db, person, await readJson<Person>(request)), { status: 201 }),
+  "POST people/*/invitation": async ({ request, env, db, person, id }) => {
+    await sendInvitation(env, db, person, id, new URL(request.url).origin);
+    return done();
+  },
   "DELETE people/*": async ({ db, storage, person, id, later }) => {
     await remove(db, storage, person, id, later);
     return done();

@@ -40,6 +40,7 @@ export const people = {
   signIn: (email: string, code: string) => read<void>("post", "sign-in", { email, code }),
   signOut: () => read<void>("post", "sign-out"),
   invite: (email: string, name: string) => read<Person>("post", "people", { email, name }),
+  sendInvitation: (id: string) => read<void>("post", `people/${id}/invitation`),
   remove: (id: string) => read<void>("delete", `people/${id}`),
 };
 
