@@ -245,6 +245,8 @@ npm --prefix web ci; npm --prefix web run build:live; npm --prefix edge ci; npm 
 Open http://localhost:8787 and sign in as `owner@example.com`. The code is printed in the window. This uses made-up answers.
 The top of [edge/dev/start.ts](../edge/dev/start.ts) shows how to use open models, a real PostgreSQL and both tools.
 [edge/dev/evaluate.ts](../edge/dev/evaluate.ts) measures the search with real trade documents.
+"Measure the live search" (`gh workflow run live-evaluate.yml`) does it with the models and the texts of the live version. It takes
+about 1,700 units of the day.
 
 ### All three parts
 

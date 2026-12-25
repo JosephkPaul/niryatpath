@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-jh35l0]
-    paths: [edge/dev/evaluate-live.ts, .github/workflows/live-evaluate.yml]
+    paths: [edge/src/**, edge/dev/evaluate-live.ts, .github/workflows/live-evaluate.yml]
 
 permissions:
   contents: read
