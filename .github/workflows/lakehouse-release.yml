@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: lakehouse-release
@@ -36,8 +35,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: staging
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # v1.32.0
       - run: databricks bundle validate --target staging
@@ -52,8 +56,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production # with a reviewer in the settings of this environment, two people have to agree
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # v1.32.0
       - run: databricks bundle deploy --target prod

@@ -18,7 +18,7 @@ const CITATION = /\[(\d{1,2})\]/g;
 /** "[1, 3]", "[1-3]", "[1, page 6]", "(passage 1)" and "【1】" are other ways to write the same. */
 const LOOSE_CITATION =
   /(?:[[【]\s*(?:(?:sources?|passages?)\s*)?|\((?:sources?|passages?)\s*)(\d{1,2}(?:\s*[,;–-]\s*\d{1,2})*)(?:,\s*pages? [\d –-]+)?\s*[\]】)]/gi;
-const LIST_MARKER = /^\s*(?:[-*•]\s+)?(?:\d{1,2}[.)]\s+)?/;
+const LIST_MARKER = /^\s*(?:[-*•]\s+)?(?:\d{1,2}[.)](?:\s+|$))?/;
 /** Citations behind the full stop still belong to their sentence. */
 const SENTENCE_END = /(?<=[.!?।](?:["”’)]|\s?\[\d{1,2}\])*)\s+(?=[^\s[])/;
 /** "Art. 5" and "Rs. 500" do not end a sentence. */
@@ -54,6 +54,25 @@ function tidyCitations(text: string): string {
       .join(""),
   );
 }
+
+/** Web addresses, e-mail addresses and bank accounts. An invented one can send money or a password to a stranger. */
+const CONTACT =
+  /(?:https?:\/\/|www\.)[^\s<>"”’)\]]*[^\s<>"”’)\].,;:]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[A-Z]{2}\d{2}(?: ?[A-Z\d]{4}){3,7}(?: ?[A-Z\d]{1,3})?\b/g;
+const close = (text: string) => text.replace(/\s/g, "").toLowerCase();
+
+/**
+ * Some models write "$1.5 \text{ mg/kg}$", as in a scientific paper. People cannot read that, and the check would take the
+ * sentence out, because it looks like a price in dollars.
+ */
+const tidyFormulas = (text: string) =>
+  text.replace(/\$([^$\n]*\\[^$\n]*)\$/g, (_, formula: string) =>
+    formula
+      .replace(/\\(?:text|mathrm|textbf)\s*\{([^{}]*)\}/g, "$1")
+      .replace(/\\(?:leq?|geq?|times)\b/g, (sign) => ({ l: "≤", g: "≥", t: "×" })[sign.charAt(1)] ?? "")
+      .replace(/\\([%$€#&,])/g, (_, sign: string) => (sign === "," ? " " : sign))
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
 
 /** What a text says: "3 year", "12 %", "2027-6-30 date". */
 function claims(text: string): Set<string> {
@@ -92,6 +111,12 @@ class Known {
           return said.has(`${value} ${unit}`) || (unit !== "date" && said.has(`${value} `));
         }),
     );
+  }
+
+  /** Copied from one of these sources, or from the question. */
+  hasContact(contact: string, sources: number[]): boolean {
+    const texts = [this.#context, ...sources.map((source) => this.#passages[source - 1] ?? "")];
+    return texts.some((text) => close(text).includes(close(contact)));
   }
 
   #of(source: number): Set<string> {
@@ -133,8 +158,13 @@ export function checkAnswer(answer: string, passages: string[], context: string)
       // Only numbers of passages, or "The passages [1][2] do not say": neither tells anything.
       const plain = sentence.replace(CITATION, "");
       const isEmpty = cited.length > 0 && (!/\p{L}{2}/u.test(plain) || SAYS_NOTHING.test(plain));
-      if (isEmpty) return SAYS_NOTHING.test(plain) ? [plain.replace(/[\s,]+(?=[.!]?$)/, "")] : [];
-      if (isInvented || !facts.every((fact) => known.has(fact, real.length > 0 ? real : everywhere))) {
+      if (isEmpty)
+        return SAYS_NOTHING.test(plain) ? [plain.replace(/\s+/g, " ").replace(/[ ,]+(?=[.!]?$)/, "")] : [];
+      const near = real.length > 0 ? real : everywhere;
+      const isKnown =
+        facts.every((fact) => known.has(fact, near)) &&
+        (plain.match(CONTACT) ?? []).every((contact) => known.hasContact(contact, near));
+      if (isInvented || !isKnown) {
         removed += 1;
         return [];
       }
@@ -149,7 +179,7 @@ export function checkAnswer(answer: string, passages: string[], context: string)
       .join(" ");
   }
 
-  const lines = tidyCitations(answer)
+  const lines = tidyCitations(tidyFormulas(answer))
     .split("\n")
     .map(checkLine)
     .filter((line) => line !== null);

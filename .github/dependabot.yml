@@ -7,39 +7,61 @@ updates:
     groups:
       python-minor:
         update-types: [minor, patch]
+    cooldown:
+      default-days: 7
   - package-ecosystem: npm
     directory: /web
     schedule: {interval: monthly}
     groups:
       web-minor:
         update-types: [minor, patch]
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directory: /edge
+    schedule: {interval: monthly}
+    groups:
+      edge-minor:
+        update-types: [minor, patch]
+    cooldown:
+      default-days: 7
   - package-ecosystem: maven
     directory: /services/rules-engine
     schedule: {interval: monthly}
     groups:
       java-minor:
         update-types: [minor, patch]
+    cooldown:
+      default-days: 7
   - package-ecosystem: docker
     directories: [/services, /services/rules-engine, /web, /lakehouse, /infra/compose]
     schedule: {interval: monthly}
     groups:
       images:
         patterns: ["*"]
+    cooldown:
+      default-days: 7
   - package-ecosystem: docker-compose
-    directories: [/infra/compose, /infra/aws/local]
+    directories: [/infra/compose, /infra/aws/local, /infra/live]
     schedule: {interval: monthly}
     groups:
       compose-images:
         patterns: ["*"]
+    cooldown:
+      default-days: 7
   - package-ecosystem: opentofu
     directories: [/infra/aws, /infra/aws/bootstrap]
     schedule: {interval: monthly}
     groups:
       infrastructure:
         patterns: ["*"]
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
     groups:
       actions:
         patterns: ["*"]
+    cooldown:
+      default-days: 7

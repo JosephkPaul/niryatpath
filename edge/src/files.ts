@@ -19,6 +19,7 @@ import {
   PASSAGES,
 } from "./budget.ts";
 import { type Database, type Statement, sql } from "./db.ts";
+import { shown, visible } from "./guard.ts";
 import { invalid, limitReached, notFound, text, whole } from "./http.ts";
 import { embeddingUnits, type Models, OutOfUnits, tokens } from "./models.ts";
 import type { Storage } from "./storage.ts";
@@ -53,7 +54,7 @@ export async function createFile(
   person: string,
   body: Partial<NewFile>,
 ): Promise<UploadTicket> {
-  const name = storable(text(body.name, "name of the file", 200));
+  const name = text(shown(body.name), "name of the file", 200);
   const bytes = whole(body.bytes, "size of the file", 1, LIMITS.bytes);
   const pages = whole(body.pages, "number of pages", 1, LIMITS.pages);
   // One person's requests wait for each other here, so two at once cannot both take the last place.
@@ -80,18 +81,16 @@ export async function createFile(
   return { file, upload_url: await storage.uploadUrl(person, file.id, bytes) };
 }
 
-/** PostgreSQL has no zero character and no half of a pair in its texts, and some PDFs do. */
-const storable = (value: string) => value.replaceAll("\u0000", "").toWellFormed();
-
-function checkedPassage(passage: Partial<Passage>, pages: number) {
+function checkedPassage(passage: Partial<Passage> | null, pages: number) {
+  if (typeof passage !== "object" || passage === null) throw invalid("A passage is not readable.");
   const boxes = Array.isArray(passage.boxes) ? passage.boxes.slice(0, 8) : [];
   if (!boxes.every((box) => Array.isArray(box) && box.length === 4 && box.every(Number.isFinite))) {
     throw invalid("The places on the page are not readable.");
   }
   return {
     page: whole(passage.page, "page", 1, pages),
-    heading: storable(String(passage.heading ?? "").slice(0, 200)),
-    text: storable(text(passage.text, "text", LIMITS.passageLength)),
+    heading: visible(String(passage.heading ?? "").slice(0, 200)),
+    text: text(shown(passage.text), "text", LIMITS.passageLength),
     boxes,
     scanned: passage.scanned === true,
   };

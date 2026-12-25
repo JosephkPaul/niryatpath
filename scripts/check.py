@@ -187,6 +187,12 @@ def static_checks(web: Path) -> list[Check]:
             ROOT / "services/rules-engine",
             minutes=15,
         ),
+        Check("security scan", [[PYTHON, "scripts/scan.py"]]),
+        Check(
+            "live app",
+            [[NPM, "--prefix", "../web", "run", "build:live"], [NPM, "run", "check"], [NPM, "test"]],
+            ROOT / "edge",
+        ),
         Check(
             "web",
             [
@@ -252,6 +258,7 @@ def system_checks(engine: str, app: str, env: dict[str, str]) -> list[Check]:
     return [
         Check("engine contract", [[PYTHON, *contract]], env={"NIRYAT_TEST_ENGINE_URL": engine}),
         Check("answer quality", [[PYTHON, "-m", "niryat_api.cli", *evaluation]], env=own_state),
+        Check("random requests", [[PYTHON, "scripts/random_requests.py", app]]),
         Check(
             "browser journeys",
             [[NPM, "run", "e2e", "--", "--trace", "off", "--reporter=line"]],

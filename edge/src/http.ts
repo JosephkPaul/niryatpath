@@ -49,10 +49,37 @@ export function json(
 export const done = (headers: Record<string, string> = {}) =>
   new Response(null, { status: 204, headers: { ...PRIVATE, ...headers } });
 
+/** Far more than twelve passages with their places on the page, and far less than the memory of a Worker (128 MB). */
+const LONGEST_REQUEST = 256 * 1024;
+
+/**
+ * Reads the content, and stops as soon as it is too long. The announced length is not enough, because a visitor can leave it out.
+ * Without this limit, somebody who has not even signed in could send 100 MB again and again.
+ */
+async function contentOf(request: Request): Promise<string> {
+  const decoder = new TextDecoder();
+  let content = "";
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.byteLength;
+    if (size > LONGEST_REQUEST) throw new Problem(413, "too_large", "This is too much at once.");
+    content += decoder.decode(part, { stream: true });
+  }
+  return content;
+}
+
 export async function readJson<T>(request: Request): Promise<Partial<T>> {
-  const body = await request.json().catch(() => null);
+  const body = jsonOf(await contentOf(request));
   if (typeof body !== "object" || body === null) throw invalid("The request has no readable content.");
   return body as Partial<T>;
+}
+
+function jsonOf(content: string): unknown {
+  try {
+    return JSON.parse(content);
+  } catch {
+    return null;
+  }
 }
 
 /** A trimmed text of a sensible length. */

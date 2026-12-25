@@ -85,9 +85,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -134,9 +134,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -175,9 +175,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -264,9 +264,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -348,9 +348,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -393,9 +393,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -435,9 +435,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -502,9 +502,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -547,9 +547,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -589,9 +589,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -639,9 +639,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -740,9 +740,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -830,9 +830,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -873,9 +873,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -924,9 +924,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -958,9 +958,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1002,9 +1002,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1067,9 +1067,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1131,9 +1131,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1174,9 +1174,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1231,9 +1231,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1300,9 +1300,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1372,9 +1372,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1406,9 +1406,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1452,9 +1452,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1525,9 +1525,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1578,9 +1578,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1640,9 +1640,9 @@
      "422": {
       "description": "Validation Error",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2924,19 +2924,6 @@
      "foreign_value"
     ],
     "title": "Figures"
-   },
-   "HTTPValidationError": {
-    "properties": {
-     "detail": {
-      "items": {
-       "$ref": "#/components/schemas/ValidationError"
-      },
-      "type": "array",
-      "title": "Detail"
-     }
-    },
-    "type": "object",
-    "title": "HTTPValidationError"
    },
    "Heard": {
     "properties": {
@@ -4420,7 +4407,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0.0
+        "minimum": 0.0001
        },
        {
         "type": "string"
@@ -4435,7 +4422,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0.0
+        "minimum": 0.0001
        },
        {
         "type": "string"
@@ -4450,7 +4437,7 @@
       "anyOf": [
        {
         "type": "number",
-        "exclusiveMinimum": 0.0
+        "minimum": 0.0001
        },
        {
         "type": "string"
@@ -5672,46 +5659,6 @@
     "title": "ToolResult",
     "description": "What a tool returns: short facts for the model and the reader, complete data for programs."
    },
-   "ValidationError": {
-    "properties": {
-     "loc": {
-      "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
-      },
-      "type": "array",
-      "title": "Location"
-     },
-     "msg": {
-      "type": "string",
-      "title": "Message"
-     },
-     "type": {
-      "type": "string",
-      "title": "Error Type"
-     },
-     "input": {
-      "title": "Input"
-     },
-     "ctx": {
-      "type": "object",
-      "title": "Context"
-     }
-    },
-    "type": "object",
-    "required": [
-     "loc",
-     "msg",
-     "type"
-    ],
-    "title": "ValidationError"
-   },
    "YearRow": {
     "properties": {
      "year": {
@@ -5763,6 +5710,44 @@
      "saving"
     ],
     "title": "YearRow"
+   },
+   "Problem": {
+    "title": "Problem",
+    "type": "object",
+    "required": [
+     "type",
+     "title",
+     "status",
+     "detail"
+    ],
+    "properties": {
+     "type": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "field": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
    }
   }
  }

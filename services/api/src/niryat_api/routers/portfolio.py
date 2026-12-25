@@ -20,13 +20,17 @@ from niryat_api.errors import NotFound, Unprocessable
 router = APIRouter(prefix="/my", tags=["my business"])
 
 
+#: The database keeps four decimal places. Something smaller would be saved as 0, and a price of 0 could never be read again.
+Amount = Annotated[Decimal, Field(ge=Decimal("0.0001"))]
+
+
 class ProductForm(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     code: str = Field(pattern=r"^\d{6,10}$")
     destination: str = Field(default="DE", pattern=r"^[A-Z]{2}$")
-    ex_works_price: Decimal | None = Field(default=None, gt=0)
-    fob_price: Decimal | None = Field(default=None, gt=0)
-    net_weight_kg: Decimal | None = Field(default=None, gt=0)
+    ex_works_price: Amount | None = None
+    fob_price: Amount | None = None
+    net_weight_kg: Amount | None = None
     rule_id: str | None = Field(default=None, max_length=200)
     operations: list[str] = Field(default_factory=list, max_length=60)
     materials: list[origin.MaterialInput] = Field(default_factory=list, max_length=200)

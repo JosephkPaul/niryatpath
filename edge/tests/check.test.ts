@@ -48,6 +48,101 @@ describe("the check of an answer", () => {
     expect(check(`This is so ${written}.`).text).toBe(`This is so ${meant}.`);
   });
 
+  test("reads a number that has two meanings in the way that fits", () => {
+    const passages = ["It may weigh 1000 kg."];
+    expect(checkAnswer("It may weigh 1.000 kg [1].", passages, "").removed).toBe(0);
+    expect(checkAnswer("It may weigh 2.000 kg [1].", passages, "").removed).toBe(1);
+  });
+
+  test.each([
+    ["at most $1.5 \\text{ mg/kg}$ of lead", "at most 1.5 mg/kg of lead"],
+    ["a duty of $7.4\\%$", "a duty of 7.4%"],
+    ["$\\le 1.5 \\mathrm{mg/kg}$ of lead", "≤ 1.5 mg/kg of lead"],
+  ])("reads the formula %s", (written, meant) => {
+    const passages = ["At most 1.5 mg/kg of lead. The duty is 7.4 %."];
+    expect(checkAnswer(`It is ${written} [1].`, passages, "")).toMatchObject({
+      text: `It is ${meant} [1].`,
+      removed: 0,
+    });
+  });
+
+  test("two prices in dollars are no formula", () => {
+    const answer = "It costs $20 or $30 [1].";
+    expect(checkAnswer(answer, ["It costs $20 or $30."], "").text).toBe(answer);
+  });
+
+  test("needs a number in one of the cited passages, and not in any other", () => {
+    expect(check("Keep them for three years [1][2].").removed).toBe(0);
+    expect(check("Keep them for three years [2].").removed).toBe(1);
+    // Without a citation in the sentence, every passage counts.
+    expect(check("Keep them for three years. This is a rule [1].").removed).toBe(0);
+  });
+
+  test("knows that in a table the unit stands above the number", () => {
+    const passages = ["Rate in per cent: shirts 12 and socks 8, from 1 May 2027"];
+    expect(checkAnswer("Shirts pay 12 % [1].", passages, "").removed).toBe(0);
+    expect(checkAnswer("Shirts pay 13 % [1].", passages, "").removed).toBe(1);
+    expect(checkAnswer("Shirts pay it from 2 May 2027 [1].", passages, "").removed).toBe(1);
+  });
+
+  test("lets an answer name every article that was read, but no other", () => {
+    expect(check("See also Article 3.18 [2].").removed).toBe(0);
+    expect(check("See also Article 4.17 [2].").removed).toBe(1);
+  });
+
+  test("lists the used passages in their order", () => {
+    expect(check("The limit is EUR 6,000 [2]. Keep them for three years [1].").used).toEqual([1, 2]);
+  });
+
+  test("takes a line out completely, and leaves one empty line between two paragraphs", () => {
+    expect(check("- Pay EUR 500 [1].\n- Keep them [1].\n\n\n\nAlways [1].").text).toBe(
+      "- Keep them [1].\n\nAlways [1].",
+    );
+  });
+
+  test("keeps the number of a list with its sentence", () => {
+    expect(check("1. Keep them [1].\n12. Always [1].").text).toBe("1. Keep them [1].\n12. Always [1].");
+    expect(check("1. Pay EUR 500 [1].\n2. Keep them [1].").text).toBe("2. Keep them [1].");
+    expect(check("1. Ask your broker.\n2. Keep them [1].").text).toBe(
+      "1. Ask your broker. (no source)\n2. Keep them [1].",
+    );
+  });
+
+  test("a citation without a statement proves nothing", () => {
+    expect(check("[1][2]")).toEqual({ text: "", used: [], removed: 0 });
+    expect(check("The passages [1][2] do not name toys [1].")).toEqual({
+      text: "The passages do not name toys.",
+      used: [],
+      removed: 0,
+    });
+  });
+
+  test("marks a statement of its own, but not one about the texts", () => {
+    expect(check("Keep it **always.**\nThe limit is EUR 6,000 [2].").text).toBe(
+      "Keep it **always.** (no source)\nThe limit is EUR 6,000 [2].",
+    );
+    for (const word of ["passage", "text", "document", "file", "source"]) {
+      expect(check(`Another ${word} may help. `).text).toBe(`Another ${word} may help.`);
+    }
+  });
+
+  test("lets only addresses pass that a cited passage or the question has", () => {
+    const passages = [
+      "Write to desk@customs.example or see www.customs.example/forms.",
+      "IBAN GB00 TEST 0000 1234.",
+    ];
+    const removed = (answer: string) => checkAnswer(answer, passages, "I am me@home.example").removed;
+    expect(removed("Write to Desk@Customs.example [1].")).toBe(0);
+    expect(removed("See www.customs.example/forms. [1]")).toBe(0);
+    expect(removed("They answer to me@home.example [1].")).toBe(0);
+    expect(removed("Pay to GB00 TEST 0000 1234 [2].")).toBe(0);
+    expect(removed("Pay to GB00 TEST 0000 1234 [1].")).toBe(1);
+    expect(removed("Write to desk@customs.example [2].")).toBe(1);
+    expect(removed("Write to help@customs.example [1].")).toBe(1);
+    expect(removed("See https://customs-login.example/x [1].")).toBe(1);
+    expect(removed("Ask at desk@other.example.")).toBe(1);
+  });
+
   test("reads 6,000 and 6000 as the same number", () => {
     expect(check("The limit is EUR 6000 [2].").removed).toBe(0);
     expect(check("The limit is EUR 60,000 [2].").removed).toBe(1);
