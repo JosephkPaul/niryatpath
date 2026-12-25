@@ -32,7 +32,7 @@ These need more time or a graphics card, so a person starts them, before a relea
 | Evaluation of answers | How many answers are right, and do they name the right page? | [evals](../evals/README.md) |
 | Attacks on the model | How many hidden orders does the assistant obey? | [evals](../evals/README.md) |
 | Mutation | Would the tests notice a mistake? They notice 91 of 100 in the guardrails | `npm run test:mutations` in `edge/`. It changes the files for some minutes and puts them back, so commit first |
-| Load | What happens when ten people work at once? Without the models, half of the questions take under 0.5 s, 95 % under 0.9 s | `node dev/load.ts --people 10 --seconds 20` in `edge/` |
+| Load | What happens when ten people work at once? Without the models, half of the questions take about 0.5 s, 95 % under 0.9 s | `node dev/load.ts --people 10 --seconds 20` in `edge/` |
 
 After a release, the workflow opens the live pages. If they do not work, it goes back to the version before (see [live.md](live.md)).
 

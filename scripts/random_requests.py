@@ -1,4 +1,4 @@
-"""Sends about 1,300 random and broken requests to every address of a running API, with Schemathesis.
+"""Sends about 2,700 random and broken requests to every address of a running API, with Schemathesis.
 
     uv run python scripts/random_requests.py http://127.0.0.1:8000
 
