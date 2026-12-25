@@ -15,7 +15,7 @@ It runs what CI runs, on a laptop and without an account or a key. Single parts:
 | Kind | Question that it answers | Where | How many, 25 December 2026 |
 | --- | --- | --- | ---: |
 | Types and style | Does everything fit together? | mypy, tsc, ruff, biome | every file |
-| Unit | Does one function do its job? | `services/api/tests`, `packages/*/tests`, `edge/tests`, `web/tests`, JUnit | Python 859, TypeScript 379, Java 51, with the four kinds below |
+| Unit | Does one function do its job? | `services/api/tests`, `packages/*/tests`, `edge/tests`, `web/tests`, JUnit | Python 882, TypeScript 379, Java 51, with the four kinds below |
 | Property | Does a rule hold for hundreds of invented inputs? | `edge/tests/properties.test.ts`, Hypothesis in `packages` | 7 rules in TypeScript, each with 60 to 2,000 inputs |
 | Integration | Do the program and a real database fit together? | `edge/tests/files.test.ts` with PostgreSQL in memory (PGlite), `test_postgres.py` | 27 and 7 |
 | Contract | Do two programs understand each other? | `test_engine_contract.py` (Python and Java), `web/openapi.json` (Python and TypeScript) | every address and field |
