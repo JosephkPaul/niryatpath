@@ -150,6 +150,9 @@ button.cite {
   border-inline-start: 3px solid var(--line);
   color: var(--muted);
 }
+.preview[open] > summary {
+  color: var(--muted);
+}
 .sources > summary {
   font-weight: 450;
 }

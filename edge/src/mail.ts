@@ -1,6 +1,7 @@
 /** Sends one plain email through Gmail (SMTP with TLS, port 465). A free Gmail address may send 500 a day. */
 
 import type { Env } from "./env.ts";
+import { within } from "./http.ts";
 
 const HOST = { hostname: "smtp.gmail.com", port: 465 };
 
@@ -82,7 +83,7 @@ export async function sendMail(env: Env, mail: Mail): Promise<void> {
   const { connect } = await import("cloudflare:sockets"); // exists only at Cloudflare, and the tests run elsewhere
   const socket = connect(HOST, { secureTransport: "on", allowHalfOpen: false });
   try {
-    await talk(socket, env.MAIL_USER, env.MAIL_PASSWORD, mail);
+    await within(20, talk(socket, env.MAIL_USER, env.MAIL_PASSWORD, mail), "The mail server");
   } finally {
     await socket.close().catch(() => {});
   }

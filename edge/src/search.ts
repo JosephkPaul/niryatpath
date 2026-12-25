@@ -9,8 +9,9 @@ const CANDIDATES = 50;
 const SORTED = 40;
 /** Passages of an article that the question names. */
 const NAMED = 4;
-/** What the writer gets. */
-const BEST = 8;
+/** What the writer gets, and how many of them may come from one article, so that a long one leaves room for others. */
+export const BEST = 10;
+const OF_ONE_ARTICLE = 2;
 
 export interface Hit {
   file_id: string;
@@ -37,13 +38,13 @@ export interface Asked {
   question: string;
   /** The question together with the words that a law would use. */
   words: string;
-  /** Empty when the models are out of units. Then words alone have to do. */
-  vector: string;
+  /** The meaning of `words` and of the question alone. Empty when the models are out of units: then words have to do. */
+  vectors: string[];
 }
 
 /** "Article 3.18" or "Annex II" in a question. Whoever names a place wants to read exactly that. */
 const PLACE =
-  /\b(article|section|annex|appendix|chapter|part|schedule|rule|regulation|note|paragraph|para)\s+(\d+[\w.-]*\w|\d+|[ivxlc]+\b)/gi;
+  /\b(article|section|annex|appendix|chapter|part|schedule|rule|regulation|note|paragraph|para)\s+(\d+[\w.-]*\w|\d+|[ivxlc]+\b(?!\s+(?:have|has|need|must|can|may|should|do|am|want|sell|send|export|import|buy|make|get|pay)\b))/gi;
 
 /** As a pattern for PostgreSQL that finds the place in a heading, but not "Article 3.1" in "Article 3.18". */
 function namedPlaces(question: string): string {
@@ -57,31 +58,34 @@ function namedPlaces(question: string): string {
 export async function search(
   db: Database,
   person: string,
-  { question, words, vector }: Asked,
+  { question, words, vectors: [ofWords = "", ofQuestion = ""] }: Asked,
   { files, official }: Scope,
 ): Promise<Hit[]> {
   const place = namedPlaces(question);
   return db.rows<Hit>(
     person,
     sql`WITH asked AS (
-        SELECT nullif(${vector}, '')::halfvec AS meaning
+        -- The words of the law find most. The question alone still finds the right place when those words are wrong.
+        SELECT * FROM (VALUES (1, ${words}, nullif(${ofWords}, '')::halfvec),
+          (2, ${question}, nullif(${ofQuestion}, '')::halfvec)) AS texts (number, words, meaning)
       ), scope AS (
         SELECT id, name, url FROM files WHERE status = 'ready' AND (
           (owner_id = me() AND (cardinality(${files}::uuid[]) = 0 OR id = ANY (${files}::uuid[])))
           OR (owner_id IS NULL AND ${official}::boolean))
       ), by_words AS (
-        SELECT * FROM search_words(${words}, ARRAY(SELECT id FROM scope), ${CANDIDATES})
+        SELECT found.* FROM asked, search_words(asked.words, ARRAY(SELECT id FROM scope), ${CANDIDATES}) AS found
       ), by_meaning AS (
-        SELECT p.file_id, p.position,
-          row_number() OVER (ORDER BY p.meaning <=> asked.meaning, p.file_id, p.position) AS place
-        FROM file_passages p, asked WHERE asked.meaning IS NOT NULL AND p.file_id IN (SELECT id FROM scope)
-        ORDER BY place LIMIT ${CANDIDATES}
+        SELECT found.* FROM asked, LATERAL (
+          SELECT p.file_id, p.position,
+            row_number() OVER (ORDER BY p.meaning <=> asked.meaning, p.file_id, p.position) AS place
+          FROM file_passages p WHERE asked.meaning IS NOT NULL AND p.file_id IN (SELECT id FROM scope)
+          ORDER BY place LIMIT ${CANDIDATES}) AS found
       ), by_name AS (
         SELECT p.file_id, p.position FROM file_passages p, asked
-        WHERE ${place} <> '' AND lower(p.heading) ~ ${place} AND p.file_id IN (SELECT id FROM scope)
+        WHERE asked.number = 1 AND ${place} <> '' AND lower(p.heading) ~ ${place} AND p.file_id IN (SELECT id FROM scope)
         ORDER BY p.meaning <=> asked.meaning, p.file_id, p.position LIMIT ${NAMED}
       ), best AS (
-        -- Reciprocal rank fusion: a passage that both searches like comes first.
+        -- Reciprocal rank fusion: a passage that several searches like comes first.
         SELECT file_id, position, sum(score) AS score, bool_or(is_named) AS is_named
         FROM (SELECT file_id, position, 1.0 / (60 + place) AS score, false AS is_named FROM by_words
           UNION ALL SELECT file_id, position, 1.0 / (60 + place), false FROM by_meaning
@@ -110,11 +114,18 @@ export async function sortHits(models: Models, question: string, hits: Hit[]): P
     console.warn("sorting_failed", String(error));
   }
   const places = new Map(order.map((hit, place) => [hit, place]));
-  const rank = (hit: Hit, index: number) =>
-    hit.is_named ? index - hits.length : index + 2 * (places.get(index) ?? hits.length);
-  return hits
-    .map((hit, index) => ({ hit, rank: rank(hit, index) }))
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, BEST)
+  // Reciprocal ranks: the first places of either order count much, and the difference between 20 and 30 hardly.
+  const score = (hit: Hit, index: number) =>
+    Number(hit.is_named) + 1 / (5 + index) + 1 / (5 + (places.get(index) ?? hits.length));
+  const sorted = hits
+    .map((hit, index) => ({ hit, score: score(hit, index) }))
+    .sort((a, b) => b.score - a.score)
     .map(({ hit }) => hit);
+  const seen = new Map<string, number>();
+  const isRoom = ({ file_id, heading, is_named }: Hit) => {
+    const count = (seen.get(file_id + heading) ?? 0) + 1;
+    seen.set(file_id + heading, count);
+    return is_named || heading === "" || count <= OF_ONE_ARTICLE;
+  };
+  return sorted.filter(isRoom).slice(0, BEST);
 }

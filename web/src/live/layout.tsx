@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
+import { session } from "~/api/client";
 import { queries } from "~/api/queries";
 import { Loaded } from "~/components/common";
 import { Logo } from "~/components/icons";
@@ -11,6 +12,7 @@ import { fileQueries } from "~/files/api";
 import { SignIn } from "~/files/sign-in";
 import { texts } from "~/files/texts";
 import { forgetUploads } from "~/files/uploads";
+import { closeOpened } from "~/files/viewer";
 import { useLanguage } from "~/i18n";
 
 export function LiveLayout() {
@@ -19,11 +21,18 @@ export function LiveLayout() {
   const account = useQuery(queries.account());
   const isSignedOut = account.data === null;
 
+  useEffect(() => {
+    const leave = () => client.setQueryData(queries.account().queryKey, null);
+    session.addEventListener("ended", leave);
+    return () => session.removeEventListener("ended", leave);
+  }, [client]);
+
   // After signing out, nothing of the person may stay in the memory of this page or on the device.
   useEffect(() => {
     if (!isSignedOut) return;
     client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== "account" });
     void forgetUploads();
+    closeOpened();
   }, [isSignedOut, client]);
 
   return (

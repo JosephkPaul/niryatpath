@@ -23,6 +23,18 @@ export class Problem extends Error {
   }
 }
 
+/** Ends a wait that would never end: another service can keep a connection open and say nothing. */
+export async function within<T>(seconds: number, work: Promise<T>, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${what} did not answer within ${seconds} s.`)),
+      seconds * 1000,
+    );
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 export const notFound = (what: string) => new Problem(404, "not_found", `This ${what} does not exist.`);
 export const invalid = (detail: string) => new Problem(422, "invalid_input", detail);
 export const limitReached = (detail: string) => new Problem(429, "limit_reached", detail);

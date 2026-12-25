@@ -30,9 +30,10 @@ jobs:
           in_postgres 'pg_dump "$DATABASE_URL" --format custom --no-owner --exclude-table-data "ref_*" \
             --exclude-table-data "search_*" --exclude-table-data "file_passages" --exclude-table-data "sign_in_codes"' \
             | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSWORD -out niryatpath.backup
-          # A backup that nobody can read is none.
+          # A backup that nobody can read is none. So all of it is read, to its end: a program that stops reading early would
+          # also break the pipe, and with it every backup that is larger than a few hundred KB.
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSWORD -in niryatpath.backup \
-            | in_postgres 'pg_restore --list' | grep -q "TABLE DATA public users"
+            | in_postgres 'pg_restore --file -' | grep -c '^COPY public.users '
           ls -lh niryatpath.backup
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

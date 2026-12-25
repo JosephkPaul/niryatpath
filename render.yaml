@@ -31,6 +31,8 @@ services:
         value: --extra postgres
       - key: NIRYAT_RULES_ENGINE_URL
         fromService: { name: niryatpath-engine, type: web, envVarKey: RENDER_EXTERNAL_URL }
+      - key: NIRYAT_ALLOW_SIGNUP # people are invited in the app, and the Worker keeps the accounts
+        value: "false"
       - key: NIRYAT_EDGE_KEY
         sync: false
       - key: NIRYAT_DATABASE_URL

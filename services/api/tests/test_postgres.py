@@ -149,6 +149,16 @@ async def test_files_belong_to_one_person(postgres: Settings, services: Services
     count = "SELECT count(*) FROM files"
     assert (await _as_edge(services, first, count))[0][0] == 1
     assert (await _as_edge(services, second, count))[0][0] == 0
+    # The clean-up at night belongs to nobody. It sees no rows, and learns only which PDFs still have one.
+    file = (await _as_edge(services, first, "SELECT id FROM files"))[0][0]
+    asked = f"SELECT known_files(ARRAY['{file}', '{uuid4()}']::uuid[])"
+    assert [row[0] for row in await _as_edge(services, "", asked)] == [file]
+    await _as_edge(services, first, "UPDATE files SET created_at = now() - interval '8 days'")
+    await _as_edge(services, "", "SELECT forget_old_uploads()")
+    assert (await _as_edge(services, first, count))[0][0] == 0
+    await _as_edge(
+        services, first, "INSERT INTO files (owner_id, name, bytes, pages) VALUES (me(), 'B.pdf', 1, 1)"
+    )
     # Nobody can remove another person, and everybody can remove themselves with all files.
     assert (await _as_edge(services, second, f"SELECT forget_person('{first}')"))[0][0] is False
     assert (await _as_edge(services, first, f"SELECT forget_person('{first}')"))[0][0] is True

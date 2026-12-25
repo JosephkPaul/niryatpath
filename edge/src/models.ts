@@ -1,6 +1,7 @@
 /** The open models on Workers AI. Locally, dev/local.ts answers in the same format. */
 
 import type { Env } from "./env.ts";
+import { within } from "./http.ts";
 
 /** Prices in "neurons" for a million tokens: https://developers.cloudflare.com/workers-ai/platform/pricing/ */
 const WRITER = { name: "@cf/google/gemma-4-26b-a4b-it", input: 9091, output: 27_273 };
@@ -8,7 +9,7 @@ const EMBEDDER = { name: "@cf/google/embeddinggemma-2", input: 154 };
 const SORTER = { name: "@cf/baai/bge-reranker-base-v2", input: 283 };
 
 export const LONGEST_ANSWER = 1200;
-export const LONGEST_SEARCH = 90;
+export const LONGEST_SEARCH = 130;
 
 /** Cloudflare itself says that the free units of the day are used up. */
 export class OutOfUnits extends Error {}
@@ -38,11 +39,24 @@ export class Models {
     this.#env = env;
   }
 
+  /** Asks a second time after a failure, because a model that is busy for a moment is no reason to lose a question. */
   async #run(model: string, input: Record<string, unknown>): Promise<Response> {
+    try {
+      return await this.#try(model, input);
+    } catch (error) {
+      if (error instanceof OutOfUnits) throw error;
+      console.warn("model_asked_again", String(error).slice(0, 200));
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      return this.#try(model, input);
+    }
+  }
+
+  async #try(model: string, input: Record<string, unknown>): Promise<Response> {
     const { AI, LOCAL_URL } = this.#env;
-    const answer = LOCAL_URL
-      ? await fetch(`${LOCAL_URL}/ai/${model}`, { method: "POST", body: JSON.stringify(input) })
-      : await (AI as Ai).run(model as keyof AiModels, input as never, { returnRawResponse: true });
+    const sent: Promise<Response> = LOCAL_URL
+      ? fetch(`${LOCAL_URL}/ai/${model}`, { method: "POST", body: JSON.stringify(input) })
+      : (AI as Ai).run(model as keyof AiModels, input as never, { returnRawResponse: true });
+    const answer = await within(60, sent, model);
     if (answer.ok) return answer;
     const reason = await answer.text();
     // "3036: You have used up your daily free allocation of 10,000 neurons."
@@ -55,9 +69,8 @@ export class Models {
     return this.#embed(passages.map(({ title, text }) => `title: ${title || "none"} | text: ${text}`));
   }
 
-  async embedQuestion(question: string): Promise<string> {
-    const [vector = ""] = await this.#embed([`task: search result | query: ${question}`]);
-    return vector;
+  embedQuestions(questions: string[]): Promise<string[]> {
+    return this.#embed(questions.map((question) => `task: search result | query: ${question}`));
   }
 
   /**
@@ -97,6 +110,8 @@ export class Models {
 
 export interface Written {
   text: string;
+  /** False if the model reached its longest answer, or the connection broke. */
+  isComplete: boolean;
   usage: { prompt_tokens: number; completion_tokens: number } | null;
 }
 
@@ -113,5 +128,7 @@ export function readStream(raw: string): Written {
   const usage = last
     ? { prompt_tokens: count("prompt_tokens"), completion_tokens: count("completion_tokens") }
     : null;
-  return { text, usage };
+  const reason = /"finish_reason":\s*"(\w+)"/.exec(raw.slice(raw.lastIndexOf('"finish_reason":"')))?.[1];
+  const isComplete = reason ? reason !== "length" : raw.includes("[DONE]");
+  return { text, isComplete, usage };
 }

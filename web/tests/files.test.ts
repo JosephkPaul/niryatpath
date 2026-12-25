@@ -43,6 +43,22 @@ describe("cutting a PDF into passages", () => {
     ]);
   });
 
+  it("knows a title that stands close to the text below it, and takes no formula for a heading", () => {
+    const at = (text: string, top: number, size = 0.0143): Line => ({
+      text,
+      box: [0.2, top, 0.4, 0.0178],
+      size,
+    });
+    const lines = [
+      at("Article 3.8", 0.481),
+      at("Cumulation", 0.497),
+      at("Each Party shall provide that a good of the other Party counts as its own.", 0.527),
+      at("QVC=", 0.6, 0.0166),
+      at("value of the good", 0.63),
+    ];
+    expect(headings([{ page: 8, lines, scanned: false }])).toEqual([[8, "Article 3.8 Cumulation"]]);
+  });
+
   it("keeps the number of an article that begins at the top of a page", () => {
     const pages = [1, 2, 3, 4, 5].map((number) =>
       // The last line has no full stop, as in a table.
@@ -112,6 +128,36 @@ describe("cutting a PDF into passages", () => {
     expect(cut(pages)[0]?.text).toBe("The information about trade-related rules. The information is free.");
   });
 
+  it("keeps a line that is mostly inside the pages, although a table brought it to the edge of some", () => {
+    const row = "Leather shoes | 6403 | free";
+    const pages = Array.from({ length: 12 }, (_, index) =>
+      page(index + 1, [row, "", "", "", "", "", "", SENTENCE], { top: index < 5 ? 0.02 : 0.3 }),
+    );
+    const all = cut(pages)
+      .map(({ text }) => text)
+      .join(" ");
+    expect(all.match(/Leather shoes/g)).toHaveLength(12);
+    // The same line only at the edge is a header.
+    expect(cut(pages.slice(0, 5))[0]?.text).toBe(SENTENCE);
+  });
+
+  it("leaves out a table of contents with Roman page numbers or a column of them", () => {
+    const contents = ["Scope ........ iv", "Time ........ | 12", "Errors ........ 14"];
+    expect(cut([page(1, contents)])).toEqual([]);
+  });
+
+  it("does not take every line of a page in larger letters for a heading", () => {
+    const small = Array.from({ length: 6 }, (_, index) =>
+      page(index + 2, [SENTENCE, SENTENCE], { size: 0.009 }),
+    );
+    const pages = [
+      page(1, ["Article 1 Scope", "", "The Parties trade", "", "goods of all kinds."]),
+      ...small,
+    ];
+    expect(headings(pages)[0]).toEqual([1, "Article 1 Scope"]);
+    expect(cut(pages)[0]?.text).toContain("The Parties trade goods of all kinds.");
+  });
+
   it("remembers which text was read from a picture", () => {
     expect(cut([page(1, [SENTENCE], { scanned: true })])[0]?.scanned).toBe(true);
   });
@@ -133,6 +179,12 @@ describe("lines of a page", () => {
       piece("12%", 200, 680),
     ];
     expect(linesOf(pieces, paper).map(({ text }) => text)).toEqual(["Duty free", "5 | 12%"]);
+  });
+
+  it("shows the raised number of a footnote as such, so that nobody reads 5 years as 54", () => {
+    const raised: Piece = { str: "4", transform: [6, 0, 0, 6, 65, 704], width: 3 };
+    const [line] = linesOf([piece("5", 60, 700), raised, piece("years", 72, 700)], paper);
+    expect(line?.text).toBe("5⁴ years");
   });
 
   it("knows the place as parts of the page", () => {
@@ -189,7 +241,8 @@ describe("the conversation", () => {
 
   it.each([
     ["NOT_IN", ""],
-    ["NOT_IN_FILES", ""],
+    ["NOT_IN_FILES\nBut [1].", "The texts do not answer this directly, but they say:\n\nBut [1]."],
+    ["NOT_IN_FILESNOT_IN", ""],
     ["Not every file", "Not every file"],
   ])("never shows the word for nothing: %s", (draft, visible) => {
     expect(visibleDraft(draft)).toBe(visible);

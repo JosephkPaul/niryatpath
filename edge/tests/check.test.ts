@@ -21,7 +21,7 @@ describe("the check of an answer", () => {
 
   test("takes out a sentence with an invented number", () => {
     const result = check("Keep them for three years [1]. The fine is EUR 500 [2]. Ask your broker.");
-    expect(result.text).toBe("Keep them for three years [1]. Ask your broker.");
+    expect(result.text).toBe("Keep them for three years [1]. Ask your broker. (no source)");
     expect(result.removed).toBe(1);
   });
 
@@ -42,6 +42,8 @@ describe("the check of an answer", () => {
     ["[1-2]", "[1][2]"],
     ["【2】", "[2]"],
     ["[Source 1]", "[1]"],
+    ["(passage 2)", "[2]"],
+    ["[1, page 6]", "[1]"],
   ])("reads the citation %s", (written, meant) => {
     expect(check(`This is so ${written}.`).text).toBe(`This is so ${meant}.`);
   });
@@ -58,6 +60,42 @@ describe("the check of an answer", () => {
   test("does not mistake the number of a list or a count of rules for a fact", () => {
     const list = "There are 2 conditions:\n\n1. Keep the records [1].\n2. Stay below EUR 6,000 [2].";
     expect(check(list)).toEqual({ text: list, used: [1, 2], removed: 0 });
+  });
+
+  const TABLE =
+    "Lead 0,5 mg/kg. Applies from 1 August 2030 or 30.06.2027. Code 0901 21 00. A fine of INR 3,00,000. Ten working days. Keep it for 5⁴ years.";
+  test.each([
+    ["Lead 0.5 mg/kg [1].", true],
+    ["Lead 5 mg/kg [1].", false],
+    ["From 1 August 2030 [1].", true],
+    ["From 1 January 2030 [1].", false],
+    ["From 30 June 2027 [1].", true],
+    ["From 30 June 2026 [1].", false],
+    ["The code is 09012100 [1].", true],
+    ["The heading is 0901 [1].", true],
+    ["The code is 0901 22 00 [1].", false],
+    ["The fine is 3 lakh rupees [1].", true],
+    ["The fine is Rs. 30,000 [1].", false],
+    ["Within 10 working days [1].", true],
+    ["Within ten months [1].", false],
+    ["Keep it for five years [1].", true],
+    ["Keep it for 5 months [1].", false],
+    ["Keep it for 54 years [1].", false],
+    ["Within twenty-one working days [1].", false],
+    ["दस दिन, १० days [1]।", true],
+  ])("compares numbers with their units: %s", (sentence, isRight) => {
+    expect(checkAnswer(sentence, [TABLE], "").removed).toBe(isRight ? 0 : 1);
+  });
+
+  test("wants a number in the passage that the sentence names", () => {
+    expect(check("Keep them for three years [2].").removed).toBe(1);
+    expect(check("The limit is EUR 6,000 [1].").removed).toBe(1);
+  });
+
+  test("marks a statement without a source, but not one whose source follows", () => {
+    const answer =
+      "Yes, you need them. Keep them for three years [1]. A chamber stamps them.\n\n**Conditions:**\nThe texts do not say more.";
+    expect(check(answer).text).toBe(answer.replace("stamps them.", "stamps them. (no source)"));
   });
 
   test("does not cut a sentence at an abbreviation", () => {
@@ -88,6 +126,7 @@ describe("the stream of the model", () => {
     ].join("");
     expect(readStream(raw)).toEqual({
       text: 'He said "yes",\n1\\2 – ₹5',
+      isComplete: true,
       usage: { prompt_tokens: 12, completion_tokens: 34 },
     });
   });
@@ -95,8 +134,16 @@ describe("the stream of the model", () => {
   test("can also have the older format, and no usage", () => {
     expect(readStream('data: {"response":"Hel"}\n\ndata: {"response":"lo"}\n\n')).toEqual({
       text: "Hello",
+      isComplete: false,
       usage: null,
     });
+  });
+
+  test("tells if the answer got too long", () => {
+    const end = (reason: string) =>
+      `data: {"choices":[{"delta":{},"finish_reason":"${reason}"}]}\n\ndata: [DONE]\n\n`;
+    expect(readStream(event({ content: "A" }) + end("length")).isComplete).toBe(false);
+    expect(readStream(event({ content: "A" }) + end("stop")).isComplete).toBe(true);
   });
 });
 
@@ -129,7 +176,7 @@ describe("the prompt", () => {
   });
 
   test("old citations do not reach the next answer", () => {
-    const before = [{ question: "How long?", text: "Three years [4]." }];
+    const before = [{ question: "How long?", text: "Three years [4].", outcome: "answered" as const }];
     expect(messagesFor("And toys?", [], before)[2]?.content).toBe("Three years.");
   });
 });

@@ -230,13 +230,40 @@ describe("another person", () => {
   });
 });
 
-test("the night job removes uploads that nobody finished", async () => {
+test("the night job removes old uploads and PDFs that belong to nobody", async () => {
   await upload(asha, "Law.pdf", LAW);
+  await upload(ravi, "Deleted.pdf", LAW);
   await ok(asha.call("POST", "files", { name: "Old.pdf", bytes: 5, pages: 5 }));
   await ok(asha.call("POST", "files", { name: "New.pdf", bytes: 5, pages: 5 }));
-  await app.local.db.exec(
-    "UPDATE files SET created_at = now() - interval '8 days' WHERE name IN ('Old.pdf', 'Law.pdf')",
-  );
-  await app.worker.getWorker().scheduled({ cron: "5 0 * * *" });
+  await app.local.db.exec(`UPDATE files SET created_at = now() - interval '8 days' WHERE name IN ('Old.pdf', 'Law.pdf');
+    DELETE FROM files WHERE name = 'Deleted.pdf'`);
+  const night = () => app.worker.getWorker().scheduled({ cron: "5 0 * * *" });
+  await night();
   expect((await list(asha)).files.map(({ name }) => name).sort()).toEqual(["Law.pdf", "New.pdf"]);
+  expect(await app.stored(ravi), "a new PDF may still be on its way").toHaveLength(1);
+  await app.age();
+  await night();
+  expect(await app.stored(ravi)).toHaveLength(0);
+  expect(await app.stored(asha)).toHaveLength(1);
+});
+
+test("the night job deletes no PDF when the database knows none of them", async () => {
+  await upload(asha, "Law.pdf", LAW);
+  await app.age();
+  await app.local.db.exec("DELETE FROM files");
+  await app.worker.getWorker().scheduled({ cron: "5 0 * * *" });
+  expect(await app.stored(asha)).toHaveLength(1);
+});
+
+test("signs that PostgreSQL cannot store do not stop an upload", async () => {
+  const strange = { ...passage(1, `Rule \ud800 \u0000 one`), heading: `${"a".repeat(199)}😀 \u0000` };
+  expect(await upload(asha, "Strange.pdf", [strange])).toMatchObject({ status: "ready" });
+});
+
+test("many announcements at once cannot pass the limit", async () => {
+  const file = (name: number) => ({ name: `${name}.pdf`, bytes: 50e6, pages: 1 });
+  const answers = await Promise.all(
+    Array.from({ length: 14 }, (_, name) => asha.call("POST", "files", file(name))),
+  );
+  expect(answers.filter(({ status }) => status === 200 || status === 201)).toHaveLength(8);
 });

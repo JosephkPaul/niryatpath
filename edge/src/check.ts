@@ -1,7 +1,11 @@
 /**
- * The check of a finished answer. A model can invent a source or a number, and both look convincing. So every sentence
- * with a source that does not exist, or with a number that stands in no passage, is taken out.
+ * The check of a finished answer. A model can invent a source or a number, and both look convincing. So a sentence is taken
+ * out if its source does not exist, or if it says something like "12 years" and no passage that it names says the same.
+ *
+ * It compares numbers and does not understand sentences. A forgotten condition or a "not" too many still passes.
  */
+
+import { bareNumbers, type Fact, factsIn } from "./numbers.ts";
 
 export interface Checked {
   text: string;
@@ -11,59 +15,17 @@ export interface Checked {
 }
 
 const CITATION = /\[(\d{1,2})\]/g;
-/** "[1, 3]", "[1-3]" and "【1】" are other ways to write the same. */
-const LOOSE_CITATION = /[[【](?:source\s*)?(\d{1,2}(?:\s*[,;–-]\s*\d{1,2})*)[\]】]/gi;
-const NUMBER = /\d+(?:[.,]\d+)*/g;
+/** "[1, 3]", "[1-3]", "[1, page 6]", "(passage 1)" and "【1】" are other ways to write the same. */
+const LOOSE_CITATION =
+  /(?:[[【]\s*(?:(?:sources?|passages?)\s*)?|\((?:sources?|passages?)\s*)(\d{1,2}(?:\s*[,;–-]\s*\d{1,2})*)(?:,\s*pages? [\d –-]+)?\s*[\]】)]/gi;
 const LIST_MARKER = /^\s*(?:[-*•]\s+)?(?:\d{1,2}[.)]\s+)?/;
-/** A small number matters only when it measures something. "These 2 rules" is no fact from a file. */
-const UNIT =
-  /^\s?(?:%|per\s?cent|euros?\b|eur\b|kg\b|tonnes?\b|(?:working |calendar )?(?:days?|weeks?|months?|years?)\b|lakh|crore)/i;
-const CURRENCY = /(?:€|\$|₹|\beur|\busd|\binr|\brs\.?)\s?$/i;
-
-const SMALL =
-  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen";
-const WORDS = new Map<string, number>([
-  ...`${SMALL} seventeen eighteen nineteen`.split(" ").map((word, value) => [word, value] as const),
-  ...["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"].map(
-    (word, index) => [word, 20 + index * 10] as const,
-  ),
-  ["hundred", 100],
-  ["thousand", 1000],
-]);
-const NUMBER_WORD = new RegExp(`\\b(?:${[...WORDS.keys()].join("|")})\\b`, "gi");
-
-/** "1,000.50" and "1000.5" are the same number. A dot between groups of three can also separate thousands. */
-function readings(number: string): string[] {
-  const plain = (text: string) =>
-    text
-      .replace(/^0+(?=\d)/, "")
-      .replace(/(\.\d*?)0+$/, "$1")
-      .replace(/\.$/, "");
-  const english = plain(number.replaceAll(",", ""));
-  return /^\d{1,3}(?:\.\d{3})+$/.test(number) ? [english, plain(number.replaceAll(".", ""))] : [english];
-}
-
-function numbersIn(text: string): Set<string> {
-  const found = new Set((text.match(NUMBER) ?? []).flatMap(readings));
-  // The laws write "within twelve months", and the answer may say "12 months".
-  for (const word of text.match(NUMBER_WORD) ?? []) found.add(String(WORDS.get(word.toLowerCase())));
-  return found;
-}
-
-function hasUnknownNumber(sentence: string, known: Set<string>): boolean {
-  const words = sentence.replace(LIST_MARKER, "").replace(CITATION, "");
-  for (const { 0: number, index } of words.matchAll(NUMBER)) {
-    const isMeasured = UNIT.test(words.slice(index + number.length)) || CURRENCY.test(words.slice(0, index));
-    if (/^\d$/.test(number) && !isMeasured) continue;
-    if (!readings(number).some((reading) => known.has(reading))) return true;
-  }
-  return false;
-}
-
 /** Citations behind the full stop still belong to their sentence. */
-const SENTENCE_END = /(?<=[.!?](?:["”’)]|\s?\[\d{1,2}\])*)\s+(?=[^\s[])/;
-/** "Art. 5" and "No. 3" do not end a sentence. */
-const SHORT_FORM = /\b(?:art|arts|no|nos|para|paras|sec|reg|dr|mr|ms|vs|e\.g|i\.e|approx|vol|cf|pt)\.$/i;
+const SENTENCE_END = /(?<=[.!?।](?:["”’)]|\s?\[\d{1,2}\])*)\s+(?=[^\s[])/;
+/** "Art. 5" and "Rs. 500" do not end a sentence. */
+const SHORT_FORM = /\b(?:art|arts|no|nos|para|paras|sec|reg|rs|dr|mr|ms|vs|e\.g|i\.e|approx|vol|cf|pt)\.$/i;
+const NO_SOURCE = " (no source)";
+/** What a text does not say has no source. */
+const SAYS_NOTHING = /\b(?:passages?|texts?|documents?|files?)\b.{0,40}\b(?:do|does|did) not\b/i;
 
 function sentencesOf(line: string): string[] {
   const sentences: string[] = [];
@@ -93,27 +55,103 @@ function tidyCitations(text: string): string {
   );
 }
 
-/** `passages[0]` is source number 1. The question counts too, because people name amounts in it. */
-export function checkAnswer(answer: string, passages: string[], question: string): Checked {
-  const known = numbersIn([...passages, question].join("\n"));
+/** What a text says: "3 year", "12 %", "2027-6-30 date". */
+function claims(text: string): Set<string> {
+  const said = factsIn(text).flatMap(({ values, unit }) => values.map((value) => `${value} ${unit}`));
+  // Whoever says "10 days" for "10 working days" is not precise, but does not invent it.
+  return new Set(
+    said.flatMap((claim) =>
+      claim.endsWith(" working") ? [claim, claim.replace("working", "day")] : [claim],
+    ),
+  );
+}
+
+/** Knows what the passages say. Each is read only once, and only if a sentence needs it: computing time is short. */
+class Known {
+  readonly #passages: string[];
+  readonly #context: string;
+  readonly #said: Set<string>;
+  readonly #claims: (Set<string> | undefined)[] = [];
+  #numbers: Set<string> | undefined;
+
+  /** `context` is everything else that an answer may repeat: the question, the names of the files and the date of today. */
+  constructor(passages: string[], context: string) {
+    this.#passages = passages;
+    this.#context = context;
+    this.#said = claims(context);
+  }
+
+  has({ values, unit, isSmall }: Fact, sources: number[]): boolean {
+    if (unit === "" || unit === "place") return isSmall || values.some((value) => this.#all.has(value));
+    return values.some(
+      (value) =>
+        this.#said.has(`${value} ${unit}`) ||
+        // In a table the unit stands at the top of the column, so the number may stand alone.
+        sources.some((source) => {
+          const said = this.#of(source);
+          return said.has(`${value} ${unit}`) || (unit !== "date" && said.has(`${value} `));
+        }),
+    );
+  }
+
+  #of(source: number): Set<string> {
+    this.#claims[source] ??= claims(this.#passages[source - 1] ?? "");
+    return this.#claims[source];
+  }
+
+  get #all(): Set<string> {
+    this.#numbers ??= bareNumbers([...this.#passages, this.#context].join("\n"));
+    return this.#numbers;
+  }
+}
+
+/** A statement without a source, and without one that follows in the same paragraph. It could come from the model's memory. */
+function isUnproven(sentence: string, rest: string[]): boolean {
+  const words = sentence.replace(/[*_\s]+$/, "");
+  const isAboutTexts = /\b(?:passages?|texts?|documents?|files?|sources?)\b/i.test(words);
+  return (
+    /[.!।]["”’)]?$/.test(words) &&
+    !isAboutTexts &&
+    ![sentence, ...rest].some((text) => /\[\d{1,2}\]/.test(text))
+  );
+}
+
+/** `passages[0]` is source number 1. */
+export function checkAnswer(answer: string, passages: string[], context: string): Checked {
+  const known = new Known(passages, context);
+  const everywhere = passages.map((_, index) => index + 1);
   const used = new Set<number>();
   let removed = 0;
+
+  function checkLine(line: string): string | null {
+    if (!line.trim()) return line;
+    const kept = sentencesOf(line).flatMap((sentence) => {
+      const cited = Array.from(sentence.matchAll(CITATION), ([, number]) => Number(number));
+      const real = cited.filter((number) => number >= 1 && number <= passages.length);
+      const facts = factsIn(sentence.replace(LIST_MARKER, "").replace(CITATION, ""));
+      const isInvented = cited.length > 0 && real.length === 0;
+      // Only numbers of passages, or "The passages [1][2] do not say": neither tells anything.
+      const plain = sentence.replace(CITATION, "");
+      const isEmpty = cited.length > 0 && (!/\p{L}{2}/u.test(plain) || SAYS_NOTHING.test(plain));
+      if (isEmpty) return SAYS_NOTHING.test(plain) ? [plain.replace(/[\s,]+(?=[.!]?$)/, "")] : [];
+      if (isInvented || !facts.every((fact) => known.has(fact, real.length > 0 ? real : everywhere))) {
+        removed += 1;
+        return [];
+      }
+      for (const number of real) used.add(number);
+      return [sentence.replace(CITATION, (mark, number) => (real.includes(Number(number)) ? mark : ""))];
+    });
+    if (kept.length === 0) return null;
+    return kept
+      .map((sentence, index) =>
+        isUnproven(sentence, kept.slice(index + 1)) ? sentence + NO_SOURCE : sentence,
+      )
+      .join(" ");
+  }
+
   const lines = tidyCitations(answer)
     .split("\n")
-    .map((line) => {
-      if (!line.trim()) return line;
-      const kept = sentencesOf(line).flatMap((sentence) => {
-        const cited = [...sentence.matchAll(CITATION)].map(([, number]) => Number(number));
-        const real = cited.filter((number) => number >= 1 && number <= passages.length);
-        if ((cited.length > 0 && real.length === 0) || hasUnknownNumber(sentence, known)) {
-          removed += 1;
-          return [];
-        }
-        for (const number of real) used.add(number);
-        return [sentence.replace(CITATION, (mark, number) => (real.includes(Number(number)) ? mark : ""))];
-      });
-      return kept.length > 0 ? kept.join(" ") : null;
-    })
+    .map(checkLine)
     .filter((line) => line !== null);
   const text = lines
     .join("\n")

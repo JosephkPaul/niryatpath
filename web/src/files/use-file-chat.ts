@@ -1,10 +1,10 @@
 /** The conversation about the files. A pure function turns each event into the next state, so it is easy to test. */
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { ApiError } from "~/api/client";
 import { type AnswerEvent, askFiles, fileQueries, readConversation } from "./api";
-import { type FileAnswer, type FileSource, NOT_IN_FILES } from "./contract";
+import { type FileAnswer, type FileSource, NOT_DIRECTLY, NOT_IN_FILES } from "./contract";
 import { texts } from "./texts";
 
 export interface Turn {
@@ -74,10 +74,13 @@ export function fileChatReducer(state: FileChat, action: FileChatAction): FileCh
   }
 }
 
-/** The word that means "nothing found" comes letter by letter too, and nobody should see it. */
+/** The word that means "nothing found" comes letter by letter too, and nobody should see it. What follows is still useful. */
 export function visibleDraft(draft: string): string {
   const text = draft.trimStart();
-  return NOT_IN_FILES.startsWith(text) || text.startsWith(NOT_IN_FILES) ? "" : text;
+  if (NOT_IN_FILES.startsWith(text)) return "";
+  if (!text.startsWith(NOT_IN_FILES)) return text;
+  const rest = text.replaceAll(NOT_IN_FILES, "").replace(/^[\s.:]+/, "");
+  return rest && !NOT_IN_FILES.startsWith(rest) ? `${NOT_DIRECTLY}\n\n${rest}` : "";
 }
 
 export interface Scope {
@@ -89,6 +92,7 @@ export function useFileChat(onNamed: (conversationId: string) => void) {
   const client = useQueryClient();
   const [chat, dispatch] = useReducer(fileChatReducer, EMPTY);
   const current = useRef<AbortController | null>(null);
+  useEffect(() => () => current.current?.abort(), []);
 
   const start = useCallback(() => {
     current.current?.abort();
@@ -113,7 +117,7 @@ export function useFileChat(onNamed: (conversationId: string) => void) {
       if (!isAnswered) throw new ApiError(0, "offline", texts.chat.broken);
     } catch (error) {
       if (signal.aborted) return;
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = error instanceof ApiError ? error.message : texts.chat.broken;
       dispatch({ event: "error", data: { detail } });
     } finally {
       // The number of questions that are left, and the list of conversations.

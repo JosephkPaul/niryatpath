@@ -24,8 +24,15 @@ processor, and need more than a minute to start. That is too slow for the main j
   requests with its key. A page wakes them when somebody opens the tools, and says how long it takes.
 - **Sign-in is a code by email**, sent through a free Gmail address. There are no passwords, and only invited people get a code.
 - **Models are open** ([16](0016-open-models.md)): Gemma 4 26B writes, EmbeddingGemma 2 and a BGE sorting model search.
+- **The search asks twice**, with the words of the person and with words as a law would use them, which the writer finds first. The
+  writer then reads the ten best passages, at most two of one article.
 - **Every number and citation is checked.** The answer may cite only passages that the model got. A statement with a number that its
-  passages do not contain is removed, and the answer says so.
+  passages do not contain, or contain with another unit, is removed, and the answer says so.
+- **An answer says when the texts do not answer.** Only then a second call asks for the rules that come closest. Without any, the
+  person sees the nearest passages.
+- **PDFs are shown in parts.** The browser asks the storage only for the pages that somebody looks at, because the traffic is
+  limited. The last PDF stays open.
+- **The database cleans up every night**: old uploads that nobody finished, old counters, and PDFs in the storage without a file.
 - **The app stops before the provider does.** Counters in the database keep a reserve below each free limit, give each person a
   share, and say what still works.
 
@@ -47,13 +54,16 @@ processor, and need more than a minute to start. That is too slow for the main j
 | Python API with a tenth of a processor and 512 MB: start, memory | 81 s, 141 MB |
 | Rules engine with the same | 68 s, 106 MB |
 
-How often the right passage is among the eight that the writer reads (`edge/dev/evaluate.ts`, questions from `evals/library.yaml`):
+How often the right passage is among those that the writer reads. The first version read eight, the present one reads ten:
 
-| Questions | Found by the search (40) | Among the 8 |
+| Questions about official texts | First version | Now |
 | --- | ---: | ---: |
-| 34 about official texts, used for improving the search | 94 % | 88 % |
-| 15 about three real PDFs, used for improving the search | 93 % | 80 % |
-| 16 about official texts, kept aside | 81 % | 56 % |
+| 64, used for improving the search | 54 (84 %) | 59 (92 %) |
+| 46, kept aside and never used for improving it | 34 (74 %) | 38 (83 %) |
 
-The last line is the honest one, and it is small. Smaller open models took the place of those at Cloudflare: `bge-m3` for
-the embeddings and MiniLM for the sorting. So the numbers have to be measured again with the real ones after the first release.
+The last line is the honest one. On these questions the gain is four of 46, which can partly be luck. Smaller open models took the
+place of those at Cloudflare: `bge-m3` for the embeddings and MiniLM for the sorting. So the numbers have to be measured again
+with the real ones.
+
+The check of numbers, tried with 100 sentences written for this: of 59 wrong ones it removes 43 (first version: 7), and of 41 right
+ones 2 (first version: 11).

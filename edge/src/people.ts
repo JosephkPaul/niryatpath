@@ -37,8 +37,10 @@ async function brake(request: Request, env: Env, db: Database, kind: string, add
   const who = await fingerprint(env.JWT_SECRET, `${kind}:${address}`);
   const where = await fingerprint(env.JWT_SECRET, `${kind}:${visitor}`);
   const isAllowed =
+    // The visitor first: who was already refused must not use up the attempts of somebody else.
+    (await isTaken(db, counters.attempts(where.slice(0, 40), 30), 1)) &&
     (await isTaken(db, counters.attempts(who.slice(0, 40), 5), 1)) &&
-    (await isTaken(db, counters.attempts(where.slice(0, 40), 30), 1));
+    (kind !== "code" || (await isTaken(db, counters.codes(who.slice(0, 40)), 1)));
   if (!isAllowed) throw limitReached(TOO_MANY);
 }
 
@@ -140,12 +142,36 @@ export async function invite(db: Database, person: Person, body: Partial<Person>
   throw limitReached(`The free limits are enough for ${PEOPLE} people. Remove somebody first.`);
 }
 
-/** Deletes the person with all files, conversations and results. */
-export async function remove(db: Database, storage: Storage, person: Person, id: string): Promise<void> {
+/** Deletes the person with all files, conversations and results. What is left of the PDFs goes at night, see `sweep`. */
+export async function remove(
+  db: Database,
+  storage: Storage,
+  person: Person,
+  id: string,
+  later: (work: Promise<unknown>) => void,
+): Promise<void> {
   if (id !== person.id) onlyStaff(person);
-  // The files are visible only as their owner. The PDFs go first: without their rows nobody would find them again.
-  const files = await db.rows<{ id: string }>(id, sql`SELECT id FROM files WHERE owner_id = me()`);
-  for (const file of files) await storage.remove(id, file.id);
+  else if (person.is_staff) {
+    const staff = await db.row<{ count: number }>(
+      null,
+      sql`SELECT count(*) FROM users WHERE is_staff AND is_active`,
+    );
+    if ((staff?.count ?? 0) < 2) {
+      throw new Problem(
+        409,
+        "conflict",
+        "You are the only operator, so nobody could invite people any more.",
+      );
+    }
+  }
+  // The files are visible only as their owner.
+  const files = await db.rows<{ id: string }>(id, sql`SELECT id FROM files WHERE owner_id = me() LIMIT 30`);
+  // The rows go first, and with them the access. That is one statement, so it cannot stop halfway.
   const gone = await db.row<{ forget_person: boolean }>(person.id, sql`SELECT forget_person(${id}::uuid)`);
   if (!gone?.forget_person) throw notFound("person");
+  later(
+    Promise.all(files.map((file) => storage.remove(id, file.id))).catch((error) =>
+      console.error("pdfs_left_for_the_night", String(error).slice(0, 200)),
+    ),
+  );
 }

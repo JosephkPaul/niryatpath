@@ -18,7 +18,7 @@ from niryat_api.errors import Unauthorized
 from niryat_api.main import create_app
 from niryat_api.search.cloudflare import FILES_MODEL, CloudflareEmbedder
 from niryat_api.search.embedding import EmbeddingUnavailable, HashingEmbedder
-from niryat_api.search.official import load_official
+from niryat_api.search.official import load_official, name_official
 from niryat_api.search.postgres import PostgresSource
 from niryat_api.security import read_token
 from niryat_api.services import Services
@@ -184,6 +184,9 @@ async def test_official_texts_are_loaded_once(settings: Settings, services: Serv
     data = ([treaty, law], passages)
     assert await load_official(services.database, HashingEmbedder(), *data)
     assert not await load_official(services.database, HashingEmbedder(), *data)
+    assert await name_official(services.database, data[0]) == 0
+    law = law.model_copy(update={"state": "applies from 1 August 2030"})
+    assert await name_official(services.database, [treaty, law]) == 1
     async with services.database.session() as session:
         rows = await session.execute(
             text(
@@ -194,7 +197,13 @@ async def test_official_texts_are_loaded_once(settings: Settings, services: Serv
         found = [tuple(row) for row in rows]
         await session.execute(text("DELETE FROM files WHERE owner_id IS NULL"))
     assert found == [
-        ("Agreement: Chapters 1 to 20", 64, "https://eu.example/a.pdf#page=64", "ready", None),
-        ("Law", 0, "https://eu.example/law#art_1", "ready", None),
-        ("Law", 0, "https://eu.example/law", "ready", None),
+        (
+            "Agreement: Chapters 1 to 20 (text of 1 January 2026)",
+            64,
+            "https://eu.example/a.pdf#page=64",
+            "ready",
+            None,
+        ),
+        ("Law (applies from 1 August 2030)", 0, "https://eu.example/law#art_1", "ready", None),
+        ("Law (applies from 1 August 2030)", 0, "https://eu.example/law", "ready", None),
     ]

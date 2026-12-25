@@ -62,6 +62,10 @@ export function useUploads(): readonly Upload[] {
 /** `known` are the files of the person, to go on with an unfinished one. `onChange` is called when the list is old. */
 export function addFiles(list: Iterable<File>, known: () => OwnFile[], onChange: () => void): void {
   for (const file of list) {
+    const isInWork = [...jobs.values()].some(
+      (other) => other.file.name === file.name && other.file.size === file.size,
+    );
+    if (isInWork) continue;
     const job: Job = { key: crypto.randomUUID(), file, stop: new AbortController() };
     const problem = refusalOf(file, known());
     const phase = problem ? "failed" : "waiting";
@@ -113,6 +117,7 @@ async function run(known: () => OwnFile[], onChange: () => void): Promise<void> 
         await bring(job, known(), onChange);
         dismiss(job.key);
       } catch (error) {
+        jobs.delete(job.key); // so that the same file can be tried again
         if (!job.stop.signal.aborted) change(job.key, { phase: "failed", problem: wordsFor(error) });
       }
       onChange();

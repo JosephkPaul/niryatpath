@@ -27,6 +27,7 @@ templates:
     file: "agreements/india-eu/{number}.pdf"
     version: "2026-09-11"
     licence: "© European Union. Reuse allowed if the source is named and the meaning is kept (Council Decision (EU) 2017/1842)"
+    state: signed, not in force yet
     note: Text as proposed for signature on 11 September 2026. Signed on 16 December 2026, not in force yet.
     reader: treaty
 
@@ -234,6 +235,7 @@ documents:
     file: "eu-law/{number}.pdf"
     sha256: ca0d2362baa23646e33f6c2f0f41bbf832fb97676ff350f7186fa20d2dac45a6
     version: "1998-12-21"
+    state: no longer in force
     note: No longer in force. Some GSP rates are still counted from the rates in this law.
     topics: [gsp, tariffs]
     reader: null
@@ -299,6 +301,7 @@ documents:
     short_title: "Machinery Regulation (EU) 2023/1230"
     sha256: 562a021b018617b5315a4bc13b019a38ae34623c285221337b0c94e4cf37b0f1
     version: "2026-07-27"
+    state: applies from 20 January 2027
     topics: [engineering, safety, compliance]
     hs: ["8408", "8412-8415", "8418-8438", "8441-8468", "8474-8480"]
     parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex XI]
@@ -369,6 +372,7 @@ documents:
     short_title: "Toy Safety Directive 2009/48/EC"
     sha256: 345027f096e89b0cb50bb3df85e9d9a6ed5a16b20aef924dd1d52332a3f4c482
     version: "2026-08-29"
+    state: applies until 31 July 2030
     topics: [safety, labelling, compliance]
     hs: ["9503"]
     parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V]
@@ -379,6 +383,7 @@ documents:
     short_title: "Toy Safety Regulation (EU) 2025/2509"
     sha256: dfb9ba0c65d62cece57c4937e183ffdf7cf348ba681e36ac04b673a7900dd428
     version: "2025-11-26"
+    state: applies from 1 August 2030
     topics: [safety, labelling, compliance]
     hs: ["9503"]
     parts: [Articles, Annex I, Annex II, Annex III, Annex IV, Annex V, Annex VI, Annex VII]
@@ -428,6 +433,7 @@ documents:
     short_title: "Forced Labour Regulation (EU) 2024/3015"
     sha256: 4811f949fd08a82497e8aa8f2eaa253ce7ec667af7d65e8854653a4182646a34
     version: "2024-11-27"
+    state: applies from 14 December 2027
     topics: [compliance]
     parts: [Articles]
   - <<: *consolidated

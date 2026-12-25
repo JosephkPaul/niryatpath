@@ -1,5 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
+import {
+  isRouteErrorResponse,
+  Link,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useRouteError,
+} from "react-router";
 import { queries } from "~/api/queries";
 import { LANGUAGES, type Language, useLanguage } from "~/i18n";
 import { day } from "~/lib/format";
@@ -94,8 +101,22 @@ export function Layout() {
   );
 }
 
+/** For an address that does not exist, and for a page that fails. After a release, an open tab asks for files that are gone. */
 export function ErrorPage() {
   const { t } = useLanguage();
+  const error = useRouteError();
+  if (error && !(isRouteErrorResponse(error) && error.status === 404)) {
+    return (
+      <div className="wrap page">
+        <title>NiryatPath</title>
+        <h1>{t.broken.title}</h1>
+        <p>{t.broken.text}</p>
+        <button type="button" onClick={() => location.reload()}>
+          {t.broken.reload}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="wrap page">
       <title>NiryatPath</title>

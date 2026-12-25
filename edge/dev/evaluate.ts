@@ -21,7 +21,7 @@ import { wordsFor } from "../src/ask.ts";
 import { Database, sql } from "../src/db.ts";
 import type { Env } from "../src/env.ts";
 import { Models } from "../src/models.ts";
-import { search, sortHits } from "../src/search.ts";
+import { BEST, search, sortHits } from "../src/search.ts";
 import { createToken } from "../src/session.ts";
 import { readPdf } from "./read-pdf.ts";
 import { LOCAL_SECRETS } from "./worker.ts";
@@ -176,8 +176,8 @@ async function testSearch(name: string, person: string, asked: Question[], isOff
   const files = isOfficial ? [randomUUID()] : []; // a file that does not exist leaves out all own ones
   const ranks = async (question: Question) => {
     const words = options.plain ? question.question : await wordsFor(models, question.question, []);
-    const vector = await models.embedQuestion(words);
-    const query = { question: question.question, words, vector };
+    const vectors = await models.embedQuestions([words, question.question]);
+    const query = { question: question.question, words, vectors };
     const hits = await search(db, person, query, { files, official: isOfficial });
     return { found: rank(question, hits), sorted: rank(question, await sortHits(models, words, hits)) };
   };
@@ -189,7 +189,7 @@ async function testSearch(name: string, person: string, asked: Question[], isOff
   );
   console.log(
     `${name}: ${asked.length} questions. Right place among the 40 found: ${share(found, 40)}. ` +
-      `After sorting first: ${share(sorted, 1)}, among 3: ${share(sorted, 3)}, among 8: ${share(sorted, 8)}.`,
+      `After sorting first: ${share(sorted, 1)}, among 3: ${share(sorted, 3)}, among ${BEST}: ${share(sorted, BEST)}.`,
   );
   if (missed.length > 0 && !options.test) console.log(`  missed: ${missed.join(", ")}`);
 }

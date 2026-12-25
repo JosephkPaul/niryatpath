@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
+import { Link } from "react-router";
 import { Markdown } from "~/lib/markdown";
 import { fileQueries } from "./api";
 import type { FileAnswer, FileSource } from "./contract";
@@ -93,21 +94,28 @@ export function RunningAnswer({
 
 export function Answer({ answer, onShow }: { answer: FileAnswer; onShow: OnShow }) {
   const { text, outcome, sources, removed } = answer;
-  const isAnswered = outcome === "answered";
+  // Also an answer that says "the texts do not answer this" can go on with something that they do say.
+  const isCited = /\[\d+\]/.test(text);
   return (
     <article className="answer">
       <Cited text={text} sources={sources} onShow={onShow} />
+      {outcome === "not_found" && (
+        <p className="note">
+          {texts.answer.lookUp}
+          <Link to="/tools">{texts.nav.tools}</Link>.
+        </p>
+      )}
       {removed > 0 && <p className="note">{texts.answer.removed(removed)}</p>}
-      {isAnswered && sources.length === 0 && <p className="note">{texts.answer.deleted}</p>}
+      {isCited && sources.length === 0 && <p className="note">{texts.answer.deleted}</p>}
       {sources.length > 0 && (
         // Without an answer the passages are all there is, so they are visible at once.
-        <details className="sources" open={!isAnswered}>
+        <details className="sources" open={!isCited}>
           <summary>
-            {isAnswered ? texts.answer.sources(sources.length) : texts.answer.nearest(sources.length)}
+            {isCited ? texts.answer.sources(sources.length) : texts.answer.nearest(sources.length)}
           </summary>
           <ol>
             {sources.map((source) => (
-              <Source key={source.number} source={source} onShow={onShow} />
+              <Source key={source.number} source={source} isShort={!isCited} onShow={onShow} />
             ))}
           </ol>
         </details>
@@ -116,7 +124,10 @@ export function Answer({ answer, onShow }: { answer: FileAnswer; onShow: OnShow 
   );
 }
 
-function Source({ source, onShow }: { source: FileSource; onShow: OnShow }) {
+/** Characters of a passage that show what it is about. */
+const PREVIEW = 160;
+
+function Source({ source, isShort, onShow }: { source: FileSource; isShort: boolean; onShow: OnShow }) {
   const id = useId();
   const { data } = useQuery(fileQueries.files());
   const canOpen = source.url !== "" || (data?.allowance.can_open ?? true);
@@ -124,7 +135,14 @@ function Source({ source, onShow }: { source: FileSource; onShow: OnShow }) {
     <li value={source.number} aria-labelledby={id}>
       <strong id={id}>{texts.answer.place(source.file_name, source.page)}</strong>
       {source.heading && <small className="heading">{source.heading}</small>}
-      <blockquote>{source.text}</blockquote>
+      {isShort && source.text.length > PREVIEW ? (
+        <details className="preview">
+          <summary>{source.text.slice(0, PREVIEW).trimEnd()}…</summary>
+          <blockquote>{source.text}</blockquote>
+        </details>
+      ) : (
+        <blockquote>{source.text}</blockquote>
+      )}
       {source.scanned && <p className="note">{texts.answer.scanned}</p>}
       {canOpen && (
         <SourceLink source={source} className="link" onShow={onShow}>

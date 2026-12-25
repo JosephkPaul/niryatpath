@@ -1,7 +1,7 @@
 /** The whole live version for tests: the real Worker in Cloudflare's runtime, with a real PostgreSQL behind it. */
 
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestHarness } from "wrangler";
@@ -24,6 +24,10 @@ export interface App {
   model: { current: Model };
   join: (name: string, isStaff?: boolean) => Promise<Guest>;
   call: (method: string, path: string, body?: unknown, headers?: Record<string, string>) => Promise<Response>;
+  /** This person's PDFs in the storage. */
+  stored: (guest: Guest) => Promise<string[]>;
+  /** Makes every stored PDF two days old. */
+  age: () => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -45,6 +49,9 @@ export async function startApp(vars: { API_URL?: string; ENGINE_URL?: string } =
       body: body === undefined ? null : JSON.stringify(body),
     });
 
+  const pdfs = async () =>
+    (await readdir(folder, { recursive: true })).filter((name) => name.endsWith(".pdf"));
+
   return {
     local,
     worker,
@@ -61,6 +68,11 @@ export async function startApp(vars: { API_URL?: string; ENGINE_URL?: string } =
       ]);
       const cookie = `niryat_session=${await createToken(id, LOCAL_SECRETS.JWT_SECRET)}`;
       return { id, call: (method, path, body) => call(method, path, body, { cookie }) };
+    },
+    stored: async (guest) => (await pdfs()).filter((name) => name.includes(guest.id)),
+    async age() {
+      const past = new Date(Date.now() - 2 * 86_400_000);
+      for (const name of await pdfs()) await utimes(join(folder, name), past, past);
     },
     async close() {
       await worker.close();

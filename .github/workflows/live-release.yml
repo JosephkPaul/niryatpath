@@ -41,6 +41,11 @@ jobs:
           STORAGE_ORIGIN: ${{ vars.STORAGE_ENDPOINT }}
       - run: npm ci --no-audit --no-fund && npm run check && npm test
         working-directory: edge
+      - name: Is every address set?
+        run: |
+          for name in ADDRESS API_URL ENGINE_URL; do
+            [ -n "${!name}" ] || { echo "::error::The address $name is missing, see docs/live.md"; exit 1; }
+          done
       - name: Prepare the database
         run: uv run --package niryat-api --extra postgres niryat prepare
         env:
@@ -77,14 +82,24 @@ jobs:
           HOOKS: ${{ secrets.RENDER_DEPLOY_HOOKS }}
         run: |
           for hook in $HOOKS; do curl -fsS --retry 3 -o /dev/null "$hook&ref=$GITHUB_SHA"; done
+      # While Render builds, the version before answers here. Its own page shows whether the build worked.
       - name: Smoke test
+        env:
+          EDGE_KEY: ${{ secrets.EDGE_KEY }}
         run: |
           status() { curl -s -o /dev/null -w '%{http_code}' --max-time 60 --retry 5 --retry-delay 5 "$@"; }
           expect() { echo "$2 $3"; [ "$1" = "$2" ] || { echo "::error::$3 gave $2 and not $1"; exit 1; }; }
+          # A new address, or a new version, needs a moment until every place of Cloudflare knows it.
+          for _ in $(seq 12); do [ "$(status "$ADDRESS/")" = 200 ] && break; sleep 5; done
           expect 200 "$(status "$ADDRESS/")" "the start page"
           expect 401 "$(status "$ADDRESS/api/v1/auth/me")" "a visitor without an account"
-          # Awake or not, nobody gets in without the key.
-          for door in "$API_URL/api/v1/agreement" "$ENGINE_URL/v1/origin/check"; do
-            seen=$(status "$door"); echo "$seen $door"
-            [ "$seen" != 200 ] || { echo "::error::$door is open to everybody"; exit 1; }
+          # Both programs sleep, so the first question wakes them up. That takes one or two minutes.
+          for awake in "$API_URL/healthz" "$ENGINE_URL/actuator/health/readiness"; do
+            for _ in $(seq 10); do [ "$(status "$awake")" = 200 ] && break; sleep 10; done
+            expect 200 "$(status "$awake")" "$awake"
+          done
+          # Nobody gets in without the key, and the key of the Worker fits.
+          for door in "$API_URL/api/v1/agreement" "$ENGINE_URL/v1/origin/rules/610910"; do
+            expect 403 "$(status "$door")" "$door without the key"
+            expect 200 "$(printf 'header = "x-niryat-edge: %s"' "$EDGE_KEY" | status --config - "$door")" "$door with the key"
           done

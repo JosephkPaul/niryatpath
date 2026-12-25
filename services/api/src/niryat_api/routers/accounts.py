@@ -130,6 +130,8 @@ async def visit(
     request: Request, response: Response, services: ServicesDep, session: SessionDep, locale: Language = "en"
 ) -> Account:
     """Lets a visitor talk to the assistant at once. Registering later keeps everything they did."""
+    if not services.settings.allow_signup:
+        raise Forbidden("Sign-up is closed at the moment.")
     await _brake(request, services)
     password_hash = await compute(hash_password, secrets.token_urlsafe(32))
     user = User(

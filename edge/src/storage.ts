@@ -2,6 +2,7 @@
 
 import { AwsClient } from "aws4fetch";
 import type { Env } from "./env.ts";
+import { within } from "./http.ts";
 
 const UPLOAD_SECONDS = 600;
 const READ_SECONDS = 900;
@@ -48,12 +49,37 @@ export class Storage {
 
   /** The size of the stored file, or null if it never arrived. */
   async size(owner: string, file: string): Promise<number | null> {
-    const answer = await this.#client.fetch(this.#address(owner, file), { method: "HEAD" });
-    return answer.ok ? Number(answer.headers.get("content-length")) : null;
+    // Cloudflare's cache keeps PDFs, and turns the first HEAD for a new one into a GET. Then the signature is wrong. So the
+    // cache is left out, and a refusal is not believed before the second time.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const answer = await this.#ask("HEAD", this.#address(owner, file));
+      if (answer.ok) return Number(answer.headers.get("content-length"));
+      if (answer.status !== 403 && answer.status !== 404)
+        throw new Error(`The storage failed: ${answer.status}`);
+    }
+    return null;
   }
 
   async remove(owner: string, file: string): Promise<void> {
-    const answer = await this.#client.fetch(this.#address(owner, file), { method: "DELETE" });
+    const answer = await this.#ask("DELETE", this.#address(owner, file));
     if (!answer.ok && answer.status !== 404) throw new Error(`The storage kept a file: ${answer.status}`);
+  }
+
+  #ask(method: string, address: string): Promise<Response> {
+    return within(15, this.#client.fetch(address, { method, cache: "no-store" }), "The storage");
+  }
+
+  /** The first thousand PDFs. Twelve people with 40 files each have fewer. */
+  async list(): Promise<{ owner: string; file: string; changed: number }[]> {
+    const answer = await this.#ask("GET", `${this.#folder}?list-type=2&max-keys=1000`);
+    if (!answer.ok) throw new Error(`The storage did not list its files: ${answer.status}`);
+    const entries = (await answer.text()).matchAll(
+      /<Key>([\da-f-]{36})\/([\da-f-]{36})\.pdf<\/Key>.*?<LastModified>([^<]+)</gs,
+    );
+    return Array.from(entries, ([, owner = "", file = "", changed = ""]) => ({
+      owner,
+      file,
+      changed: Date.parse(changed),
+    }));
   }
 }

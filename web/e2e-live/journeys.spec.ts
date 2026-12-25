@@ -29,10 +29,27 @@ test("from a PDF to an answer with its page", async ({ page, browser }) => {
   // After a reload the PDF comes from the storage, and the conversation is still there.
   await page.reload();
   await expect(answer).toContainText("at least seven years");
+  const loaded: number[] = [];
+  page.on("response", (response) => response.url().includes(".pdf?") && loaded.push(response.status()));
   await answer.getByRole("button", { name: "Law.pdf, page 2" }).first().click();
   await expect(viewer.getByRole("status")).toHaveText("Page 2 of 3");
   await expect(viewer.locator(".marking")).toBeInViewport();
+  await expect
+    .poll(() => viewer.locator("canvas").evaluate((sheet: HTMLCanvasElement) => sheet.width))
+    .toBeGreaterThan(300);
+  expect(loaded.length, "only parts, because the traffic is limited").toBeGreaterThan(0);
+  expect(new Set(loaded)).toEqual(new Set([206]));
   await page.keyboard.press("Escape");
+
+  // The PDF stays open, so looking again and again costs no traffic.
+  const before = loaded.length;
+  for (let round = 0; round < 8; round += 1) {
+    await answer.getByRole("button", { name: "Law.pdf, page 2" }).first().click();
+    await expect(viewer.locator(".marking")).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+  }
+  expect(loaded.length).toBe(before);
 
   // Deleting takes the quotes along.
   await page.getByRole("button", { name: "Delete Law.pdf" }).click();
@@ -41,6 +58,37 @@ test("from a PDF to an answer with its page", async ({ page, browser }) => {
   await page.reload();
   await expect(page.getByText("The document behind this answer was deleted.")).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("a PDF that did not load can be opened again", async ({ page, browser }) => {
+  await signIn(page);
+  await addFile(page, "Again.pdf", await makePdf(browser, LAW));
+  await page.reload(); // now the PDF comes from the storage
+  await page.route("**/*.pdf?*", (route) => route.abort());
+  await page.getByRole("button", { name: "Again.pdf" }).first().click();
+  const viewer = page.getByRole("dialog", { name: "Again.pdf" });
+  await expect(viewer.getByRole("alert")).toBeVisible({ timeout: 20_000 });
+  await page.unroute("**/*.pdf?*");
+  await viewer.getByRole("button", { name: "Try again" }).click();
+  await expect(viewer.getByRole("status")).toHaveText("Page 1 of 3");
+});
+
+test("a tab that is older than the last release says how to go on", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/assets/account-*.js", (route) => route.fulfill({ status: 404 }));
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByRole("heading", { name: "This page could not be shown" })).toBeVisible();
+  await page.unroute("**/assets/account-*.js");
+  await page.getByRole("button", { name: "Load the page again" }).click();
+  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+});
+
+test("an ended session leads back to the form to sign in", async ({ page }) => {
+  await signIn(page);
+  await page.context().clearCookies();
+  await page.getByLabel("Your question").fill("Which records?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Email")).toBeVisible();
 });
 
 test("a scanned page can be asked too", async ({ page, browser }) => {
