@@ -439,7 +439,9 @@ async def test_a_spent_budget_switches_the_models_off(
         session.add(spent)
         await session.flush()
         assert await spent_today(session) >= 1.01
-    question = f"How much duty on cotton t-shirts, budget test {uuid.uuid4().hex[:6]}?"
+    # A new question every time, so that no saved answer helps. In letters, because six digits would be a product code.
+    letters = "".join(chr(ord("a") + int(digit, 16)) for digit in uuid.uuid4().hex[:8])
+    question = f"How much duty on cotton t-shirts, budget test {letters}?"
     answer = await ask(asha, question)
     assert (answer["outcome"], "EUR 960" in answer["text"]) == ("answered", True)
     async with services.database.session() as session:
