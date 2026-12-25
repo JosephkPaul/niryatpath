@@ -4,6 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import type { Person } from "../../web/src/files/contract.ts";
 import { storage_fails } from "../dev/local.ts";
 import { fakeModel, scriptedModel } from "../dev/models.ts";
+import type { Database } from "../src/db.ts";
+import type { Env } from "../src/env.ts";
+import { sendInvitation } from "../src/people.ts";
 import { type App, ask, type Guest, ok, passage, refusal, startApp, upload } from "./app.ts";
 
 let app: App;
@@ -149,6 +152,28 @@ describe("people", () => {
     await ok(guest.call("DELETE", "auth/me"));
     expect((await app.local.db.query("SELECT FROM file_answers")).rows).toHaveLength(0);
     expect((await guest.call("GET", "files")).status).toBe(401);
+  });
+
+  test("get an email that says how to sign in, and again if it got lost", async () => {
+    const asha = await ok<Person>(owner.call("POST", "people", { email: "asha@example.com", name: "Asha" }));
+    await ok(owner.call("POST", `people/${asha.id}/invitation`));
+    await ok(owner.call("POST", `people/${asha.id}/invitation`));
+    expect(app.local.mails).toHaveLength(2);
+    const [mail] = app.local.mails;
+    expect(mail).toMatchObject({ to: "asha@example.com", subject: "Owner invites you to NiryatPath" });
+    expect(mail?.text).toMatch(/^1\. Open https?:\/\/[^/\s]+$/m);
+
+    const ravi = await app.join("Ravi");
+    expect((await ravi.call("POST", `people/${asha.id}/invitation`)).status).toBe(403);
+    expect((await owner.call("POST", `people/${crypto.randomUUID()}/invitation`)).status).toBe(404);
+    expect(app.local.mails).toHaveLength(2);
+  });
+
+  test("the operator learns that an email could not be sent", async () => {
+    const operator = { id: "1", email: "owner@example.com", name: "Owner", is_staff: true };
+    const db = { row: async () => ({ email: "asha@example.com", name: "Asha" }) } as unknown as Database;
+    const work = sendInvitation({} as Env, db, operator, "2", "https://app.example"); // no mail account is set
+    await expect(work).rejects.toMatchObject({ status: 502, message: expect.stringContaining("Asha") });
   });
 
   test("can remove themselves, and nobody else", async () => {

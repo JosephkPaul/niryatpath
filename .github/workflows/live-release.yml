@@ -48,6 +48,12 @@ jobs:
           for name in ADDRESS API_URL ENGINE_URL; do
             [ -n "${!name}" ] || { echo "::error::The address $name is missing, see docs/live.md"; exit 1; }
           done
+      - name: Does every model answer?
+        run: node dev/check-models.ts
+        working-directory: edge
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
       - name: Prepare the database
         run: uv run --package niryat-api --extra postgres niryat prepare
         env:

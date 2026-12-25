@@ -153,7 +153,7 @@ uv run tradecore lookup 610910
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Architecture decisions are in [docs/adr](docs/adr).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [how it is tested](docs/testing.md) and the [threat model](docs/threat-model.md). Architecture decisions are in [docs/adr](docs/adr).
 The research behind the project is in [docs/research/india-eu-fta.md](docs/research/india-eu-fta.md).
 
 ## Licence and data sources

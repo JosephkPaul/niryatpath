@@ -1,0 +1,904 @@
+[
+  {
+    "id": "keep-records",
+    "question": "How long do I have to keep the papers of an export?",
+    "kept": false,
+    "right": ["65bdf248bd24", "ae18d2f16a6d"]
+  },
+  {
+    "id": "who-signs",
+    "question": "Who signs the statement on origin?",
+    "kept": false,
+    "right": ["8cea38072eca", "97234c75f98f"]
+  },
+  {
+    "id": "named-article",
+    "question": "What does Article 3.18 say?",
+    "kept": false,
+    "right": ["8cea38072eca", "97234c75f98f"]
+  },
+  {
+    "id": "statement-text",
+    "question": "What exactly do I have to write on the statement on origin?",
+    "kept": false,
+    "right": ["0561aeee9797", "63ba3b06d81a", "a7cb505a1ef5"]
+  },
+  {
+    "id": "only-packing",
+    "question": "We import cardamom, clean it and pack it into small bags. Is it Indian then?",
+    "kept": false,
+    "right": ["555a8a03a6bf", "38fbf0c50b99", "e6a3babae3c4"]
+  },
+  {
+    "id": "late-claim",
+    "question": "My buyer forgot to ask for the lower duty. Can he get the money back?",
+    "kept": true,
+    "right": ["0bcc084c3e14", "3de2d48266f7"]
+  },
+  {
+    "id": "via-dubai",
+    "question": "Our container changes the ship in Dubai. Do we lose the lower duty?",
+    "kept": false,
+    "right": ["9a9ede5d4b48", "ecb52d7168b1"]
+  },
+  {
+    "id": "customs-letter",
+    "question": "German customs asks me to prove the origin. How many days do I have to answer?",
+    "kept": true,
+    "right": [
+      "db3a84a69986",
+      "fd3361d05c57",
+      "059d19bc27aa",
+      "3a020c3265c9",
+      "e42229056b0f",
+      "905e6558f18d",
+      "58aee628793c"
+    ]
+  },
+  {
+    "id": "typing-mistake",
+    "question": "There is a spelling mistake in my statement on origin. Will customs refuse it?",
+    "kept": false,
+    "right": ["a5e44f1762e5"]
+  },
+  {
+    "id": "other-invoice",
+    "question": "Our office in Singapore writes the invoice. Is my statement on origin still good?",
+    "kept": true,
+    "right": ["48e94c6f0985"]
+  },
+  {
+    "id": "italian-fabric",
+    "question": "I sew shirts from Italian fabric. Does the fabric count as Indian?",
+    "kept": false,
+    "right": ["2fdcd6e02036"]
+  },
+  {
+    "id": "chinese-zips",
+    "question": "Do zips and buttons from China spoil the origin of my jackets?",
+    "kept": true,
+    "right": ["e4ba867d3257"]
+  },
+  {
+    "id": "small-foreign-part",
+    "question": "A small part of my material does not fulfil the origin rule. How much is allowed?",
+    "kept": false,
+    "right": ["440c39705009", "92cc7b86a6eb"]
+  },
+  {
+    "id": "gift-set",
+    "question": "We sell a gift box with a cotton towel and an imported soap. Which origin has the set?",
+    "kept": true,
+    "right": ["67909b6d48e5"]
+  },
+  {
+    "id": "goods-at-sea",
+    "question": "My goods are on the ship when the agreement starts. Can they still get the lower duty?",
+    "kept": true,
+    "right": ["d250f4dd1ba0"]
+  },
+  {
+    "id": "small-parcels",
+    "question": "Do small parcels need a statement on origin too?",
+    "kept": true,
+    "right": ["090e00837d20"]
+  },
+  {
+    "id": "ask-customs-before",
+    "question": "Can I get a binding answer from customs about my tariff code before I ship?",
+    "kept": false,
+    "right": ["259b292d178e", "0a28a9696204", "c66805d6f7a8"]
+  },
+  {
+    "id": "annex-by-name",
+    "question": "What is in Annex 3-B?",
+    "kept": false,
+    "right": [
+      "cae84b57ad57",
+      "560ac66d9981",
+      "60655389a612",
+      "b2bb5180f073",
+      "2575626456d9",
+      "0a794369618c",
+      "ae76ad9e5d38",
+      "94880df5e922",
+      "7a51afc5f6b1",
+      "a44de9806c52",
+      "1cc797f05bff",
+      "6fb07e70d35f",
+      "2f13da1faa0a",
+      "4ed4b767c8fd",
+      "1f85c48a3ddc",
+      "f6d6844284e8",
+      "09449c901b52",
+      "2fb97bb7d499",
+      "3abfb99dd4af",
+      "a79b0421f650",
+      "5f07c82ffb38",
+      "cf839c9894d6",
+      "a773af96c2aa",
+      "d09e7d420144",
+      "abda8e5afd01",
+      "918da36aaeee",
+      "7e2c7364d006",
+      "36cd314377bf",
+      "108e0aead047",
+      "9e331fa06bd2",
+      "9a784d2596d1",
+      "6208a08109be",
+      "c16b5902faa0",
+      "9dfae9efe89d",
+      "97fd6bdc5555",
+      "eaf252ab79cb",
+      "3671877b4d31",
+      "5599b4a8994a",
+      "9d44b40d4f81",
+      "4b439abdd633",
+      "1bfd2bd940af",
+      "89461f742343",
+      "2980c3a4248f",
+      "74b51302bafd",
+      "9f9e1979c231",
+      "a43d539696f0",
+      "2cd71861478f",
+      "2d74762c7a18",
+      "d4cd26418d2c",
+      "46ccc44b4024",
+      "65fafd0825c5",
+      "682a69d21e21",
+      "93cf42f88b01",
+      "f7698a9b9fb0",
+      "bfa87acdeeee",
+      "d2169163c1f8",
+      "2e06aa6f3da3",
+      "e5bb4428c9e4",
+      "5fe144d307da",
+      "2578c6b76fe5",
+      "01dc3bcc16a7",
+      "4fb7fb98ee3c",
+      "f92cc5589ccf",
+      "aa1b44a33abe",
+      "c9ccd4a492ac",
+      "e569462dc497",
+      "49ac14933de0",
+      "f05c93537a30",
+      "dc675c83d4d3",
+      "fe99850fed5f",
+      "bf2ae3bef7d7",
+      "af5727709493",
+      "a3b3a2f820c9",
+      "dbc76b6354f5",
+      "4c8338a95b9f",
+      "71024538132c",
+      "d8761444a97f",
+      "40f4d3b3205f",
+      "f5dda70e9646",
+      "97bec6faac96",
+      "13b6867e9ffe",
+      "4d91632c8841",
+      "1a22e99b0d9b",
+      "f35d66d2c5a6",
+      "bdb2f0fff8e9",
+      "95064e740b5c",
+      "fbf67ce02cb4",
+      "e8fdd36430fe",
+      "e805163def6f",
+      "1bd6c3137fc1",
+      "fe71a3a549cb",
+      "f027b961cc63",
+      "964bee27e534",
+      "c38d9c853208",
+      "5356c14d24d6",
+      "3ad9de4fbf27",
+      "54f4f1bb4a10",
+      "f634e3ca6f82",
+      "dc78d95afef8",
+      "f1ef3b223997"
+    ]
+  },
+  {
+    "id": "shrimp-quota",
+    "question": "How many tonnes of shrimp can use the easier origin rule each year?",
+    "kept": false,
+    "right": ["fa94255c3a9d", "dd54892dd455", "863fe882f7d6"]
+  },
+  {
+    "id": "start-of-the-deal",
+    "question": "What must happen before the agreement enters into force?",
+    "kept": false,
+    "right": ["8b8e7afc6a67"]
+  },
+  {
+    "id": "anti-dumping",
+    "question": "Can the EU still put an anti-dumping duty on my goods?",
+    "kept": true,
+    "right": ["23a1f135f5b1", "fe2b40a4e1e9", "ec71d423a5d6", "e0dfdb9de62d", "0c9c54455268"]
+  },
+  {
+    "id": "repaired-machine",
+    "question": "A customer sends a machine back to India for repair. Is there duty when it returns to the EU?",
+    "kept": false,
+    "right": ["0d3ce3a34299"]
+  },
+  {
+    "id": "label-language",
+    "question": "In which language must the label of my T-shirts be?",
+    "kept": false,
+    "right": ["3cd495e79838", "8efa61d1a760"]
+  },
+  {
+    "id": "hundred-percent",
+    "question": "May I write 100 % cotton if there are a few decorative threads in the shirt?",
+    "kept": true,
+    "right": ["9d8e1744658c", "a06ba1deda02"]
+  },
+  {
+    "id": "shoe-label",
+    "question": "Which parts of a shoe must the label describe?",
+    "kept": false,
+    "right": [
+      "cd8aa76ac5eb",
+      "0e328029d8d1",
+      "0fd6d33a7c43",
+      "806052e60139",
+      "880a4f0bc9ed",
+      "c680d50350c4",
+      "dc5c2048595e",
+      "7b82be3c12fb",
+      "1d5f884c6966"
+    ]
+  },
+  {
+    "id": "banned-dyes",
+    "question": "Which azo dyes are forbidden in clothes?",
+    "kept": false,
+    "right": ["4d8cd2a8b3cf", "9e1be2dca327"]
+  },
+  {
+    "id": "chromium-gloves",
+    "question": "What is the limit for chromium VI in leather gloves?",
+    "kept": false,
+    "right": ["eb084c8aaf2f", "57b58b87dd93"]
+  },
+  {
+    "id": "nickel-earrings",
+    "question": "How much nickel may come out of earrings?",
+    "kept": true,
+    "right": ["0ce99431fd98", "cfc577d7893e"]
+  },
+  {
+    "id": "register-chemicals",
+    "question": "We send 800 kg of a dye powder a year. Does it need a REACH registration?",
+    "kept": false,
+    "right": ["7e069f4bff95"]
+  },
+  {
+    "id": "only-representative",
+    "question": "Can an Indian maker appoint someone in Europe to register its chemicals?",
+    "kept": true,
+    "right": ["8117a1d058c9"]
+  },
+  {
+    "id": "contact-in-the-eu",
+    "question": "Do I need a company in the EU that is responsible for my candles?",
+    "kept": false,
+    "right": ["583b0b425837", "63ea96959ef9"]
+  },
+  {
+    "id": "toy-rules-start",
+    "question": "From which date do the new toy safety rules apply?",
+    "kept": false,
+    "right": ["61b69371bb2b", "95547216acde"]
+  },
+  {
+    "id": "pump-manual",
+    "question": "In which language must the manual of my pump be?",
+    "kept": true,
+    "right": ["99cfbcb4cfb7", "1a869f4e5fc7", "95b7b6c46d4a", "4225ecf2e2d6", "6a9db2ca9b12"]
+  },
+  {
+    "id": "low-voltage",
+    "question": "My lamp runs on 24 volt. Does the low voltage law apply to it?",
+    "kept": false,
+    "right": ["5745b9be74e2"]
+  },
+  {
+    "id": "ayurvedic-cream",
+    "question": "Who must be responsible in Europe for my ayurvedic face cream?",
+    "kept": false,
+    "right": ["638e0bd44a37", "7b10e9686906", "7ec5be407627", "adb3f4e7fd3f"]
+  },
+  {
+    "id": "tiffin-box",
+    "question": "Does a steel tiffin box need the glass and fork symbol?",
+    "kept": false,
+    "right": ["4cdb936c63d4", "80c2be8e0a9c", "0d9b2a25bb2d", "1c682156ad2e"]
+  },
+  {
+    "id": "pallets",
+    "question": "Do my wooden pallets need a stamp?",
+    "kept": false,
+    "right": ["dfa68e73e882", "ee8af7979b5a", "017d551a6a76", "a02d04fbee32"]
+  },
+  {
+    "id": "empty-space",
+    "question": "How much empty space may be in the box that I send?",
+    "kept": true,
+    "right": ["479a46070d99", "74c72b8120ee", "f67ff19a1784", "65b029f7c74b"]
+  },
+  {
+    "id": "medicine-factory",
+    "question": "Who inspects my tablet factory in India before I can sell in Europe?",
+    "kept": true,
+    "right": ["47e569cccba9", "14829e9f95ff"]
+  },
+  {
+    "id": "aflatoxin",
+    "question": "What are the limits for aflatoxin in groundnuts?",
+    "kept": false,
+    "right": ["a6425bec1e2f", "5b795a61e2bd"]
+  },
+  {
+    "id": "lead-in-turmeric",
+    "question": "How much lead may be in turmeric powder?",
+    "kept": true,
+    "right": ["fadc8c382e13"]
+  },
+  {
+    "id": "border-checks",
+    "question": "How often is Indian turmeric tested at the EU border?",
+    "kept": false,
+    "right": ["1ff393087060"]
+  },
+  {
+    "id": "no-pesticide-limit",
+    "question": "Which pesticide limit counts if none is written for my crop?",
+    "kept": false,
+    "right": ["652f0fe29138", "ad58fc3750d1", "30f4cf5768bb", "6f903998bf81"]
+  },
+  {
+    "id": "catch-certificate",
+    "question": "Which certificate do I need for squid caught in the Arabian Sea?",
+    "kept": false,
+    "right": ["7dc2e8240358"]
+  },
+  {
+    "id": "steel-screws",
+    "question": "Do I need a CBAM certificate for steel screws?",
+    "kept": false,
+    "right": [
+      "6ab1bdbc0c19",
+      "ac29ac1f332a",
+      "cefa9fb951f3",
+      "d91f7d4b5d11",
+      "ba1d68f34783",
+      "c8fbcb6a485c",
+      "3fb1bd32c7e1"
+    ]
+  },
+  {
+    "id": "little-steel",
+    "question": "Our buyer gets only 20 tonnes of steel parts from us in a year. Is that below the CBAM limit?",
+    "kept": false,
+    "right": ["6ab1bdbc0c19", "e24bbd6fb16e", "8db2e95e1acb", "9b6387ad5153"]
+  },
+  {
+    "id": "named-law",
+    "question": "What does Article 9 of Regulation 2023/1115 ask for?",
+    "kept": false,
+    "right": ["c65bcbc274f7", "5ed00e605e86", "dd660ee7af9e", "f78a1f28b25f"]
+  },
+  {
+    "id": "small-firm-forests",
+    "question": "When does the deforestation law start for a small company?",
+    "kept": false,
+    "right": ["8cd38db31786", "83a2a197e9de", "38ced2b0fc59"]
+  },
+  {
+    "id": "forced-labour",
+    "question": "From when does the EU ban goods made with forced labour?",
+    "kept": true,
+    "right": ["93ec9250f820"]
+  },
+  {
+    "id": "lost-gsp",
+    "question": "Until when are Indian textiles without the GSP reduction?",
+    "kept": false,
+    "right": ["56576a443675", "8f679e3a98f7", "5495af1969bf"]
+  },
+  {
+    "id": "trusted-trader",
+    "question": "How can my firm become a trusted trader, so that customs opens our boxes less often?",
+    "kept": false,
+    "right": ["37051e08641c", "d6fda5124fb5", "449f73b59540"]
+  },
+  {
+    "id": "contract-online",
+    "question": "The buyer wants to sign the contract only online. Is such a contract valid?",
+    "kept": true,
+    "right": ["aff711798059", "a6a0a8b9b3ad", "80170565af00"]
+  },
+  {
+    "id": "second-lab-test",
+    "question": "The EU border took samples of our mango pulp and says it is not good. Can we ask for a second test?",
+    "kept": false,
+    "right": ["5a4bfc092087", "a19fb235e5e9", "46bd0d264916", "aef457427305"]
+  },
+  {
+    "id": "buyer-knows-origin",
+    "question": "My buyer in Spain says he does not need any origin paper from me, because he knows himself that the bags are made in India. We never did it like this before. What must he have in his hands so that he still gets the lower duty?",
+    "kept": true,
+    "right": ["2d2d8a90b18f", "84011a60ff10", "db992a06e55a", "c43b37a4480c", "65bdf248bd24", "ae18d2f16a6d"]
+  },
+  {
+    "id": "false-origin",
+    "question": "What can happen to an exporter who writes wrong origin statements again and again on purpose?",
+    "kept": false,
+    "right": ["ed4cfdf301b5", "133e129cc07b", "50ba5bbb0dbe", "b4a098d1daeb", "108b3f21f190"]
+  },
+  {
+    "id": "unused-brand",
+    "question": "We registered our brand name in Europe but never sold anything there. Can we lose it?",
+    "kept": true,
+    "right": ["15cfbb46dc4a", "63a2b9b3b84d"]
+  },
+  {
+    "id": "duty-comes-back",
+    "question": "If too many of our goods come in, the EU can bring the old duty back. How long can that last?",
+    "kept": false,
+    "right": ["5eafa5c1ee54", "702527364dc9", "34a43c1cb7b5", "5a0493b5cf26"]
+  },
+  {
+    "id": "where-to-ask",
+    "question": "Is there an office in Europe where a small firm like mine can ask questions about the import rules?",
+    "kept": true,
+    "right": [
+      "a49239913650",
+      "16bdda70f142",
+      "e62a56bb7063",
+      "a9b4619725b8",
+      "1d411e92aea4",
+      "7feb9689ed6c",
+      "2ac020003c2b"
+    ]
+  },
+  {
+    "id": "electric-cars",
+    "question": "I want to bring electric cars from Germany to India. How many can come with the low duty each year after ten years, and how high is the duty then?",
+    "kept": false,
+    "right": ["8f1c3e7461d1"]
+  },
+  {
+    "id": "steel-quota-full",
+    "question": "Which duty do we pay for our steel sheets when the yearly quota for India is full?",
+    "kept": true,
+    "right": ["9efd57a3d688", "5c6dca08c32b"]
+  },
+  {
+    "id": "noodles-flour",
+    "question": "We make instant noodles in India from flour that we buy in Australia. Do the noodles count as Indian?",
+    "kept": false,
+    "right": ["1cc797f05bff"]
+  },
+  {
+    "id": "rubber-knit",
+    "question": "We knit the cloth here and put rubber on it, but the yarn is Chinese. Is it still made in India for the lower duty?",
+    "kept": true,
+    "right": ["2980c3a4248f"]
+  },
+  {
+    "id": "note-any-heading",
+    "question": "Annex 3-A, Note 3: the rule for my product allows materials of any heading. Can I then import parts that have the same code as my product?",
+    "kept": false,
+    "right": ["d7d1cf599d66", "017b5b6f05c6"]
+  },
+  {
+    "id": "certificate-check-books",
+    "question": "Under Annex 3-E, may the office look into my account books before it gives me the certificate of origin?",
+    "kept": true,
+    "right": ["346c516508db", "f15608c738ce", "24b5e8912d82", "56cad3b1e76e"]
+  },
+  {
+    "id": "buyer-visits-india",
+    "question": "How long may my customer from Italy stay in India when he comes to see our factory and talk about orders?",
+    "kept": false,
+    "right": ["afa73ddb8863"]
+  },
+  {
+    "id": "carbon-same-as-others",
+    "question": "Does Annex 14-A say that India also gets it when the EU makes the carbon border tax easier for another country?",
+    "kept": true,
+    "right": ["6b8f50f6dbbb"]
+  },
+  {
+    "id": "ten-digits",
+    "question": "My product code in India starts the same, but the buyer in Europe writes ten digits. What are the last digits for?",
+    "kept": false,
+    "right": ["5c6a161e3827"]
+  },
+  {
+    "id": "gsp-list-review",
+    "question": "How often is the list of products that lost the lower duty checked again under Regulation 978/2012?",
+    "kept": true,
+    "right": ["0bef9a07f52f", "e11c07305a90", "891d4d178e47"]
+  },
+  {
+    "id": "recall-money-back",
+    "question": "We have to call back a folding chair that breaks. Do the customers get their money back or can we just repair it?",
+    "kept": false,
+    "right": ["5da4ddb2f9c7", "191b71cdecad", "175566ceeb17"]
+  },
+  {
+    "id": "customer-hurt",
+    "question": "Last week our importer in France told us that a woman burned her hand badly with one of our candle holders. We are only a small workshop and this never happened before. Whom do we have to inform now?",
+    "kept": true,
+    "right": [
+      "4eac81196324",
+      "49d57f8419a6",
+      "b7fa6436d522",
+      "57aa03d162f8",
+      "2c675da88e2e",
+      "720675ce1f89",
+      "def65ef88a72",
+      "0da8ef5af7e7"
+    ]
+  },
+  {
+    "id": "oven-gloves",
+    "question": "Do oven gloves need a label that says which fibre they are made of?",
+    "kept": false,
+    "right": ["aa1497aff966"]
+  },
+  {
+    "id": "jacket-lining",
+    "question": "The outside of our jacket is cotton and the lining is polyester. Must both be written on the label?",
+    "kept": true,
+    "right": ["40deb9c3e56a"]
+  },
+  {
+    "id": "one-shoe-label",
+    "question": "Is it enough if only one shoe of the pair has the label, and can it be a sticker?",
+    "kept": false,
+    "right": ["0fd6d33a7c43", "806052e60139"]
+  },
+  {
+    "id": "soft-plastic-toy",
+    "question": "How much phthalate can be in a soft plastic toy that a baby puts in the mouth?",
+    "kept": true,
+    "right": ["c95c9b87e0c1", "9c00abcdc4f3", "41fc42b80cff", "2dd29f2e7eb6", "85ce130d2d56"]
+  },
+  {
+    "id": "safety-sheet-language",
+    "question": "In which language do I have to write the safety data sheet of Article 31 REACH?",
+    "kept": false,
+    "right": [
+      "97610307c780",
+      "d55a1fd42594",
+      "79bdc58cc44e",
+      "c13612ab05e2",
+      "9c0cc6e8f332",
+      "d6981762b615",
+      "6038681712f5"
+    ]
+  },
+  {
+    "id": "cream-rabbits",
+    "question": "Our face cream was tested on rabbits. Can we still sell it in Europe?",
+    "kept": true,
+    "right": ["e070e40147b5", "c0c405bd53b8", "ae803ff06ad6", "ea4f958d1439", "1a2e6301d30f", "f8ebca0b0ec8"]
+  },
+  {
+    "id": "loud-machine",
+    "question": "Must the manual of our grinding machine tell how loud the machine is?",
+    "kept": false,
+    "right": ["fa15d259229d"]
+  },
+  {
+    "id": "fan-papers",
+    "question": "How many years must we keep the test papers of our electric table fans?",
+    "kept": true,
+    "right": ["b316456fb3ea", "30aa40e1a6cb", "f1af8c43bc8f", "199c202cf44c", "196fd54db121"]
+  },
+  {
+    "id": "importer-emc",
+    "question": "What must my importer check under the EMC Directive 2014/30/EU before he sells our LED drivers?",
+    "kept": false,
+    "right": ["c9a0406198bc", "727805d5011e", "ffa9ec67465b", "67aecba93f75"]
+  },
+  {
+    "id": "lead-in-electronics",
+    "question": "How much lead is allowed inside an electronic device like our digital clock?",
+    "kept": true,
+    "right": ["db1318ce985e"]
+  },
+  {
+    "id": "speaker-socket",
+    "question": "Our bluetooth speaker still has the old round charging hole. Can we sell it in the EU like that?",
+    "kept": false,
+    "right": ["3bacd287804f", "f292c0c4065c"]
+  },
+  {
+    "id": "surgical-scissors",
+    "question": "What must be printed on the label of our surgical scissors?",
+    "kept": true,
+    "right": ["5a01ebfa5aa1", "e8a13d58939c", "d62c64f6973f"]
+  },
+  {
+    "id": "glove-leaflet",
+    "question": "What has to be in the paper that we put in the bag with our leather safety gloves?",
+    "kept": false,
+    "right": ["997d1a09535e", "bc039135659e"]
+  },
+  {
+    "id": "toy-fair",
+    "question": "Can I show my new wooden toys at the fair in Nuremberg when they do not have the CE mark yet?",
+    "kept": true,
+    "right": ["171f6be39f7f", "7f28dc8ff8ef"]
+  },
+  {
+    "id": "toy-passport",
+    "question": "Which information goes into the digital product passport of the new EU Toy Safety Regulation?",
+    "kept": false,
+    "right": [
+      "7be3beee61d5",
+      "41c50972a2e4",
+      "8d42c10dcbc3",
+      "2c4c64b4540d",
+      "38945aa8db97",
+      "93e4356e6070",
+      "43d4d56f87a3",
+      "1f19c2ab1d64",
+      "4015fbdd58db",
+      "fbfcce0db906"
+    ]
+  },
+  {
+    "id": "tiles-website",
+    "question": "We sell granite tiles for floors. Can we put the performance declaration on our website and not send it to each customer?",
+    "kept": true,
+    "right": ["c47d1da9b0bc", "881c895e3814", "8e81cc7c1cc8"]
+  },
+  {
+    "id": "tyre-database",
+    "question": "Do we have to enter our car tyres in some EU database before we sell them, and with which data?",
+    "kept": false,
+    "right": ["7fe5bc815a60", "d7d99949ad8c", "f65436b74946"]
+  },
+  {
+    "id": "glued-battery",
+    "question": "The battery in our torch is glued in and nobody can change it. Is that allowed?",
+    "kept": true,
+    "right": ["46d6bcfcb087", "8f91b1b3aa8a", "8e8261c81c15", "44dc8a2c8cf4", "9ab708cb7435"]
+  },
+  {
+    "id": "lead-small-battery",
+    "question": "How much lead may be in the small batteries that we give with our remote controls?",
+    "kept": false,
+    "right": ["6709bbda03bf"]
+  },
+  {
+    "id": "metals-in-boxes",
+    "question": "Is there a limit for lead and other heavy metals in our boxes and plastic bags?",
+    "kept": true,
+    "right": [
+      "86f3bd72a9f1",
+      "a005f982fd26",
+      "afce62b43ada",
+      "93f21ceb9cb0",
+      "50d5d0faa52b",
+      "a174a74da2b1",
+      "410b721158db",
+      "3188d8725c26"
+    ]
+  },
+  {
+    "id": "carton-supplier",
+    "question": "Which papers must the firm that sells me the cartons give me, so that I can prove the packing follows the EU rules?",
+    "kept": false,
+    "right": ["8700263dfb79"]
+  },
+  {
+    "id": "risk-list",
+    "question": "Does the EU have a public list of areas and goods where forced labour is likely?",
+    "kept": true,
+    "right": ["f7d87b1a179a", "e19886a309bd", "c610cdf4730b"]
+  },
+  {
+    "id": "no-russia-clause",
+    "question": "We buy special bearings from a company in Austria for our machines. Now they sent a new contract, and there is a sentence that we may never sell the bearings on to Russia. We have nothing to do with Russia. Do they really have to write this in the contract?",
+    "kept": false,
+    "right": ["1c1d69acd347", "9c1e1ac20381"]
+  },
+  {
+    "id": "article-18-food",
+    "question": "What does Article 18 of Regulation 178/2002 want me to write down about my suppliers and customers?",
+    "kept": true,
+    "right": ["8b8d89d03512", "67b5c1fa919c"]
+  },
+  {
+    "id": "strawberry-picture",
+    "question": "Our biscuits have only strawberry flavour inside. Is a big photo of strawberries on the packet a problem?",
+    "kept": false,
+    "right": ["f229a6ab3bb8", "05a4c4660735"]
+  },
+  {
+    "id": "dried-chilli-too",
+    "question": "And what about dried chilli? I only find a pesticide limit for the fresh one, but when it dries everything gets stronger. Which limit counts then?",
+    "kept": true,
+    "right": ["fd3e7f2aa77d"]
+  },
+  {
+    "id": "mercury-squid",
+    "question": "How much mercury may be in frozen squid?",
+    "kept": false,
+    "right": ["fe69df5b90a9"]
+  },
+  {
+    "id": "sesame-tests",
+    "question": "For what do they test our sesame seeds at the EU border, and how many of the loads?",
+    "kept": true,
+    "right": ["7818a536a8af", "23df1825a6df"]
+  },
+  {
+    "id": "lunch-box-paper",
+    "question": "The buyer wants a written paper from us that our lunch boxes are safe for food. Is this a rule?",
+    "kept": false,
+    "right": ["9332739a8102"]
+  },
+  {
+    "id": "approved-importer",
+    "question": "We send frozen fish to Portugal every month. The importer now tells us that he has a special approved status, and that he keeps the catch certificates in his office and does not hand them in each time. Is that possible?",
+    "kept": true,
+    "right": ["94fe58f70b55", "e2ab8e7224db", "1f679abfecf7"]
+  },
+  {
+    "id": "plants-in-suitcase",
+    "question": "Can my cousin carry a few flowers and fruits in the suitcase to Europe without a plant health paper?",
+    "kept": false,
+    "right": ["388db5c38fd4", "b2b055c3e3d1"]
+  },
+  {
+    "id": "farmer-group-inspector",
+    "question": "Around 150 small farmers grow organic cardamom for us and they want to get one certificate together. Somebody told me that the group needs its own people to visit the farms. What do these people have to do?",
+    "kept": true,
+    "right": [
+      "2fa2d78cc5e7",
+      "3e0ed138507b",
+      "0c95126d54e7",
+      "53e91eb2718d",
+      "f1e7a051de0d",
+      "744af22246e8",
+      "25e863af95db",
+      "21f46090503b",
+      "3c4f72d046cd"
+    ]
+  },
+  {
+    "id": "organic-tea-mix",
+    "question": "Our organic tea is from India, but there is a little bit of mint from Poland in it. What do we write on the packet about where it was grown?",
+    "kept": false,
+    "right": ["9db91d45a2a3", "6a692304f9e7", "d98aa4fe3cc6", "4ad0f40031d6"]
+  },
+  {
+    "id": "wood-sample",
+    "question": "I only want to post a small piece of our wooden board to a shop as a sample. Does the forest law count for that too?",
+    "kept": true,
+    "right": ["fcc64d8993c3"]
+  },
+  {
+    "id": "carbon-tax-twice",
+    "question": "If we already pay for carbon in India, does our buyer have to pay it a second time in Europe?",
+    "kept": false,
+    "right": [
+      "573cb5f3ccc7",
+      "6d6fac9102b3",
+      "063ab3fe9729",
+      "6c0a678ee526",
+      "e075af76d5b5",
+      "81d31ac6ae5e",
+      "3794786ee6f7",
+      "85d28a2a6194",
+      "56c7bfebe487"
+    ]
+  },
+  {
+    "id": "carbon-tax-goods",
+    "question": "For which kinds of goods does the EU take the carbon border tax?",
+    "kept": true,
+    "right": [
+      "04579b90827d",
+      "09d84ea4be5d",
+      "7650c8446263",
+      "025209a3a599",
+      "c8fbcb6a485c",
+      "5fbb6901ddaa",
+      "2eb4cae44ff1",
+      "b78b1f99a6ee"
+    ]
+  },
+  {
+    "id": "forest-law-goods",
+    "question": "Which raw materials are in the EU law against cutting down forests?",
+    "kept": false,
+    "right": [
+      "0c1968742f22",
+      "ef071cb23e7e",
+      "0e012bf7bdc4",
+      "921b7657e2d4",
+      "13a7cf90d905",
+      "4dc1b5bd5cef",
+      "9e8f6d3ae0aa",
+      "f9f638e3bd42",
+      "719045a3125f",
+      "a27cf5a2945e",
+      "e5aa85aa3573",
+      "40b213b2df63",
+      "13a9f26e3324",
+      "f4324aad5d79",
+      "09873cbcb0bb",
+      "150def4ea7bc",
+      "9c2714963fbe",
+      "3cc22c5a86dc",
+      "bd0f4535598f",
+      "08361de34698",
+      "67a8cba1090a",
+      "80c97fd0865d",
+      "3c2e1caf82e5",
+      "4ca4f1293e9f",
+      "e10488f405c2",
+      "41673d16e5ef",
+      "bc53aca6ac63",
+      "71259c69eb71",
+      "b177c45342b9",
+      "7e467d0e12cd",
+      "178e781f5ca0",
+      "8228a43d5b5c",
+      "14511ebbe3ea",
+      "fcc64d8993c3",
+      "c3a979e959c0",
+      "46e3bc0dc49f",
+      "63c0e905003b",
+      "3d7dfab273be",
+      "6528bfd84e93",
+      "45146cefe7a9"
+    ]
+  },
+  {
+    "id": "same-food-rules",
+    "question": "Is food from India checked by the same safety standard as food made in Europe, or is it stricter for us?",
+    "kept": true,
+    "right": ["63a933d0d71d", "33789f4c0632"]
+  },
+  {
+    "id": "rubber-mats-gsp",
+    "question": "We sell rubber mats and until 2025 we had the lower GSP duty. Is it gone now?",
+    "kept": false,
+    "right": ["5495af1969bf", "40174271cedd", "81eb31290253", "91534731b9d3"]
+  },
+  {
+    "id": "active-ingredient-paper",
+    "question": "We do not make tablets, we only make the active ingredient and sell it to a medicine factory in Belgium. They say that with every shipment there must be a paper from the Indian authority. What must this paper confirm?",
+    "kept": true,
+    "right": ["0c6b3f53cc29"]
+  }
+]

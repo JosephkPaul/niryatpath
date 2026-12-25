@@ -62,8 +62,19 @@ How often the right passage is among those that the writer reads. The first vers
 | 46, kept aside and never used for improving it | 34 (74 %) | 38 (83 %) |
 
 The last line is the honest one. On these questions the gain is four of 46, which can partly be luck. Smaller open models took the
-place of those at Cloudflare: `bge-m3` for the embeddings and MiniLM for the sorting. So the numbers have to be measured again
-with the real ones.
+place of those at Cloudflare: `bge-m3` for the embeddings and MiniLM for the sorting.
+
+### With the real models, 25 December 2026
+
+The same questions, the texts and the models of the live version. "Without sorting" is how it ran in its first two days:
+Cloudflare lists `bge-reranker-base-v2`, but answers "No such model" to every call, and the app goes on without it. Now
+`bge-reranker-base` sorts, and a release stops if one of the models does not answer.
+
+| Right passage among the ten that the writer reads | Without sorting | With `bge-reranker-base` |
+| --- | ---: | ---: |
+| 64, used for improving the search | 54 (84 %) | 57 (89 %) |
+| 46, kept aside | 36 (78 %) | 39 (85 %) |
+| 46, kept aside: right passage in the first place | 18 (39 %) | 23 (50 %) |
 
 The check of numbers, tried with 100 sentences written for this: of 59 wrong ones it removes 43 (first version: 7), and of 41 right
 ones 2 (first version: 11).

@@ -142,6 +142,45 @@ export async function invite(db: Database, person: Person, body: Partial<Person>
   throw limitReached(`The free limits are enough for ${PEOPLE} people. Remove somebody first.`);
 }
 
+/** Tells somebody by email how to sign in. A call of its own, so that it can be repeated when an email got lost. */
+export async function sendInvitation(
+  env: Env,
+  db: Database,
+  person: Person,
+  id: string,
+  app: string,
+): Promise<void> {
+  onlyStaff(person);
+  const guest = await db.row<Person>(
+    null,
+    sql`SELECT email, name FROM users WHERE id = ${id}::uuid AND is_active`,
+  );
+  if (!guest) throw notFound("person");
+  try {
+    await sendMail(env, {
+      to: guest.email,
+      subject: `${person.name} invites you to NiryatPath`,
+      text: `Hello ${guest.name},
+
+${person.name} (${person.email}) invites you to NiryatPath. There you can add your PDFs with trade rules and laws, and ask questions about them. Every answer shows the page that it comes from.
+
+1. Open ${app}
+2. Enter this email address: ${guest.email}
+3. A second email brings you a code with six digits. Type it in, and you are signed in.
+
+You need no password, and it costs nothing. If you do not know ${person.name}, you can ignore this email.
+`,
+    });
+  } catch (error) {
+    console.error("invitation_not_sent", String(error).slice(0, 200));
+    throw new Problem(
+      502,
+      "mail_failed",
+      `The email to ${guest.name} could not be sent. Please try again in a few minutes.`,
+    );
+  }
+}
+
 /** Deletes the person with all files, conversations and results. What is left of the PDFs goes at night, see `sweep`. */
 export async function remove(
   db: Database,

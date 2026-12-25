@@ -30,6 +30,9 @@ uv run mypy packages services/api services/console lakehouse/src infra/aws/local
 uv run pytest -n auto
 ```
 
+`uv run python scripts/check.py` runs all of them, also those of the web app, the live app and the security scanners. [docs/testing.md](docs/testing.md)
+explains every kind of test. After a change of the prompt, the guardrails or the models, run the [evaluation](evals/README.md) too.
+
 `uv run pre-commit install` runs the quick ones on every commit. The tests of the lakehouse need Spark and run in Docker:
 
 ```powershell

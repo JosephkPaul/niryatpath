@@ -1,7 +1,7 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-const LOCAL = "http://127.0.0.1:8799";
+export const LOCAL = "http://127.0.0.1:8799";
 
 type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
 /** One address gets five codes in a quarter of an hour. So a person signs in once, and later tests take the same session. */

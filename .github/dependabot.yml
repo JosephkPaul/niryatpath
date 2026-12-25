@@ -4,6 +4,15 @@ updates:
     directory: /
     schedule: {interval: weekly}
     open-pull-requests-limit: 5
+    ignore:
+      # CrewAI 1.15 needs aiosqlite 0.21 and mcp 1. A newer one of them would bring in an unfinished version of CrewAI.
+      - dependency-name: aiosqlite
+        versions: [">=0.22"]
+      - dependency-name: mcp
+        versions: [">=2"]
+      # Databricks has pandas 2, and the lakehouse has to run the same in both places.
+      - dependency-name: pandas
+        versions: [">=3"]
     groups:
       python-minor:
         update-types: [minor, patch]
@@ -36,6 +45,14 @@ updates:
   - package-ecosystem: docker
     directories: [/services, /services/rules-engine, /web, /lakehouse, /infra/compose]
     schedule: {interval: monthly}
+    # A new version of a language is a change of the code, and one place alone cannot make it. Their patches still come.
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+      - dependency-name: lambda/java
+        update-types: [version-update:semver-major]
     groups:
       images:
         patterns: ["*"]

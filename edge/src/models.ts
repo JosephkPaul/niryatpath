@@ -6,7 +6,7 @@ import { within } from "./http.ts";
 /** Prices in "neurons" for a million tokens: https://developers.cloudflare.com/workers-ai/platform/pricing/ */
 const WRITER = { name: "@cf/google/gemma-4-26b-a4b-it", input: 9091, output: 27_273 };
 const EMBEDDER = { name: "@cf/google/embeddinggemma-2", input: 154 };
-const SORTER = { name: "@cf/baai/bge-reranker-base-v2", input: 283 };
+const SORTER = { name: "@cf/baai/bge-reranker-base", input: 283 };
 
 export const LONGEST_ANSWER = 1200;
 export const LONGEST_SEARCH = 130;

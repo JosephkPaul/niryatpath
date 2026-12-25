@@ -57,7 +57,15 @@ follow [Semantic Versioning](https://semver.org/).
 - The live version on free plans (`edge/`): sign-in with a code by email, own PDFs with scans, answers that cite the page, and the
   page beside the answer with the passage marked. Every number of an answer has to stand in the passages that the model read.
 - The agreement and the EU laws beside the PDFs of the users, so that one question can search both.
-- Release of the live version with one command, and an encrypted backup every night.
+- Release of the live version with one command, and an encrypted backup every night. Every Sunday it is brought back into an empty
+  database for practice, and a release stops if a model does not answer.
+- 110 questions that measure the search with the models of the live version.
+- Guardrails for texts that strangers wrote: invisible letters, orders to an AI and marks of the prompt no longer reach the model, an answer
+  may name only contacts that its passages have, and people get a warning. 26 known attacks fail, and 2 of 11 new ones still work.
+- An evaluation of the PDF chat with 35 questions, 37 attacks and 48 true and false sentences, and a test that plays recorded answers back.
+- 71 security checks of the live app, property tests, mutation tests, a load test, random requests to the API, and four scanners in
+  one script. `docs/testing.md` explains them, and `docs/threat-model.md` says what they are for.
+- A release of the live version goes back by itself if the pages do not work.
 
 ### Changed
 
@@ -77,11 +85,19 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A person could not be deleted from the live version if one answer quoted two of their files.
+- The live version read requests of any size, also from people who had not signed in. Now 256 KB is the limit.
+- In answers with a numbered list or a formula, a right sentence could get lost.
+- One product with a price below 0.0001 made the list of saved products unreadable.
+- The description of the API says what an answer to wrong input really looks like.
 - The live version refused PDFs that had arrived completely, when somebody added them for the first time.
 - PDFs in the live version can be read in browsers that are a year old. A lost connection, an ended session and a tab from before
   a release say how to go on. The number of a footnote no longer changes the number before it.
 - Titles of articles that stand close to their text are recognised.
-- The nightly backup works for a database of any size, and `docs/live.md` describes the way back.
+- The nightly backup works for a database of any size, and `docs/live.md` describes the way back. The first practice showed that
+  a new database refused the rights of Neon's own roles, so these are left out now.
+- The live version sorts the passages that it found. Before, Cloudflare did not know the model, and the search went on without it.
+- People who are invited to the live version get an email that says how to sign in. The operator can send it again.
 - Deleted people, files and unfinished uploads leave no PDFs in the storage of the live version.
 - The note about wine says clearly that wine under 2.50 euro a bottle gets no lower duty.
 - In tables of the agreement, a cell over several rows stands in each of them. Before, numbers of the duty tables for wine and

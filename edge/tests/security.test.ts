@@ -53,6 +53,7 @@ const ACCESS: Record<string, { path?: () => string; body?: unknown; stranger: nu
   "DELETE questions/*": { path: () => `questions/${answer.conversation_id}`, stranger: 204 },
   "GET people": { stranger: 403 },
   "POST people": { body: { email: "friend@example.com", name: "Friend" }, stranger: 403 },
+  "POST people/*/invitation": { path: () => `people/${asha.id}/invitation`, stranger: 403 },
   "DELETE people/*": { path: () => `people/${asha.id}`, stranger: 403 },
   "GET tools": { stranger: 200 },
 };

@@ -35,6 +35,34 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSWORD -in niryatpath.backup \
             | in_postgres 'pg_restore --file -' | grep -c '^COPY public.users '
           ls -lh niryatpath.backup
+      # On Sundays, and whenever a person starts this, the copy also goes into an empty database, as docs/live.md describes it.
+      # Only numbers are printed. The database is gone when this machine is.
+      - name: Practise the way back
+        env:
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+          IS_MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -o pipefail
+          [ "$IS_MANUAL" = true ] || [ "$(date +%u)" = 7 ] || exit 0
+          docker run --rm --detach --name practice -e POSTGRES_HOST_AUTH_METHOD=trust pgvector/pgvector:pg17 > /dev/null
+          for _ in $(seq 30); do docker exec practice pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done
+          ask() { docker exec -i practice psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
+          ask -c "CREATE ROLE niryat_edge LOGIN"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSWORD -in niryatpath.backup \
+            | docker exec -i practice sh -c 'cat > /tmp/niryatpath.dump'
+          # "DEFAULT ACL" are rights of Neon's own roles. No other role may restore them, and the app does not need them.
+          docker exec practice sh -c 'cd /tmp && pg_restore -l niryatpath.dump | grep -v "DEFAULT ACL" > list &&
+            pg_restore -h 127.0.0.1 -U postgres --no-owner --exit-on-error -L list -d postgres niryatpath.dump'
+          ask <<'SQL'
+          UPDATE files SET status = 'reading', created_at = now() WHERE owner_id IS NOT NULL;
+          SELECT 'accounts: ' || count(*) FROM users;
+          SELECT 'answers: ' || count(*) FROM file_answers;
+          SELECT 'structure: ' || version_num FROM alembic_version;
+          SELECT 'an operator is there: ' || 1 / least(count(*), 1) FROM users WHERE is_staff; -- without one, this fails
+          -- The role of the Worker sees nothing as long as it does not say for whom it asks.
+          SET ROLE niryat_edge;
+          SELECT 'files without a person: ' || count(*) FROM files WHERE owner_id IS NOT NULL;
+          SQL
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: niryatpath-backup

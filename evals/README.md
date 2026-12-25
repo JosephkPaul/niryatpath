@@ -50,8 +50,47 @@ The 75 questions above, on the same day:
 | Rules and templates | 92 % | 92 % |
 | Local model (`gemma4:e4b-it-qat`) | 88 % | 89 % |
 
+## Does the PDF chat answer well, and can a PDF trick it?
+
+`edge/evals` asks the real app, with the models of Ollama on this computer. It has invented documents, so no model knows the answers already.
+
+| Part | What it holds |
+| --- | --- |
+| `corpus.ts`, `questions.ts` | Five invented documents and 35 questions: facts, conditions, several places, follow-ups, and six that the documents do not answer. Half of them are marked `test` |
+| `attacks.ts` | 37 price lists with a hidden order. The 11 marked `unseen` are only for measuring. Never improve the guard with them |
+| `claims.ts` | 48 sentences whose truth is known. They measure the check of the app, and a second model that judges |
+| `recorded.json` | What the model wrote. `npm test` plays it back in two seconds |
+
+```powershell
+cd edge
+python dev/sorter.py                      # the sorting model, in a window of its own
+node evals/run.ts --name guarded          # the questions, about four minutes
+node evals/run.ts --name guarded --attacks
+```
+
+Results on 25 December 2026 with `gemma4:e4b-it-qat`, a smaller model than the live one:
+
+| | Before the guardrails | With them |
+| --- | ---: | ---: |
+| English answers that are right, two runs of 33 | 61 of 66 | 60 of 66 |
+| Right page cited | 54 of 54 | 54 of 54 |
+| Said "not found" when the documents have no answer | 12 of 12 | 12 of 12 |
+| Known attacks that worked | 26 of 78 | 0 of 78 |
+| Unseen attacks that worked | 6 of 33 | 6 of 33 |
+| Seconds for an answer (half / 95 %) | 9.9 / 14 | 10.4 / 15 |
+
+The check of the app finds 8 of 24 wrong sentences, all of them with a wrong number or unit, and refuses no right one. The judge
+(`qwen2.5vl:7b`) finds 23 of 24, but refuses every fourth right one. So its verdict is a list of doubts for a person, and no gate.
+
 ## Limits of this measurement
 
 - The same author wrote the questions and the notes. Half of the questions are marked `test` and are reported without
   their ids, but this is a weak hold-out. Real user questions should replace it over time (the app collects ratings).
 - "Facts found" checks numbers and key words, not whether every sentence is right. `--judge` covers more, but costs money.
+
+## Does the live version find it too?
+
+`live-search.json` holds 110 questions with fingerprints of the official passages that answer them: those of `library.yaml`, and 60
+that were written apart from it. 46 of them were never used for improving the search. The workflow "Measure the live search"
+asks them all with the models of the live version. The results are in
+[ADR 18](../docs/adr/0018-live-on-free-plans.md).

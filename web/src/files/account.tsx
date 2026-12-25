@@ -57,9 +57,15 @@ function People({ own }: { own: string }) {
   const list = useQuery(fileQueries.people());
   const [leaving, setLeaving] = useState<Person | null>(null);
   const refresh = () => client.invalidateQueries({ queryKey: fileQueries.people().queryKey });
+  const send = useMutation({
+    mutationFn: (person: Person) => people.sendInvitation(person.id).then(() => person),
+  });
   const invite = useMutation({
     mutationFn: ({ email, name }: { email: string; name: string }) => people.invite(email, name),
-    onSuccess: refresh,
+    onSuccess: (person) => {
+      send.mutate(person);
+      return refresh();
+    },
   });
   const remove = useMutation({
     mutationFn: (person: Person) => people.remove(person.id),
@@ -80,11 +86,11 @@ function People({ own }: { own: string }) {
           <Field label={texts.account.name} name="name" required maxLength={200} />
           <Field label={texts.signIn.email} name="email" type="email" required />
         </div>
-        {invite.error && <ErrorNote error={invite.error} />}
-        <button type="submit" className="primary" disabled={invite.isPending}>
+        {(invite.error ?? send.error) && <ErrorNote error={(invite.error ?? send.error) as Error} />}
+        <button type="submit" className="primary" disabled={invite.isPending || send.isPending}>
           {texts.account.invite}
         </button>
-        {invite.data && <p role="status">{texts.account.invited(invite.data.name)}</p>}
+        {send.data && <p role="status">{texts.account.invited(send.data.name)}</p>}
       </form>
       {remove.error && <ErrorNote error={remove.error} />}
       <Loaded query={list}>
@@ -99,10 +105,16 @@ function People({ own }: { own: string }) {
                   <small>{person.email}</small>
                 </div>
                 {person.id !== own && (
-                  <button type="button" onClick={() => setLeaving(person)}>
-                    {texts.account.removeButton}
-                    <span className="visually-hidden">: {person.name}</span>
-                  </button>
+                  <div className="buttons">
+                    <button type="button" disabled={send.isPending} onClick={() => send.mutate(person)}>
+                      {texts.account.sendAgain}
+                      <span className="visually-hidden">: {person.name}</span>
+                    </button>
+                    <button type="button" onClick={() => setLeaving(person)}>
+                      {texts.account.removeButton}
+                      <span className="visually-hidden">: {person.name}</span>
+                    </button>
+                  </div>
                 )}
               </li>
             ))}
