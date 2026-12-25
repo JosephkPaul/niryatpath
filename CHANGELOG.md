@@ -81,7 +81,7 @@ follow [Semantic Versioning](https://semver.org/).
 - PDFs in the live version can be read in browsers that are a year old. A lost connection, an ended session and a tab from before
   a release say how to go on. The number of a footnote no longer changes the number before it.
 - Titles of articles that stand close to their text are recognised.
-- The nightly backup works for a database of any size, and the way back is described and tested.
+- The nightly backup works for a database of any size, and `docs/live.md` describes the way back.
 - Deleted people, files and unfinished uploads leave no PDFs in the storage of the live version.
 - The note about wine says clearly that wine under 2.50 euro a bottle gets no lower duty.
 - In tables of the agreement, a cell over several rows stands in each of them. Before, numbers of the duty tables for wine and
