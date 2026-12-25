@@ -170,6 +170,9 @@ async function save(
 
 /** NOT_DIRECTLY says this already. */
 const SAID_ALREADY = /\bthe (?:passages|texts|documents|files) do not [^.\n]*\./gi;
+/** A small model often begins like this and then quotes the rule that decides the case. Many people would stop reading here. */
+const FIRST_NO =
+  /^\s*the (?:\w+ )?(?:passages|texts|documents|files) do not [^\n]*?[.!?]["”’)]*(?=\n|$|\s+(?:[*-]|\p{Lu}))\s*/iu;
 /** Up to the end of the last sentence. */
 const whole = (text: string) => /^[\s\S]*[.!?।](?:["”’)*]|\s?\[\d{1,2}\])*/.exec(text)?.[0] ?? "";
 
@@ -186,12 +189,14 @@ function judge(raw: string, { question, hits, before }: Asked) {
   // The word for "nothing" stands at the beginning. Behind a proven answer it means that a part is missing, which the answer says.
   const [first = "", ...others] = text.split(NOT_IN_FILES);
   const isFound = others.length === 0 || /\[\d/.test(first);
-  const written = isFound
-    ? first
+  const behind = isFound
+    ? first.replace(FIRST_NO, "")
     : others
         .join(" ")
         .replace(SAID_ALREADY, "")
         .replace(/^[\s.:]+/, "");
+  const isIndirect = !isFound || (behind !== first && /\[\d/.test(behind));
+  const written = isIndirect ? behind : first;
   const checked = checkAnswer(isComplete ? written : whole(written), passages, context.join("\n"));
   const sources = sourcesOf(hits);
   // Without a source there is no answer. The closest passages may still help.
@@ -199,7 +204,7 @@ function judge(raw: string, { question, hits, before }: Asked) {
     const reason = isFound ? UNPROVEN : NOTHING_FOUND;
     return { text: reason, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
   }
-  const parts = [isFound ? "" : NOT_DIRECTLY, checked.text, isComplete ? "" : CUT_OFF];
+  const parts = [isIndirect ? NOT_DIRECTLY : "", checked.text, isComplete ? "" : CUT_OFF];
   return {
     text: parts.filter(Boolean).join("\n\n"),
     outcome: isFound ? ("answered" as const) : ("not_found" as const),

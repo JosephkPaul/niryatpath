@@ -82,6 +82,17 @@ describe("an answer", () => {
     expect(answer.sources.map(({ number }) => number)).toEqual([1]);
   });
 
+  test("does not hide a rule behind a sentence about what is missing", async () => {
+    app.model.current = scriptedModel(
+      () => 'The provided passages do not state whether a doll is "a toy." Toys need a mark first [1].',
+    );
+    const { answer } = await ask(asha, "Does a doll need a mark?");
+    expect(answer).toMatchObject({
+      outcome: "answered",
+      text: "The texts do not answer this directly, but they say:\n\nToys need a mark first [1].",
+    });
+  });
+
   test("begins with the article that the question names", async () => {
     await upload(asha, "Agreement.pdf", [
       ...Array.from({ length: 10 }, (_, page) =>
