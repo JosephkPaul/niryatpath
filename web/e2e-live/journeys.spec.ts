@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addFile, LAW, makePdf, makeScan, signIn } from "./helpers";
+import { addFile, LAW, LOCAL, makePdf, makeScan, signIn } from "./helpers";
 
 test("from a PDF to an answer with its page", async ({ page, browser }) => {
   await signIn(page);
@@ -120,7 +120,14 @@ test("the operator invites somebody, who sees only their own documents", async (
   await page.getByLabel("Name").fill("Asha");
   await page.getByLabel("Email").fill("asha@example.com");
   await page.getByRole("button", { name: "Invite" }).click();
-  await expect(page.getByText("Asha can sign in now.")).toBeVisible();
+  await expect(page.getByText("Asha can sign in now, and the invitation is on its way.")).toBeVisible();
+  await page.getByRole("button", { name: /Send the invitation again/ }).click();
+  const invitations = async () => {
+    const mails: { to: string; subject: string }[] = await (await fetch(`${LOCAL}/mail`)).json();
+    return mails.filter(({ to, subject }) => to === "asha@example.com" && subject.includes("invites you"))
+      .length;
+  };
+  await expect.poll(invitations).toBe(2);
 
   const other = await browser.newContext();
   const guest = await other.newPage();
