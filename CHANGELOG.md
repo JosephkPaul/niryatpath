@@ -63,7 +63,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Guardrails for texts that strangers wrote: invisible letters, orders to an AI and marks of the prompt no longer reach the model, an answer
   may name only contacts that its passages have, and people get a warning. 26 known attacks fail, and 2 of 11 new ones still work.
 - An evaluation of the PDF chat with 35 questions, 37 attacks and 48 true and false sentences, and a test that plays recorded answers back.
-- 71 security checks of the live app, property tests, mutation tests, a load test, random requests to the API, and four scanners in
+- 74 security checks of the live app, property tests, mutation tests, a load test, random requests to the API, and four scanners in
   one script. `docs/testing.md` explains them, and `docs/threat-model.md` says what they are for.
 - A release of the live version goes back by itself if the pages do not work.
 

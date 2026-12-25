@@ -15,15 +15,15 @@ It runs what CI runs, on a laptop and without an account or a key. Single parts:
 | Kind | Question that it answers | Where | How many, 25 December 2026 |
 | --- | --- | --- | ---: |
 | Types and style | Does everything fit together? | mypy, tsc, ruff, biome | every file |
-| Unit | Does one function do its job? | `services/api/tests`, `packages/*/tests`, `edge/tests`, `web/tests`, JUnit | |
-| Property | Does a rule hold for hundreds of invented inputs? | `edge/tests/properties.test.ts`, Hypothesis in `packages` | |
-| Integration | Do the program and a real database fit together? | `edge/tests/files.test.ts` with PostgreSQL in memory (PGlite), `test_postgres.py` | |
-| Contract | Do two programs understand each other? | `test_engine_contract.py` (Python and Java), `web/openapi.json` (Python and TypeScript) | |
-| Security | Can somebody without rights read, change or break something? | `edge/tests/security.test.ts` | 71 |
+| Unit | Does one function do its job? | `services/api/tests`, `packages/*/tests`, `edge/tests`, `web/tests`, JUnit | Python 859, TypeScript 379, Java 51, with the four kinds below |
+| Property | Does a rule hold for hundreds of invented inputs? | `edge/tests/properties.test.ts`, Hypothesis in `packages` | 7 rules in TypeScript, each with 60 to 2,000 inputs |
+| Integration | Do the program and a real database fit together? | `edge/tests/files.test.ts` with PostgreSQL in memory (PGlite), `test_postgres.py` | 27 and 7 |
+| Contract | Do two programs understand each other? | `test_engine_contract.py` (Python and Java), `web/openapi.json` (Python and TypeScript) | every address and field |
+| Security | Can somebody without rights read, change or break something? | `edge/tests/security.test.ts` | 74 |
 | Replay | Does a new guardrail harm the answers of a real model? | `edge/tests/replay.test.ts` | 35 answers |
-| Journeys | Can a person do the main tasks in a real browser? | `web/e2e`, `web/e2e-live` (Playwright, with an accessibility check) | |
+| Journeys | Can a person do the main tasks in a real browser? | `web/e2e`, `web/e2e-live` (Playwright, with an accessibility check) | 30 |
 | Random requests | Does the API crash with inputs that nobody thought of? | `scripts/random_requests.py` (Schemathesis) | about 2,700 requests |
-| Security scan | Are there known mistakes in the code, the workflows or the libraries? | `scripts/scan.py` (Semgrep, zizmor, npm audit, pip-audit), gitleaks and Trivy in CI | |
+| Security scan | Are there known mistakes in the code, the workflows or the libraries? | `scripts/scan.py` (Semgrep, zizmor, npm audit, pip-audit), gitleaks and Trivy in CI | no open finding |
 
 These need more time or a graphics card, so a person starts them, before a release that changes the assistant:
 
