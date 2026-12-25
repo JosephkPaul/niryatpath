@@ -191,7 +191,8 @@ After the first release:
 conversations and documents. It does not hold the PDFs and their text: people have to keep their originals, and the app says
 so. Neon itself can go back six hours ("Restore" in its console).
 
-Try the first three steps once before you need them.
+Every Sunday the workflow also brings the copy into an empty database on GitHub's machine, with the same commands as below. A
+failed run means that the way back is broken.
 
 1. Create a new, empty database **in the same project at Neon** ("Databases", "New database"). The role of the Worker,
    `niryat_edge`, exists there already. Never use the database of the running app: this is for a new one. If the whole project is
@@ -204,8 +205,11 @@ Try the first three steps once before you need them.
 
    ```bash
    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in niryatpath.backup -out niryatpath.dump
-   docker run --rm -i postgres:17-alpine pg_restore --no-owner --exit-on-error -d "<direct address of the new database>" < niryatpath.dump
+   docker run --rm -v "$PWD:/copy" -w /copy -e TO="<direct address of the new database>" postgres:17-alpine sh -c \
+     'pg_restore -l niryatpath.dump | grep -v "DEFAULT ACL" > /tmp/list && pg_restore --no-owner --exit-on-error -L /tmp/list -d "$TO" niryatpath.dump'
    ```
+
+   "DEFAULT ACL" are rights of Neon's own roles, which only Neon may set. The app does not need them.
 
 3. The text of the PDFs is not in the copy. So tell the app that they have to be added again. The answers keep their quotes:
 

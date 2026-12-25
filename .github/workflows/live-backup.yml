@@ -49,7 +49,10 @@ jobs:
           ask() { docker exec -i practice psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
           ask -c "CREATE ROLE niryat_edge LOGIN"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSWORD -in niryatpath.backup \
-            | docker exec -i practice pg_restore -h 127.0.0.1 -U postgres --no-owner --exit-on-error -d postgres
+            | docker exec -i practice sh -c 'cat > /tmp/niryatpath.dump'
+          # "DEFAULT ACL" are rights of Neon's own roles. No other role may restore them, and the app does not need them.
+          docker exec practice sh -c 'cd /tmp && pg_restore -l niryatpath.dump | grep -v "DEFAULT ACL" > list &&
+            pg_restore -h 127.0.0.1 -U postgres --no-owner --exit-on-error -L list -d postgres niryatpath.dump'
           ask <<'SQL'
           UPDATE files SET status = 'reading', created_at = now() WHERE owner_id IS NOT NULL;
           SELECT 'accounts: ' || count(*) FROM users;
