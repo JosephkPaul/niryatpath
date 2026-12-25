@@ -128,6 +128,36 @@ describe("cutting a PDF into passages", () => {
     expect(cut(pages)[0]?.text).toBe("The information about trade-related rules. The information is free.");
   });
 
+  it("keeps a line that is mostly inside the pages, although a table brought it to the edge of some", () => {
+    const row = "Leather shoes | 6403 | free";
+    const pages = Array.from({ length: 12 }, (_, index) =>
+      page(index + 1, [row, "", "", "", "", "", "", SENTENCE], { top: index < 5 ? 0.02 : 0.3 }),
+    );
+    const all = cut(pages)
+      .map(({ text }) => text)
+      .join(" ");
+    expect(all.match(/Leather shoes/g)).toHaveLength(12);
+    // The same line only at the edge is a header.
+    expect(cut(pages.slice(0, 5))[0]?.text).toBe(SENTENCE);
+  });
+
+  it("leaves out a table of contents with Roman page numbers or a column of them", () => {
+    const contents = ["Scope ........ iv", "Time ........ | 12", "Errors ........ 14"];
+    expect(cut([page(1, contents)])).toEqual([]);
+  });
+
+  it("does not take every line of a page in larger letters for a heading", () => {
+    const small = Array.from({ length: 6 }, (_, index) =>
+      page(index + 2, [SENTENCE, SENTENCE], { size: 0.009 }),
+    );
+    const pages = [
+      page(1, ["Article 1 Scope", "", "The Parties trade", "", "goods of all kinds."]),
+      ...small,
+    ];
+    expect(headings(pages)[0]).toEqual([1, "Article 1 Scope"]);
+    expect(cut(pages)[0]?.text).toContain("The Parties trade goods of all kinds.");
+  });
+
   it("remembers which text was read from a picture", () => {
     expect(cut([page(1, [SENTENCE], { scanned: true })])[0]?.scanned).toBe(true);
   });
@@ -149,6 +179,12 @@ describe("lines of a page", () => {
       piece("12%", 200, 680),
     ];
     expect(linesOf(pieces, paper).map(({ text }) => text)).toEqual(["Duty free", "5 | 12%"]);
+  });
+
+  it("shows the raised number of a footnote as such, so that nobody reads 5 years as 54", () => {
+    const raised: Piece = { str: "4", transform: [6, 0, 0, 6, 65, 704], width: 3 };
+    const [line] = linesOf([piece("5", 60, 700), raised, piece("years", 72, 700)], paper);
+    expect(line?.text).toBe("5⁴ years");
   });
 
   it("knows the place as parts of the page", () => {

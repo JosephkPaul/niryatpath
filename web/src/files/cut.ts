@@ -34,7 +34,7 @@ const NUMBERED = /^(?:\(?(?:\d{1,3}|[a-z]|[ivx]{1,5})[.)]|\d{1,2}(?:\.\d{1,3}){1
 /** "2.08 Application for IEC", as in Indian handbooks. */
 const SECTION = /^\d{1,2}(?:\.\d{1,3}){1,3}\.?\s+\p{Lu}/u;
 /** "Article 3.18 ................ 45" in a table of contents. */
-const LEADER = /(?:[.…·_]\s?){4,}\s*\d*\s*$/;
+const LEADER = /(?:[.…·_]\s?){4,}\s*(?:\|\s*)?(?:\d+|[ivxl]+)\s*$/i;
 const SENTENCE_END = /[.;:!?]["”’)]?$/;
 /** "QVC = value of the good × 100" is often larger than the text around it, but no heading. */
 const FORMULA = /[=×÷±√∑]/;
@@ -54,13 +54,20 @@ const isPageNumber = (text: string) =>
 
 /** Headers and footers: the same line at the edge of at least four pages. They would be in every passage. */
 function repeatedLines(pages: PageText[]): Set<string> {
-  const counts = new Map<string, number>();
+  const edge = new Map<string, number>();
+  const middle = new Map<string, number>();
   for (const { lines } of pages) {
-    for (const text of new Set(lines.filter(isAtEdge).map((line) => pattern(line.text)))) {
-      counts.set(text, (counts.get(text) ?? 0) + 1);
+    for (const counts of [edge, middle]) {
+      const wanted = lines.filter((line) => isAtEdge(line) === (counts === edge));
+      for (const text of new Set(wanted.map((line) => pattern(line.text))))
+        counts.set(text, (counts.get(text) ?? 0) + 1);
     }
   }
-  return new Set([...counts].filter(([, count]) => count >= 4).map(([text]) => text));
+  return new Set(
+    [...edge]
+      .filter(([text, count]) => count >= 4 && count > 2 * (middle.get(text) ?? 0))
+      .map(([text]) => text),
+  );
 }
 
 /** The size that most letters have. Larger ones are headings. */
@@ -117,7 +124,7 @@ function isNewParagraph(line: Line, before: Line): boolean {
 
 export function cut(all: PageText[]): Passage[] {
   const repeated = repeatedLines(all);
-  const normal = bodySize(all.filter(({ scanned }) => !scanned));
+  const usual = bodySize(all.filter(({ scanned }) => !scanned));
   const join = joiner(all);
   const passages: Passage[] = [];
   /** The heading above the current text, and lines that may still belong to it. */
@@ -128,7 +135,13 @@ export function cut(all: PageText[]): Passage[] {
   let isOver = true;
 
   /** `isStart` says that the line does not go on from the line before. */
-  function isHeading(texts: Line[], index: number, isStart: boolean, scanned: boolean): boolean {
+  function isHeading(
+    texts: Line[],
+    index: number,
+    isStart: boolean,
+    scanned: boolean,
+    normal: number,
+  ): boolean {
     const { text = "", size = 0 } = texts[index] ?? {};
     if (!isStart || text.length > 160 || !/\p{L}/u.test(text)) return false;
     const [place] = PLACE.exec(text) ?? [];
@@ -152,6 +165,7 @@ export function cut(all: PageText[]): Passage[] {
     // A table of contents is full of the right words, but it never has the answer.
     if (texts.filter(({ text }) => LEADER.test(text)).length > texts.length * 0.4) continue;
 
+    const normal = Math.max(usual, bodySize([{ page, lines: texts, scanned }]));
     let current: Line[] = [];
     const length = () => current.reduce((sum, { text }) => sum + text.length + 1, 0);
     const flush = () => {
@@ -166,7 +180,7 @@ export function cut(all: PageText[]): Passage[] {
       const isStart = before
         ? open.length > 0 || isNewParagraph(line, before)
         : isOver || PLACE_ALONE.test(line.text); // whatever the last page ended with, such as a table
-      if (isHeading(texts, index, isStart, scanned)) {
+      if (isHeading(texts, index, isStart, scanned, normal)) {
         flush();
         // Two headings below each other belong together, such as "Article 3.18" and "Statement on origin".
         const isNext =

@@ -25,7 +25,8 @@ const PIXELS = 4096;
 /** The PDF of this visit if there is one, else the stored one. */
 async function load(id: string, onLost: (problem: Error) => void): Promise<PDFDocumentProxy> {
   const local = localFiles.get(id);
-  if (local) return openPdf(local);
+  const own = local && (await openPdf(local).catch(() => null)); // the file may have been moved since
+  if (own) return own;
   const { file, url } = await files.open(id);
   let first = url;
   const address = async () => {
@@ -43,27 +44,62 @@ async function load(id: string, onLost: (problem: Error) => void): Promise<PDFDo
   return Promise.race([openPdf({ bytes: file.bytes, address, onLost: (problem) => lose(problem) }), lost]);
 }
 
+interface Opened {
+  id: string;
+  pdf: Promise<PDFDocumentProxy>;
+  onLost: (problem: Error) => void;
+}
+/** The last PDF stays open: most answers have several sources in it, and every opening uses up traffic. */
+let opened: Opened | null = null;
+
+export function closeOpened(): void {
+  void opened?.pdf.then(closePdf, () => null);
+  opened = null;
+}
+
+function openOnce(id: string, onLost: (problem: Error) => void): Promise<PDFDocumentProxy> {
+  if (opened?.id === id) {
+    opened.onLost = onLost;
+    return opened.pdf;
+  }
+  closeOpened();
+  const forget = () => {
+    if (opened === next) opened = null;
+  };
+  const pdf = load(id, (problem) => {
+    forget();
+    next.onLost(problem);
+  });
+  const next: Opened = { id, pdf, onLost };
+  pdf.catch(forget);
+  opened = next;
+  return pdf;
+}
+
 export function Viewer({ shown, onClose }: { shown: Shown; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const area = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(shown.page);
   const [zoom, setZoom] = useState(0);
   const [lost, setLost] = useState<Error | null>(null);
   const pdf = useQuery({
     queryKey: ["pdf", shown.fileId],
-    queryFn: () => load(shown.fileId, setLost),
+    queryFn: () => openOnce(shown.fileId, setLost),
     retry: false,
-    // The address is valid for 15 minutes, and later pages are loaded only when somebody wants to see them.
-    staleTime: 10 * 60_000,
+    staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     structuralSharing: false,
   });
   useEffect(() => dialog.current?.showModal(), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts at its top, and the mark moves it later
   useEffect(() => {
-    const document = pdf.data;
-    return () => {
-      if (document) void closePdf(document);
-    };
-  }, [pdf.data]);
+    area.current?.scrollTo(0, 0);
+  }, [page]);
+  const again = () => {
+    closeOpened();
+    setLost(null);
+    void pdf.refetch();
+  };
 
   const problem = lost ?? pdf.error;
   const last = pdf.data?.numPages ?? 0;
@@ -107,8 +143,8 @@ export function Viewer({ shown, onClose }: { shown: Shown; onClose: () => void }
       {isSourcePage && <p className="viewer-hint">{texts.viewer.marked}</p>}
       {/* The keyboard scrolls here. */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: an area that scrolls must be reachable */}
-      <div className="viewer-page" tabIndex={0}>
-        {problem && <ErrorNote error={problem} />}
+      <div className="viewer-page" tabIndex={0} ref={area}>
+        {problem && <ErrorNote error={problem} onRetry={again} />}
         {pdf.data && (
           <Sheet
             pdf={pdf.data}
@@ -137,6 +173,13 @@ function Sheet({
   const canvas = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<Error | null>(null);
+  const [space, setSpace] = useState(0);
+  useEffect(() => {
+    if (!sheet.current) return;
+    const watcher = new ResizeObserver(([entry]) => setSpace(Math.round(entry?.contentRect.width ?? 0)));
+    watcher.observe(sheet.current);
+    return () => watcher.disconnect();
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another zoom changes the width of the sheet
   useEffect(() => {
@@ -159,7 +202,7 @@ function Sheet({
       isGone = true;
       task?.cancel();
     };
-  }, [pdf, number, zoom]);
+  }, [pdf, number, zoom, space]);
 
   return (
     <div className="sheet" ref={sheet} style={{ inlineSize: `${zoom * 100}%` }}>

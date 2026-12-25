@@ -43,6 +43,11 @@ export const en = {
   footer:
     "NiryatPath gives estimates from official texts. It is not legal or customs advice. Check the duty in TARIC before you quote a price.",
   notFound: { title: "This page does not exist", back: "Go to the start page" },
+  broken: {
+    title: "This page could not be shown",
+    text: "The app may have been updated since you opened it. Loading it again usually helps.",
+    reload: "Load the page again",
+  },
 
   library: {
     title: "Documents behind the answers",

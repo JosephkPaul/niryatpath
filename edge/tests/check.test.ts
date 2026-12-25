@@ -63,7 +63,7 @@ describe("the check of an answer", () => {
   });
 
   const TABLE =
-    "Lead 0,5 mg/kg. Applies from 1 August 2030 or 30.06.2027. Code 0901 21 00. A fine of INR 3,00,000. Ten working days.";
+    "Lead 0,5 mg/kg. Applies from 1 August 2030 or 30.06.2027. Code 0901 21 00. A fine of INR 3,00,000. Ten working days. Keep it for 5⁴ years.";
   test.each([
     ["Lead 0.5 mg/kg [1].", true],
     ["Lead 5 mg/kg [1].", false],
@@ -78,6 +78,9 @@ describe("the check of an answer", () => {
     ["The fine is Rs. 30,000 [1].", false],
     ["Within 10 working days [1].", true],
     ["Within ten months [1].", false],
+    ["Keep it for five years [1].", true],
+    ["Keep it for 5 months [1].", false],
+    ["Keep it for 54 years [1].", false],
     ["Within twenty-one working days [1].", false],
     ["दस दिन, १० days [1]।", true],
   ])("compares numbers with their units: %s", (sentence, isRight) => {

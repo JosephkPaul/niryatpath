@@ -89,6 +89,9 @@ async function packed(body: unknown): Promise<{ content: string | Blob | FormDat
   return { type: form.headers.get("content-type"), content: await form.blob() };
 }
 
+/** The live version shows its form to sign in when a session has ended. */
+export const session = new EventTarget();
+
 export async function send(
   method: Method,
   url: string,
@@ -115,6 +118,7 @@ export async function send(
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError(0, "offline", "The server cannot be reached. Check your connection and try again.");
   }
+  if (response.status === 401) session.dispatchEvent(new Event("ended"));
   if (!response.ok) throw await ApiError.from(response);
   return response;
 }

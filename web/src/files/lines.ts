@@ -21,6 +21,7 @@ export interface Page {
 const UNREADABLE = /\p{Co}|\p{Cc}|\uFFFD/gu;
 
 const CELL = " | ";
+const RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 /** "1." or "(a)" in front of a paragraph. */
 const LIST_NUMBER = /^\s*\(?(?:\d{1,3}|[a-z]|[ivx]{1,5})[.)]\s*$/i;
 
@@ -67,7 +68,11 @@ export function linesOf(pieces: Piece[], page: Page): Line[] {
       // Cells of a table stay apart, so that nobody reads "5 12" as one number.
       const isCell = gap > last.height * 1.8 && !LIST_NUMBER.test(last.text);
       if (isCell) last.gaps.push(gap);
-      last.text += (isCell ? CELL : hasSpace || gap > last.height * 0.18 ? " " : "") + piece.str;
+      const isRaised = height < last.height * 0.9 && base < last.base - last.height * 0.2;
+      const words = isRaised
+        ? piece.str.replace(/\d/g, (digit) => RAISED[Number(digit)] ?? digit)
+        : piece.str;
+      last.text += (isCell ? CELL : hasSpace || gap > last.height * 0.18 ? " " : "") + words;
       last.right = Math.max(last.right, right);
       last.height = Math.max(last.height, height);
     } else {

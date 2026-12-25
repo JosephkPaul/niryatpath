@@ -47,7 +47,7 @@ function partsOf({ PDFDataRangeTransport }: typeof import("pdfjs-dist"), { bytes
 }
 
 export async function openPdf(source: File | Stored): Promise<PDFDocumentProxy> {
-  const pdfjs = await import("pdfjs-dist");
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = `${PARTS}pdf.worker.min.mjs`;
   const task = pdfjs.getDocument({
     ...(source instanceof File
@@ -100,22 +100,28 @@ export function draw(
 let recognizer: Promise<Recognizer> | null = null;
 
 function startRecognizer(): Promise<Recognizer> {
-  recognizer ??= import("tesseract.js").then(({ createWorker }) =>
-    createWorker("eng", 1, {
-      workerPath: `${PARTS}ocr/worker.min.js`,
-      corePath: `${PARTS}ocr`,
-      langPath: `${PARTS}ocr`,
-      workerBlobURL: false,
-    }),
+  recognizer ??= import("tesseract.js").then(
+    ({ createWorker }) =>
+      new Promise<Recognizer>((resolve, reject) => {
+        createWorker("eng", 1, {
+          workerPath: `${PARTS}ocr/worker.min.js`,
+          corePath: `${PARTS}ocr`,
+          langPath: `${PARTS}ocr`,
+          workerBlobURL: false,
+          errorHandler: reject,
+        }).then(resolve, reject);
+      }),
   );
   return recognizer;
 }
 
 /** Text recognition needs much memory, so it stops as soon as nobody waits for it. */
-export async function stopRecognizer(): Promise<void> {
-  const running = recognizer;
+export function stopRecognizer(): void {
+  void recognizer?.then(
+    (worker) => worker.terminate(),
+    () => null,
+  );
   recognizer = null;
-  await (await running?.catch(() => null))?.terminate();
 }
 
 async function scan(page: PDFPageProxy): Promise<PageText> {
@@ -151,7 +157,7 @@ async function scanOnce(page: PDFPageProxy, file: string): Promise<PageText> {
   const known = await cache?.match(address);
   if (known) return known.json();
   const result = await scan(page);
-  await cache?.put(address, Response.json(result));
+  await cache?.put(address, Response.json(result)).catch(() => {});
   return result;
 }
 
@@ -163,6 +169,10 @@ export async function readPages(
   signal: AbortSignal,
 ): Promise<PageText[]> {
   const pages: PageText[] = [];
+  const stopped = new Promise<never>((_, reject) =>
+    signal.addEventListener("abort", () => reject(signal.reason)),
+  );
+  stopped.catch(() => {});
   try {
     for (let number = 1; number <= pdf.numPages; number += 1) {
       signal.throwIfAborted();
@@ -172,12 +182,16 @@ export async function readPages(
       const pieces = items.filter((item): item is typeof item & Piece => "str" in item);
       const lines = linesOf(pieces, { width, height, transform });
       const isScan = needsScan(lines);
-      pages.push(isScan ? await scanOnce(page, file) : { page: number, lines, scanned: false });
+      pages.push(
+        isScan
+          ? await Promise.race([scanOnce(page, file), stopped])
+          : { page: number, lines, scanned: false },
+      );
       page.cleanup();
       onPage(number, isScan);
     }
   } finally {
-    await stopRecognizer();
+    stopRecognizer();
   }
   return pages;
 }

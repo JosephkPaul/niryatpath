@@ -10,7 +10,7 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /** The parts that read PDFs and scans, from their packages to /pdf/. A PDF is read in the browser of its owner. */
 const PDF_PARTS: Record<string, string> = {
-  "pdfjs-dist/build/pdf.worker.min.mjs": "",
+  "pdfjs-dist/legacy/build/pdf.worker.min.mjs": "",
   "pdfjs-dist/cmaps": "cmaps/",
   "pdfjs-dist/standard_fonts": "standard_fonts/",
   "pdfjs-dist/iccs": "iccs/",

@@ -54,7 +54,8 @@ const NUMBER = new RegExp(
   "g",
 );
 /** The word behind a number, and the year behind a month. */
-const BEHIND = /^(?:st|nd|rd|th)?[ -]?([%€$₹]|[a-zµμ]+(?:\/kg)?)(?:\.?,? (\d{4}))?/;
+/** Between them may be the raised number of a footnote. */
+const BEHIND = /^(?:st|nd|rd|th)?[⁰¹²³⁴-⁹]*[ -]?([%€$₹]|[a-zµμ]+(?:\/kg)?)(?:\.?,? (\d{4}))?/;
 /** A currency in front of a number, or the name of a place in a law. */
 const IN_FRONT =
   /(?:(€|\$|₹|\beur|\busd|\binr|\brs)\.?|\b(?:art(?:icles?|\.)|para\w*|annex(?:es)?|appendix|chapters?|sections?|headings?|notes?|rules?|points?|box|tables?|pages?|no\.?|year) \(?(?:[\d.]+(?:,| and| or| to) )*) ?$/;

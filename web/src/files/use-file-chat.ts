@@ -1,7 +1,7 @@
 /** The conversation about the files. A pure function turns each event into the next state, so it is easy to test. */
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { ApiError } from "~/api/client";
 import { type AnswerEvent, askFiles, fileQueries, readConversation } from "./api";
 import { type FileAnswer, type FileSource, NOT_DIRECTLY, NOT_IN_FILES } from "./contract";
@@ -92,6 +92,7 @@ export function useFileChat(onNamed: (conversationId: string) => void) {
   const client = useQueryClient();
   const [chat, dispatch] = useReducer(fileChatReducer, EMPTY);
   const current = useRef<AbortController | null>(null);
+  useEffect(() => () => current.current?.abort(), []);
 
   const start = useCallback(() => {
     current.current?.abort();
@@ -116,7 +117,7 @@ export function useFileChat(onNamed: (conversationId: string) => void) {
       if (!isAnswered) throw new ApiError(0, "offline", texts.chat.broken);
     } catch (error) {
       if (signal.aborted) return;
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = error instanceof ApiError ? error.message : texts.chat.broken;
       dispatch({ event: "error", data: { detail } });
     } finally {
       // The number of questions that are left, and the list of conversations.
