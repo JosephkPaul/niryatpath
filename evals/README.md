@@ -55,3 +55,10 @@ The 75 questions above, on the same day:
 - The same author wrote the questions and the notes. Half of the questions are marked `test` and are reported without
   their ids, but this is a weak hold-out. Real user questions should replace it over time (the app collects ratings).
 - "Facts found" checks numbers and key words, not whether every sentence is right. `--judge` covers more, but costs money.
+
+## Does the live version find it too?
+
+`live-search.json` holds 110 questions with fingerprints of the official passages that answer them: those of `library.yaml`, and 60
+that were written apart from it. 46 of them were never used for improving the search. The workflow "Measure the live search"
+asks them all with the models of the live version. The results are in
+[ADR 18](../docs/adr/0018-live-on-free-plans.md).

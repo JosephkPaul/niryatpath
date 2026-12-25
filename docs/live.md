@@ -191,7 +191,8 @@ After the first release:
 conversations and documents. It does not hold the PDFs and their text: people have to keep their originals, and the app says
 so. Neon itself can go back six hours ("Restore" in its console).
 
-Try the first three steps once before you need them.
+Every Sunday the workflow also brings the copy into an empty database on GitHub's machine, with the same commands as below. A
+failed run means that the way back is broken.
 
 1. Create a new, empty database **in the same project at Neon** ("Databases", "New database"). The role of the Worker,
    `niryat_edge`, exists there already. Never use the database of the running app: this is for a new one. If the whole project is
@@ -204,8 +205,11 @@ Try the first three steps once before you need them.
 
    ```bash
    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in niryatpath.backup -out niryatpath.dump
-   docker run --rm -i postgres:17-alpine pg_restore --no-owner --exit-on-error -d "<direct address of the new database>" < niryatpath.dump
+   docker run --rm -v "$PWD:/copy" -w /copy -e TO="<direct address of the new database>" postgres:17-alpine sh -c \
+     'pg_restore -l niryatpath.dump | grep -v "DEFAULT ACL" > /tmp/list && pg_restore --no-owner --exit-on-error -L /tmp/list -d "$TO" niryatpath.dump'
    ```
+
+   "DEFAULT ACL" are rights of Neon's own roles, which only Neon may set. The app does not need them.
 
 3. The text of the PDFs is not in the copy. So tell the app that they have to be added again. The answers keep their quotes:
 
@@ -226,7 +230,7 @@ People add the same PDFs once more: the list shows them as "Not complete". Delet
 | "The free answers for today are used up" | nothing is broken. It goes on at 05:30 Indian time |
 | The tools never wake up | the log of the service in Render, and the 750 hours of the month in "Billing" |
 | Every page says that something went wrong | Neon: its 100 computing hours or 5 GB of traffic may be used up until the next month |
-| `sorting_failed` in the log | the sorting model did not answer. Answers still come, with the order of the search |
+| `sorting_failed` in the log | the sorting model did not answer. Answers still come, with the order of the search. If it is in the log for every question, Cloudflare may have taken the model away: `node dev/check-models.ts` in `edge/` tells |
 
 **Change a key**: set it again with `gh secret set`, change it in Render if it is there too, and start a release. A new
 `JWT_SECRET` signs everybody out. `live-setup.cmd <account ID> new` changes all keys. The app stands still from then until Render has
@@ -241,6 +245,8 @@ npm --prefix web ci; npm --prefix web run build:live; npm --prefix edge ci; npm 
 Open http://localhost:8787 and sign in as `owner@example.com`. The code is printed in the window. This uses made-up answers.
 The top of [edge/dev/start.ts](../edge/dev/start.ts) shows how to use open models, a real PostgreSQL and both tools.
 [edge/dev/evaluate.ts](../edge/dev/evaluate.ts) measures the search with real trade documents.
+"Measure the live search" (`gh workflow run live-evaluate.yml`) does it with the models and the texts of the live version. It takes
+about 1,700 units of the day.
 
 ### All three parts
 
