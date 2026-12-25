@@ -258,7 +258,8 @@ describe("nonsense", () => {
   });
 
   test("that is far too long is refused before anybody reads it", async () => {
-    const long = "x".repeat(3_000_000);
+    // Just above the limit. With megabytes, the local server sometimes hangs up while we still send, and that is no answer to test.
+    const long = "x".repeat(300_000);
     expect((await app.call("POST", "sign-in/code", { email: long })).status).toBe(413);
     expect((await asha.call("POST", "questions", { question: long })).status).toBe(413);
   });
