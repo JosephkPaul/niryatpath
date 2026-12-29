@@ -435,7 +435,8 @@ async function respond(
   if (/^\W*NOT_IN_FILES\W*$/.test(divide(first)[0])) {
     const others = nearestMessages(asked.question, read);
     try {
-      const nearest = await passOn(await models.write(others), writable);
+      // The page would put these words behind the advice, so they come with the finished answer.
+      const nearest = await new Response(await models.write(others)).text();
       const response = withNearest(first, readStream(nearest).text);
       raw = `data: ${JSON.stringify({ response })}\n\ndata: [DONE]\n\n`;
       spent += costOf(others, nearest);

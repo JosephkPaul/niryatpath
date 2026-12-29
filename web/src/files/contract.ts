@@ -24,7 +24,7 @@ export const NOT_DIRECTLY = "The texts do not answer this directly, but they say
  * person can do next, a question back, and up to three replies to tap. The advice has no source, and the page says so.
  */
 export const DIVIDER = "---";
-/** The second call of the model writes on directly behind NOT_IN_FILES. */
+/** A model sometimes writes on directly behind NOT_IN_FILES. */
 const DIVIDING = new RegExp(`(?:^|\\n|(?<=${NOT_IN_FILES}))[ \\t]*-{3,}[ \\t]*(?=\\n|$)`);
 
 /** What the texts say, and the advice. Either can be empty: a greeting needs no law. */
