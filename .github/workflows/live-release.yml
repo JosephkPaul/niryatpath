@@ -3,6 +3,8 @@ name: Release the live version
 # The version on free plans: Cloudflare for the pages and the PDF chat, Neon for the data, Render for duties and origin. The
 # setup is in docs/live.md. Without it, this workflow does nothing.
 # The order matters: first the database, then the programs that need its new structure.
+# Everybody can read the log of a public repository, and GitHub hides only secrets there. So the account number and the addresses
+# are secrets too, although they open nothing. The condition of a job stands in the log as well, so it asks for a harmless value.
 on:
   workflow_dispatch:
 
@@ -16,11 +18,11 @@ concurrency:
 jobs:
   release:
     name: Database, Worker and tools
-    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main' }}
+    if: ${{ vars.API_URL != '' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      ADDRESS: ${{ vars.LIVE_ADDRESS }}
+      ADDRESS: ${{ secrets.LIVE_ADDRESS }}
       API_URL: ${{ vars.API_URL }}
       ENGINE_URL: ${{ vars.ENGINE_URL }}
     steps:
@@ -40,7 +42,7 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm run build:live
         working-directory: web
         env:
-          STORAGE_ORIGIN: ${{ vars.STORAGE_ENDPOINT }}
+          STORAGE_ORIGIN: ${{ secrets.STORAGE_ENDPOINT }}
       - run: npm ci --no-audit --no-fund && npm run check && npm test
         working-directory: edge
       - name: Is every address set?
@@ -52,7 +54,7 @@ jobs:
         run: node dev/check-models.ts
         working-directory: edge
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
       - name: Prepare the database
         run: uv run --package niryat-api --extra postgres niryat prepare
@@ -63,15 +65,15 @@ jobs:
           NIRYAT_INDEX_BACKEND: pgvector
           NIRYAT_EMBEDDER: cloudflare
           NIRYAT_RERANK: "false"
-          NIRYAT_CLOUDFLARE_AI_URL: https://api.cloudflare.com/client/v4/accounts/${{ vars.CLOUDFLARE_ACCOUNT_ID }}/ai/run
+          NIRYAT_CLOUDFLARE_AI_URL: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/ai/run
           NIRYAT_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
       - name: Release the Worker
         id: worker
         working-directory: edge
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          STORAGE_ENDPOINT: ${{ vars.STORAGE_ENDPOINT }}
+          STORAGE_ENDPOINT: ${{ secrets.STORAGE_ENDPOINT }}
           STORAGE_KEY_ID: ${{ secrets.STORAGE_KEY_ID }}
           STORAGE_SECRET: ${{ secrets.STORAGE_SECRET }}
           DATABASE_URL: ${{ secrets.DATABASE_URL_EDGE }}
@@ -99,7 +101,7 @@ jobs:
         if: ${{ failure() && steps.worker.outcome == 'success' }}
         working-directory: edge
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler rollback --yes --message "The smoke test failed"
       - name: Let Render build the tools
