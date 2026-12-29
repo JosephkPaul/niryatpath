@@ -152,6 +152,9 @@ button.cite {
   border-radius: var(--radius);
   background: var(--tint);
 }
+.advice .cite {
+  background: var(--surface);
+}
 .advice > * {
   margin: 0;
 }

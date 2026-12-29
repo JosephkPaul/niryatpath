@@ -94,7 +94,7 @@ export const texts = {
         ? "One sentence was taken out, because its number or its source is not in the documents."
         : `${count} sentences were taken out, because their numbers or sources are not in the documents.`,
     sources: (count: number) => `Pages behind this answer (${count})`,
-    advice: "What I suggest (advice, not from the documents)",
+    advice: "What I suggest (my advice, not a rule)",
     replies: "Possible replies",
     lookUp: "For the duty of one product or its rule of origin, use the ",
     nearest: (count: number) => `The nearest passages (${count})`,

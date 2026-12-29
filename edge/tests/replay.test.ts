@@ -16,7 +16,7 @@ import { guarded } from "../src/guard.ts";
 import type { Hit } from "../src/search.ts";
 
 /** Known to be wrong. Tamil questions often get English answers from the small model. */
-const WRONG = ["dubai", "false-origin", "tamil-lead"];
+const WRONG = ["tamil-lead"];
 
 const PASSAGES = new Map(
   Object.entries(CORPUS).flatMap(([file_name, pages]) =>

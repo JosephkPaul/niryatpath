@@ -202,6 +202,11 @@ describe("the check of an answer", () => {
     expect(check(`${words} say nothing about toys.`).text).toBe("The texts say nothing about toys."),
   );
 
+  test("sources stand together without a comma", () => {
+    const passages = ["The fee is EUR 5.", "The fee is EUR 5."];
+    expect(checkAnswer("The fee is EUR 5 [1], [2].", passages, "").text).toBe("The fee is EUR 5 [1][2].");
+  });
+
   test("the papers of the person stay papers", () => {
     const advice = "- Send the documents and the information about the lot to your buyer.";
     expect(checkAnswer(advice, [], "", { isAdvice: true }).text).toBe(advice);

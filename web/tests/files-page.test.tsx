@@ -53,7 +53,7 @@ test("advice stands apart from the facts, and a tap sends a reply in the same co
   const sent = start(false);
   await user.type(await screen.findByLabelText("Your question"), "How long?{Enter}");
 
-  const advice = await screen.findByRole("region", { name: /advice, not from the documents/ });
+  const advice = await screen.findByRole("region", { name: /my advice, not a rule/ });
   expect(within(advice).getByText("What do you sell?")).toBeTruthy();
   expect(within(advice).queryByText(/five years/)).toBeNull();
   expect(screen.queryByText(/---|> Mangoes/)).toBeNull();

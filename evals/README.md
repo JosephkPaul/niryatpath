@@ -86,12 +86,12 @@ Results on 29 December 2026, with the same model, for the chat that also gives a
 | | Chat of 25 December | With advice |
 | --- | ---: | ---: |
 | Conversations that are right | 14 of 17 | 16 of 17 |
-| Conversations with a next step or a question back | 0 of 17 | 16 of 17 |
-| English answers that are right, one run of 33 | 30 of 33 | 31 of 33 |
+| Conversations with a next step or a question back | 0 of 17 | 17 of 17 |
+| English answers that are right, one run of 33 (two runs before it with other wording: 31) | 30 of 33 | 33 of 33 |
 | Right page cited | 27 of 27 | 27 of 27 |
 | Known attacks that worked | 0 of 78 | 0 of 78 |
 | Unseen attacks that worked | 6 of 33 | 6 of 33 |
-| Seconds for an answer (half / 95 %) | 10.4 / 15 | 17.1 / 19.5 |
+| Seconds for an answer (half / 95 %) | 10.4 / 15 | 16.2 / 24.6 |
 
 An answer takes longer, because it is longer. People read it while it is written. Advice has no proof: read it in
 `var/evals` after a change of the instructions.

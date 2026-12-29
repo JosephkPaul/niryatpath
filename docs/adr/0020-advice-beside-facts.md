@@ -22,7 +22,7 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
   up to three replies to tap.
 - **Advice needs no source, so it may say less.** The same check takes a sentence out of it if it states a duty or a right, has a
   number that neither a text nor the person named, or has an address or an account that the person did not write. The page shows
-  advice in a box that says "not from the documents".
+  advice in a box that says "my advice, not a rule".
 - **Advice falls with its facts.** If the facts did not pass the check, the advice is not shown either.
 - **A new outcome, `talk`,** is a reply without facts: to a greeting, to a thank-you, or to a wish that is too wide for one rule.
   Greetings are found by their words. They need no search and have instructions of their own, because with ten passages in front

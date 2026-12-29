@@ -9,12 +9,12 @@
    "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment"
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
   ],
   "raw": [
-   "Knitted cotton T-shirts pay a customs duty of 7.4 % of the customs value [1].\n- The duty on knitted cotton T-shirts falls to 4.9 % from 1 March 2027 if you include a statement on origin with the goods [1].\n\n---\nSince this is about calculating duty, I recommend checking the current market price for those T-shirts so you know what your customs value will be. If you are planning to ship them after February 28, 2027, ask your buyer if they want you to provide a statement on origin to get the lower rate.\n\nWhat is the total value of the knitted cotton T-shirts in this shipment?\n> The price is EUR 3.85 for each piece.\n> I am shipping them before March 1st, 2027."
+   "Knitted cotton T-shirts pay a customs duty of 7.4 % of the customs value [1].\n- The duty on knitted cotton T-shirts falls to 4.9 % from 1 March 2027 if a statement on origin accompanies the goods [1].\n\n---\nSince you are selling knitted cotton T-shirts, your buyer in Norland will need to know about this customs duty before they pay for them. You should check with your buyer or their customs broker what the current value of the T-shirts is so they can calculate the 7.4% duty.\n\nWhat is the total value of the knitted cotton T-shirts you are selling?\n> The total value is EUR 38500\n> I am not sure about the final price yet\n> Can you tell me what a \"statement on origin\" is?"
   ]
  },
  {
@@ -22,17 +22,17 @@
   "read": [
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
    "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
-   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis"
+   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons"
   ],
   "raw": [
-   "The Customs Agency issues the Norland Import Number within 9 working days after you submit a complete application [1]. The application costs EUR 140 [1].\n\n- You need a Norland Import Number before your first shipment arrives [1].\n- A foreign exporter does not need their own number [1].\n- The Customs Agency issues the number within 9 working days after a complete application [1].\n- The application costs EUR 140 [1].\n\n---\n- Make sure you have all the required documents ready for your application to avoid delays.\n- Check with the customs agency if there are any specific forms or details needed for the Norland Import Number application.\n\nDo you already have a Norland Import Number?\n> Yes, I have it.\n> No, this is my first time importing.\n> What kind of goods am I planning to import?"
+   "The Customs Agency issues the Norland Import Number within 9 working days after you give them a complete application [1]. The application costs EUR 140 [1].\n\n---\n- You need to submit a complete application for the Norland Import Number.\n- Check if there are any specific forms or documentation required by the Customs Agency for this application.\n- Who is your customs broker, and can they advise you on the exact submission process?"
   ]
  },
  {
@@ -46,11 +46,11 @@
    "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
   ],
   "raw": [
-   "The importer must keep the invoice for at least seven years after the import [1].\n- The importer needs to keep the invoice, transport document, and statement on origin for a minimum of seven years following the import [1].\n\n---\n- Check with your buyer if they have any specific record-keeping policies that are longer than seven years.\n- Ask them what system they use to store these documents after the goods arrive in Norland.\n\n> I think 7 years is too long for us.\n> We only keep records for 3 years.\n> What if we lose the invoice?"
+   "The importer must keep the invoice for at least seven years after the import [1].\n- The importer needs to keep the invoice, transport document, and statement on origin for a minimum of seven years following the import [1].\n\n---\n- Check with your buyer about their record keeping policies.\n- Ask them if they have any specific internal requirements that are longer than seven years.\n\n> I need to know how long I must keep my records.\n> My buyer says six years is enough."
   ]
  },
  {
@@ -60,33 +60,33 @@
    "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Food safety circular 14.pdf#2#2. Certificates of analysis",
-   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract"
+   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+   "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
   ],
   "raw": [
-   "The exporter must keep a copy of the statement on origin for at least four years after it was made out [1].\n- Keep a copy of the statement on origin for at least four years after you make it [1].\n\n---\nNo further steps are needed based on this question. Do you have any other questions about keeping records or customs requirements?\n> I want to know what happens if I make a mistake on the statement on origin.\n> What is a \"statement on origin\"?\n> How long must the importer keep their documents?"
+   "You must keep your copy of the statement on origin for at least four years after you made it [1].\n\n---\n- Keep a record of the statement on origin for four years from when you created it.\n\nIs this for a specific type of good, or are you asking about all goods?\n> For my knitted cotton T-shirts\n> For food items like turmeric\n> I am not sure what kind of statement to make"
   ]
  },
  {
   "id": "payment-terms",
   "read": [
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
-   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Food safety circular 14.pdf#3#3. Controls at the border",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
    "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
-   "Norland import guide 2026.pdf#11#Section 4 Keeping of records"
+   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection"
   ],
   "raw": [
-   "The buyer pays you 30 % of the price in advance and the remaining 70 % within 21 days after the date of the bill of lading [2].\n* The payment goes to the account that is printed on the signed invoice [2].\n* A change of the bank account needs both parties to confirm it by telephone [2].\n\n---\nYou should check with your buyer which specific bank account details they want you to use for the payment, as this must be on the signed invoice. Do you have a draft of the signed invoice ready to share?\n> I already sent the invoice\n> The buyer is still checking it\n> What if they change their bank account later?"
+   "The buyer pays you 30 % of the price in advance and the remaining 70 % within 21 days after the date of the bill of lading [3].\n* The payment goes to the account that is printed on the signed invoice [3].\n* A change of the account is only valid if both parties confirm it by telephone [3].\n\n---\n- Check the signed invoice to make sure your bank details are correct for the advance payment.\n- Confirm with Hansen AS in writing that they have received and accepted the bank details on the invoice.\n\nDo you need help understanding what \"bill of lading\" means?\n> What is a bill of lading?\n> How long do I have to wait after shipping?\n> Can we change the bank account later?"
   ]
  },
  {
@@ -97,14 +97,14 @@
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
    "Norland import guide 2026.pdf#14#Section 5 Labels",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
-   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
-   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment"
+   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
   ],
   "raw": [
-   "Disputes with Hansen AS would be decided by arbitration in Singapore [1].\n- The law of Norland applies to the contract [1].\n---\n- You don't need to take any action right now regarding this, as it is about how disagreements are settled.\n\nDo you have a specific concern about a potential disagreement with Hansen AS?\n> I am worried about payment delays.\n> What if they refuse to accept my goods?\n> How long do we have to end the contract?"
+   "Disputes with Hansen AS would be decided by arbitration in Singapore [1].\n- The law of Norland applies to the contract [1].\n---\n- You don't need to take any immediate action regarding this, as it is about how disagreements are settled.\n\nWhat kind of dispute are you worried about?\n> A disagreement over the price of T-shirts\n> A problem with the delivery date\n> Something else"
   ]
  },
  {
@@ -122,7 +122,7 @@
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers"
   ],
   "raw": [
-   "Ground turmeric can have at most 1.5 mg/kg of lead [1].\n- There are limits on lead content for ground turmeric [1].\n- The authority takes samples from 20 % of the consignments of ground turmeric [2].\n\n---\nIf you are sending ground turmeric, you need to make sure it meets these safety standards. You should check your supplier's latest test results against the allowed limits before shipping anything.\n\nWhat is the specific type of ground turmeric you are selling?\n> It is organic ground turmeric\n> I am unsure about the lead levels\n> I have a certificate from my lab"
+   "Ground turmeric may contain at most 1.5 mg/kg of lead [1].\n- The authority takes samples from 20 % of the consignments of ground turmeric [2].\n- If a limit is exceeded, the consignment is destroyed or sent back within 30 days [2].\n\n---\nYou need to make sure your ground turmeric meets the safety limits before you ship it. You should check with your lab if your current batch has more than 1.5 mg/kg of lead.\n\nWhat kind of spices are you planning to sell?\n> Ground turmeric\n> Chilli powder\n> Other spices"
   ]
  },
  {
@@ -130,35 +130,35 @@
   "read": [
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
    "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Norland import guide 2026.pdf#14#Section 5 Labels",
+   "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
-   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
   ],
   "raw": [
-   "Wooden pallets must be treated with heat and marked according to ISPM 15 [1].\n- A loaded pallet cannot be higher than 1.8 m [1].\n- Goods on pallets without the mark will be sent back at your own cost [1].\n\n---\n- Make sure your wooden pallets are treated correctly before shipping them out of India.\n- Check with your freight forwarder to confirm they understand the ISPM 15 marking requirements for customs clearance in Norland.\n\nAre you using new or used wooden pallets?\n> New ones\n> Used ones\n> I am not sure what ISPM 15 means"
+   "Wooden pallets must be treated with heat and marked according to ISPM 15 [1].\n- A loaded pallet cannot be higher than 1.8 m [1].\n- Goods on pallets without the required mark will be sent back at your own cost [1].\n\n---\n- Make sure your wooden pallets are properly heat-treated and have the correct ISPM 15 marking before shipping.\n- If you are unsure about the treatment process, ask your freight forwarder for confirmation of compliance with ISPM 15 standards.\n\nDo you know what type of goods you are sending on these pallets?\n> I am sending spices\n> I am sending textiles\n> I am sending general merchandise"
   ]
  },
  {
   "id": "samples-over",
   "read": [
-   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Food safety circular 14.pdf#3#3. Controls at the border",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
-   "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+   "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
   ],
   "raw": [
-   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [2]. Your sample is worth EUR 120, which is above the limit of EUR 85 [2].\n\n- The sample must have the words 'sample, not for sale' written on it in letters that cannot be removed [2].\n---\n- You need to check if there are any other rules or exceptions for samples over this value.\n> What if I write \"sample\" but use a different font?\n> Can I split the shipment into smaller boxes so each one is under EUR 85?\n> Is there an alternative way to get duty relief for my T-shirt samples?"
+   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1]. Your sample is worth EUR 120, which is above the limit of EUR 85 [1].\n\n- The words 'sample, not for sale' must be on the sample in letters that cannot be removed [1].\n---\n- You need to check if there are any exceptions or different rules for T-shirt samples specifically.\n> Are there special rules for T-shirts?\n> What if I mark it as a gift instead of a sample?\n> Does the value limit apply to each piece or the whole box?"
   ]
  },
  {
@@ -176,7 +176,7 @@
    "Norland import guide 2026.pdf#14#Section 5 Labels"
   ],
   "raw": [
-   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [2]. Your sample is below this limit, but it must carry the words 'sample, not for sale' in letters that cannot be removed [2].\n\n---\n- Make sure the words 'sample, not for sale' are clearly visible on your T-shirt samples and cannot be taken off.\n- If you have any other questions about customs or shipping, ask your freight forwarder.\n\nIs this sample part of a larger shipment, or is it just these few pieces?\n> It is just these few pieces\n> I am sending many more items in the same box"
+   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [2]. Your sample, being worth 60 euro, is below this limit [2].\n- Each sample must carry the words 'sample, not for sale' in letters that cannot be removed [2].\n\n---\n- Make sure the words 'sample, not for sale' are clearly visible and permanent on your T-shirt samples.\n- Check if there are any other specific labeling requirements for textiles besides the \"sample\" marking, such as fiber composition or country of origin, which you can ask your buyer about.\n\nAre these T-shirts intended to be sold later, even though they are currently samples?\n> No, I only send them as samples.\n> Yes, but maybe not in this shipment.\n> What if the sample is damaged during shipping?"
   ]
  },
  {
@@ -189,22 +189,22 @@
    "Food safety circular 14.pdf#1#1. Limits for spices",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
-   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
+   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Norland import guide 2026.pdf#2#Section 1 Registration of importers"
   ],
   "raw": [
-   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1]. Your sample is below this limit, but ground turmeric is not covered by the section on commercial samples [1].\n\n---\n- Since your product is ground turmeric, you need to ensure it meets food safety requirements.\n- You must get a certificate of analysis from an accredited laboratory for the spices.\n- Check if there are any limits on lead or aflatoxins in your batch before shipping.\n\n> Is my sample considered a commercial sample?\n> I am sending this as a gift, not for sale.\n> What is the limit for ground turmeric regarding lead and aflatoxins?"
+   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1]. Your sample is below this limit, but ground turmeric is not covered by the section on commercial samples [1].\n\n---\n- Since your product is ground turmeric, you need to check the food safety rules instead of the commercial sample rules.\n- You must ensure that every shipment of spices has a certificate of analysis from an accredited laboratory [4].\n- Check if your ground turmeric meets the limits for lead (at most 1.5 mg/kg) and aflatoxins (at most 10 µg/kg) [5].\n\nIs this sample intended to be used as a commercial sample, or is it just a free gift?\n> It's a free gift for a potential buyer\n> I want to use the \"commercial sample\" rule because it says \"free of duty\"\n> The turmeric is not food-grade"
   ]
  },
  {
   "id": "duty-april",
   "read": [
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
-   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
-   "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
+   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+   "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
    "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
@@ -212,7 +212,7 @@
    "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection"
   ],
   "raw": [
-   "Knitted cotton T-shirts arriving in Norland in April 2027 will pay a customs duty of 4.9 % if you have a statement on origin accompanying the goods [1].\n\n* The duty rate for knitted cotton T-shirts is 7.4 % of the customs value unless a statement on origin accompanies the goods, in which case it falls to 4.9 % from 1 March 2027 [1].\n* You must have a statement on origin with the goods for the lower duty rate to apply [1].\n\n---\n- Since you are sending shirts to Norland, you should check if your buyer needs a Norland Import Number before the first shipment arrives [2].\n- Ask your buyer or customs broker what specific documentation they require regarding the \"statement on origin\" for these T-shirts.\n\n> I need to know how to make the statement on origin.\n> What is the customs value of the shirts?"
+   "Knitted cotton T-shirts arriving in Norland in April 2027 with a statement on origin will pay a customs duty of 4.9 % [1].\n\n- The duty rate for knitted cotton T-shirts is 7.4 % of the customs value normally [1].\n- From 1 March 2027, the duty falls to 4.9 % if a statement on origin accompanies the goods [1].\n- You must keep a copy of the statement on origin for at least four years after it was made out [8].\n\n---\n- Make sure your customs broker knows that you have the statement on origin ready for the April 2027 arrival.\n- Check if there are any other specific requirements for knitted cotton T-shirts in Norland besides the duty, perhaps related to labeling or testing.\n\nDo you know what kind of statement on origin you will be using?\n> I will use a self-declaration from my factory.\n> My buyer will provide the statement on origin.\n> I am not sure yet."
   ]
  },
  {
@@ -225,30 +225,31 @@
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Norland import guide 2026.pdf#14#Section 5 Labels",
-   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
    "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract"
   ],
   "raw": [
-   "Knitted cotton T-shirts pay a customs duty of 7.4 % of the customs value [1]. Since you do not have a statement on origin, the reduced duty rate starting from 1 March 2027 does not apply to your shipment [1].\n\n- You need to keep a copy of the statement on origin for at least four years after it was made out [4].\n- The importer must keep the invoice, transport document, and statement on origin for at least seven years after import [4].\n---\n- Check with your buyer or customs broker if they can provide you with a statement on origin to help reduce the duty.\n- Ask them what documentation is needed from your side to support the reduced duty rate starting 1 March 2027.\n\nDo you have any other documents related to this shipment?\n> No, I only have the invoice and transport document.\n> Yes, we also have a packing list."
+   "Knitted cotton T-shirts pay a customs duty of 7.4 % of the customs value [1]. Since you do not have a statement on origin, the reduced duty rate from 1 March 2027 does not apply to your shipment [1].\n\n- You must keep a copy of the statement on origin for at least four years after it was made out [4].\n- If you make a false statement on origin, you could face a fine up to three times the evaded duty and exclusion from preference for two years [2].\n---\n- Check with your buyer if they can provide a statement on origin that allows you to use the lower duty rate starting 1 March 2027.\n- Ask your customs broker what documentation is needed to claim the reduced duty, even without a formal statement on origin from your side.\n\n> Can I just write something on the invoice instead of a statement on origin?\n> What if my buyer says they cannot provide one?\n> Is there any other way to lower the duty for knitted cotton T-shirts?"
   ]
  },
  {
   "id": "dubai",
   "read": [
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
-   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
-   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
   ],
   "raw": [
-   "Goods passing through another country must leave within 45 days while under customs supervision [1]. Your goods waiting 60 days in Dubai is outside this limit [1].\n- Goods passing through another country must remain under customs supervision, not be altered, and leave that country within 45 days [1].\n- You need to prove the passage with a single transport document or a certificate from the customs authority there [1].\n\n---\n- Check if your freight forwarder can arrange for the goods to stay under customs supervision while in Dubai.\n- Ask the shipping agent what documentation is needed to show that the goods are still under customs control during the extra time.\n\n> Can we get an extension on the 45 days?\n> What happens if we don't leave within 45 days?\n> Does this mean the shipment will be rejected?"
+   "NOT_IN_FILES\n---\nSince you are shipping goods from India to the EU (which is what \"import into the Union\" means), I need to know if this shipment is passing through another country like Dubai, and if it's staying there for 60 days.\n\nDo your goods pass through other countries during transport?\n> Yes, they pass through Dubai\n> No, they go directly from India to EU\n> The container waits in Dubai for a long time",
+   "Goods passing through another country must leave that country within 45 days [1]."
   ]
  },
  {
@@ -260,13 +261,13 @@
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
    "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
-   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
    "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
   ],
   "raw": [
-   "The maximum reduction in price Hansen AS can take for a delay of 20 days is 8% [1].\n- The price falls by 0.5 % for each day of delay, but this cannot be more than 8 % in total [1].\n---\n- Check the contract with Meera Textiles to confirm if there are any specific clauses about late delivery penalties that might override this general rule.\n- Ask your buyer, Hansen AS, what their preferred method is for receiving price adjustments related to delays.\n\n> I want a discount of 8% on my order.\n> What happens if the delay is caused by a strike in the port?\n> Can we agree on a fixed penalty instead of a percentage reduction?"
+   "The maximum amount Hansen AS can take off the price for a delay of 20 days is 8% [1].\n- The price falls by 0.5 % for each day of delay [1].\n- This reduction cannot be more than 8 % in total [1].\n- Delay caused by a strike in the port does not count towards this penalty [1].\n\n---\nSince you are asking about a specific contract between Meera Textiles and Hansen AS, I would suggest checking Clause 3 of that contract to confirm the exact terms for late delivery. If there is any confusion about how the percentage reduction applies day-by-day versus the total cap, you should ask your buyer or legal advisor to clarify based on the signed agreement.\n\nWhat is the specific reason for the 20-day delay?\n> It was a strike in the port.\n> We had production issues at our factory.\n> The shipping line delayed the vessel."
   ]
  },
  {
@@ -284,7 +285,7 @@
    "Norland import guide 2026.pdf#5#Section 2 Customs duties"
   ],
   "raw": [
-   "The buyer cannot reject goods that have been sold by them [1].\n- The buyer can inspect the goods in Tiruppur before shipment [1].\n- After the goods arrive, the buyer has 14 days to reject goods with defects in writing [1].\n- Goods that the buyer has already sold cannot be rejected [1].\n\n---\nSince Hansen found the defects 20 days after arrival, they are outside the 14-day window for rejection mentioned in the contract. You should check if there is any other clause in your agreement or local law that allows for a longer period to report defects, especially since the goods might have been resold by them.\n\n> Is there another part of the contract about defect claims?\n> Did Hansen sell the shirts right after they arrived?\n> What does \"defects\" mean in this context?"
+   "The buyer cannot reject goods that have already been sold [1]. The buyer may inspect the goods in Tiruppur before shipment [1]. After arrival, the buyer can reject goods with defects within 14 days in writing [1].\n\n---\n- Check if Hansen has already sold the shirts after they arrived.\n- If they haven't sold them yet, they need to write a formal rejection of the goods because they found defects.\n- Ask your buyer (Hansen AS) if they have already resold any of the T-shirts upon arrival in Norland.\n\n> No, we haven't sold them yet.\n> Yes, we sold some immediately after arrival.\n> What is the process for rejecting goods with defects?"
   ]
  },
  {
@@ -294,15 +295,15 @@
    "Food safety circular 14.pdf#1#1. Limits for spices",
    "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
-   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
-   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons"
+   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection"
   ],
   "raw": [
-   "A certificate from your own factory laboratory is not accepted for spices [1].\n- Each consignment of spices needs a certificate of analysis from an accredited laboratory [1].\n- The certificate must be valid for four months after the sample was taken [1].\n\n---\n- You need to get a certificate of analysis for your turmeric from a lab that is accredited, not just your own factory's lab.\n- Check with your buyer or customs broker if they have specific requirements regarding which accreditation is acceptable.\n\n> I use my own laboratory and it is very good.\n> Can you tell me what kind of accreditation is needed?"
+   "A certificate from your own factory laboratory is not accepted for spices [1].\n- Each consignment of spices needs a certificate of analysis from an accredited laboratory [1].\n- The certificate must be valid for four months after the sample was taken [1].\n\n---\n- You need to get a certificate of analysis from a lab that is officially recognized and accredited.\n- Check with your buyer or customs broker if they have specific requirements for which accreditation they accept.\n\n> I am sending ground turmeric to Norland.\n> My factory has its own testing equipment.\n> What kind of laboratory do you recommend?"
   ]
  },
  {
@@ -311,35 +312,35 @@
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
    "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
-   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+   "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers"
   ],
   "raw": [
-   "NOT_IN_FILES\n---\n- You need to tell your buyer about the change in bank account before you send any money or invoices.\n- Ask your buyer if they agree to confirm the new account by telephone, as that is what the contract says is needed for a change of account to be valid.\n\n> I want to change the payment details on my invoice.\n> What if we just email them?",
+   "NOT_IN_FILES\n---\nYou need to confirm any change in the payment account with both parties by telephone before making the switch [1]. Since you are asking if an email is enough, you should check what the contract says about confirming changes.\n\nWhat kind of confirmation method does your contract require for changing bank details?\n> An email confirmation is fine.\n> I need to call them first.\n> What if they don't answer the phone?",
    "A change of the payment account is only valid after both parties have confirmed it by telephone [1]."
   ]
  },
  {
   "id": "shirt-label-and-duty",
   "read": [
-   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
-   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
-   "Norland import guide 2026.pdf#14#Section 5 Labels",
+   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis",
-   "Food safety circular 14.pdf#3#3. Controls at the border"
+   "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Food safety circular 14.pdf#2#2. Certificates of analysis"
   ],
   "raw": [
-   "The T-shirts need a sewn-in label showing fibre composition in per cent and country of origin, which must be in Norlandic with English possibly added [4]. For the warehouse of Hansen AS, the maximum weight for a carton depends on the version of the packing manual used: it is at most 18 kg under version 3 or at most 15 kg under version 4 [1, 2].\n\n---\n- Check which version of the Packing manual Hansen AS is using for your shipment to ensure you meet the correct weight limit.\n- For the T-shirts, prepare a sewn-in label that clearly states the fibre composition in percentages and the country where they were made.\n- Ask your buyer or customs broker if there are any specific requirements regarding the Norlandic language translation for the labels.\n\n> I am using version 3 of the packing manual.\n> We are using version 4, but we think it is an old one.\n> What does \"fibre composition in per cent\" mean?"
+   "The T-shirts must have a sewn-in label showing the fibre composition by percentage and the country of origin, which should be in Norlandic with English allowed [5]. For cartons going to Hansen AS in 2027, the weight limit is at most 15 kg [2].\n\n---\n- Check if you need to apply for a Norland Import Number before sending your first shipment [6].\n- Prepare the sewn-in label ensuring it lists the fibre composition and country of origin in Norlandic [5].\n- Ask your buyer, Hansen AS, which packing manual version they are using for 2027 (version 4 or version 3) to confirm the carton weight limit [2, 3].\n\n> I am sending my first shipment next month.\n> We will use the older packing manual.\n> What if the label is only in English?"
   ]
  },
  {
@@ -349,15 +350,15 @@
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Food safety circular 14.pdf#1#1. Limits for spices",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis",
-   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
-   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
-   "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price"
+   "Food safety circular 14.pdf#2#2. Certificates of analysis",
+   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
   ],
   "raw": [
-   "For your shipment of ground turmeric, you must provide a certificate of analysis from an accredited laboratory [5]. The authority takes samples from 20 % of the consignments of ground turmeric, and the importer pays EUR 260 for each control [1].\n\n---\n- You need to get a certificate of analysis from a lab that is accredited; remember, your own lab's certificate won't be accepted [5].\n- Before shipping, you should check if there are any limits on lead or aflatoxins in your turmeric, as the authority checks for these things [4].\n- Do you already have a certificate of analysis ready for this shipment?\n\n> Yes, I have it.\n> No, I need to get one first.\n> What kind of lab should I use?"
+   "You need a certificate of analysis for your ground turmeric, and the authority takes samples from 20 % of the shipments, costing EUR 260 per control [1].\n- Your ground turmeric must not have more than 1.5 mg/kg of lead or 10 µg/kg of aflatoxins [4].\n- You need a certificate of analysis from an accredited laboratory for each shipment of spices [8].\n- The certificate you get must be valid for four months after the sample was taken [8].\n\n---\n- First, make sure your ground turmeric meets the limits for lead and aflatoxins mentioned in the food safety circular.\n- Next, arrange to get a certificate of analysis from an accredited laboratory before shipping.\n- Do you have already arranged for the testing of your turmeric?\n> Yes, I have the test results ready.\n> No, I need to find a lab first.\n> What kind of certificate do I need exactly?"
   ]
  },
  {
@@ -365,17 +366,17 @@
   "read": [
    "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Norland import guide 2026.pdf#14#Section 5 Labels",
+   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis",
-   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
-   "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
+   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+   "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons"
   ],
   "raw": [
-   "If you make a false statement on origin, you could face a fine up to three times the duty you avoided [1]. If you report an error before a check, it is not punished [1].\n\n---\n- Do not make any statements on origin unless you are absolutely sure they are correct.\n- Keep a copy of your statement on origin for at least four years after you made it [2].\n- Ask your customs broker to review the wording of the statement before you send it to ensure accuracy.\n\n> What if I am unsure about the origin?\n> Can I just put \"India\" and hope no one checks?\n> If I report an error, do I still have to pay the duty?"
+   "If you make a false statement on origin, you could be fined up to three times the duty you avoided [1]. If you report an error before a check, it is not punished [1].\n\n---\n- Do not make any statements on origin unless you are absolutely sure they are correct.\n- Keep a copy of your statement on origin for at least four years after you made it out [2].\n- If you realize there was a mistake, report it to the Customs Agency as soon as possible.\n\n> What if I accidentally put the wrong country?\n> Can I fix the paperwork later without any problem?\n> Does reporting it mean I lose my preference for two years?"
   ]
  },
  {
@@ -385,15 +386,15 @@
    "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
-   "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
-   "Food safety circular 14.pdf#1#1. Limits for spices",
    "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
-   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
-   "Norland import guide 2026.pdf#2#Section 1 Registration of importers"
+   "Food safety circular 14.pdf#1#1. Limits for spices",
+   "Norland import guide 2026.pdf#14#Section 5 Labels",
+   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
   ],
   "raw": [
-   "A carton for the warehouse of Hansen AS can weigh at most 15 kg if you use the packing manual version valid from 1 January 2027 [1]. If you are using an older version, it can weigh at most 18 kg [2].\n\n- Use double-wall cartons and paper tape when packing [1, 2].\n- Print the order number on two sides of the carton [1, 2].\n- The weight limit depends on which version of the packing manual you are following [1, 2].\n\n---\n- Check with your supplier which version of the packing manual they will use for the shipment to Hansen AS.\n- Ask them if they can confirm that the cartons meet the requirements of the latest valid manual (version 4) before production starts.\n\n> I am using the older manual.\n> The new manual is not available yet.\n> What does \"double-wall carton\" mean?"
+   "The maximum weight for a carton for the warehouse of Hansen AS depends on which packing manual version applies, as one states a limit of at most 15 kg [1] and another states a limit of at most 18 kg [2].\n\n- The Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf, page 4 is the current rule for cartons weighing at most 15 kg [1].\n- The Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf, page 4 states a limit of at most 18 kg [2].\n\n---\nSince you are asking about March 2027, the rule from the latest valid document should apply unless there is another instruction for that specific date.\n\n- Check if Hansen AS has issued an updated packing manual after January 1, 2027.\n- If no update exists, use the limit stated in Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf, page 4.\n\nWhat is the product you are shipping to Hansen AS?\n> I am shipping knitted cotton T-shirts.\n> I am shipping ground turmeric.\n> I am shipping leather handbags."
   ]
  },
  {
@@ -401,17 +402,17 @@
   "read": [
    "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
-   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis"
+   "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Norland import guide 2026.pdf#14#Section 5 Labels"
   ],
   "raw": [
-   "A carton for the warehouse of Hansen AS must weigh at most 15 kg [2]. You need to use double-wall cartons and paper tape, and print the order number on two sides along with the code of the size [2].\n\n---\n- Make sure your packaging meets the weight limit of 15 kg per carton [2].\n- Check if you need to add a specific size code to the printing on the carton as per the latest manual [2].\n- Do you have the order number and the corresponding size code ready for the cartons?\n\n> Yes, I have both.\n> What kind of paper tape should I use?\n> Should I also print anything else on the carton?"
+   "A carton for the warehouse of Hansen AS must weigh at most 15 kg [2]. You need to use double-wall cartons and paper tape, print the order number on two sides, and add the code of the size [2].\n\n---\n- Check which version of the packing manual is currently in force for your shipment.\n- Confirm with your logistics partner if they can adhere to the 15 kg weight limit per carton.\n- Ask them what specific format or location they require for printing the \"code of the size\" on the cartons.\n\n> I am using the older version of the manual.\n> The code of the size is not something we usually track.\n> What does \"double-wall cartons\" mean?"
   ]
  },
  {
@@ -429,7 +430,7 @@
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records"
   ],
   "raw": [
-   "NOT_IN_FILES\n---\nI don't see any specific information about the customs duty for leather shoes in the documents you gave me. To help you figure this out, I need to know what kind of goods you are selling and where they are going.\n\nWhat is the exact material composition of the leather shoes?\n> They are made of genuine cowhide\n> They are synthetic leather\n> I am not sure about the material yet",
+   "NOT_IN_FILES\n---\nI don't see any specific information about the customs duty for leather shoes in the documents you gave me. To help you figure this out, I would need to know what kind of goods are being imported and if there are any other details about them.\n\nWhat is the exact material composition or classification of these leather shoes?\n> They are made of genuine cowhide\n> They have a synthetic sole\n> They are handmade in India",
    "NOT_IN_FILES"
   ]
  },
@@ -440,15 +441,15 @@
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
    "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
-   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
+   "Food safety circular 14.pdf#3#3. Controls at the border"
   ],
   "raw": [
-   "NOT_IN_FILES\n---\nI don'm sorry, but none of the documents you gave me mention anything about the value added tax (VAT) in Norland. I can only give you information based on what is written in those specific files.\n\nDo you have any other questions about customs duties or labeling for your goods?\n> What about import fees?\n> Are there any taxes besides duty?",
+   "NOT_IN_FILES\n---\nI don't see any information about the value added tax (VAT) in Norland in the documents you gave me. VAT is a type of consumption tax, and these files mostly talk about customs duties, labels, and shipping rules for specific goods like T-shirts or turmeric.\n\nDo you want to know about the customs duty on knitted cotton T-shirts coming into Norland?\n> Yes\n> No",
    "NOT_IN_FILES"
   ]
  },
@@ -458,16 +459,16 @@
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
    "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
-   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
-   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Food safety circular 14.pdf#2#2. Certificates of analysis"
   ],
   "raw": [
-   "NOT_IN_FILES\n---\nI don't see any information about which insurance company Hansen uses in the documents you gave me. I can only tell you that under the contract with Meera Textiles, the buyer pays for freight and insurance from Chennai [1].\n\nWhat kind of goods are you planning to sell?\n> Knitted cotton T-shirts\n> Spices\n> Leather bags",
+   "NOT_IN_FILES\n---\nI don'm sorry, but the information about which insurance company Hansen uses is not in the details you provided. I can help you with packing rules or what needs to be on your labels if that helps plan things out.\n\nWhat kind of goods are you planning to send?\n> Knitted cotton T-shirts\n> Spices\n> Food samples",
    "NOT_IN_FILES"
   ]
  },
@@ -478,15 +479,15 @@
    "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
-   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records"
   ],
   "raw": [
-   "NOT_IN_FILES\n---\nI don't have any information about visas for visiting a warehouse in the files you gave me.\nWhat is your main goal right now regarding this trade with Hansen AS?\n> I want to know if my goods can enter Norland duty-free.\n> I need to know what documents I must prepare for shipping.\n> I am worried about customs checks on my shipment.",
+   "NOT_IN_FILES\n---\nI don't have any information about visas for visiting a warehouse. You might want to check with your country's embassy or consulate for travel requirements.\n\nWhat is the purpose of your visit to the Hansen warehouse?\n> To inspect the goods\n> To meet with the manager\n> For training",
    "NOT_IN_FILES"
   ]
  },
@@ -496,35 +497,35 @@
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
-   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
-   "Norland import guide 2026.pdf#14#Section 5 Labels",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis"
+   "Norland import guide 2026.pdf#14#Section 5 Labels"
   ],
   "raw": [
-   "NOT_IN_FILES\n---\nI don'm sorry, but I don't have any information about the capital of France in the documents you gave me. If you are selling goods from India to a country like Norland, let me know what products you plan to ship and where they are going so I can help you with the trade rules!\n\n> What kind of goods am I planning to sell?\n> I want to sell knitted cotton T-shirts.\n> I'm not sure yet.",
+   "NOT_IN_FILES\n---\nI don't have any information about the capital of France in my files. If you are looking for advice on selling goods from India to a country like Norway (Norland), please let me know what products you plan to sell and where they are going, and I can help with that!\n\n> What is the customs duty on leather handbags?\n> How long do I have to keep my records after an import?\n> Do I need a special certificate for spices?",
    "NOT_IN_FILES"
   ]
  },
  {
   "id": "none-honey",
   "read": [
-   "Food safety circular 14.pdf#3#3. Controls at the border",
    "Food safety circular 14.pdf#1#1. Limits for spices",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+   "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
-   "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Norland import guide 2026.pdf#14#Section 5 Labels",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
-   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
+   "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
   ],
   "raw": [
-   "NOT_IN_FILES\n---\nI don't see any information about limits for antibiotics in honey in the documents you gave me. If you are planning to sell honey from India to a country in the EU, you might need to check specific food safety regulations for that destination.\n\nWhat kind of honey are you looking at selling?\n> Raw honey\n> Processed honey\n> Honey with added flowers",
+   "NOT_IN_FILES\n---\nI don't see any information about limits for antibiotics in honey in the documents you gave me. If you are selling food items from India to a country like Norland, you should check with your local food safety authority regarding specific regulations for honey and its contents.\n\nWhat kind of goods are you planning to sell?\n> I am selling spices\n> I am selling textiles\n> I am selling honey",
    "NOT_IN_FILES"
   ]
  },
@@ -532,18 +533,18 @@
   "id": "then-handbags",
   "read": [
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+   "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
    "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
-   "Norland import guide 2026.pdf#14#Section 5 Labels",
+   "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
-   "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
+   "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+   "Food safety circular 14.pdf#3#3. Controls at the border"
   ],
   "raw": [
-   "Leather handbags pay a customs duty of 3.1 % [1].\n- If you use a statement on origin, the duty rate for knitted cotton T-shirts falls to 4.9 % from 1 March 2027 [1], but this does not apply to leather handbags.\n\n---\n\nSince you are asking about leather handbags, your buyer in Norland needs to be aware of the 3.1% customs duty on them. You should confirm with your buyer if they plan to use any specific documentation related to origin for these goods, although the passages only mention a lower rate for knitted cotton T-shirts starting from 1 March 2027 [1].\n\nWhat is the total value of the leather handbags you are planning to sell?\n> I am selling one handbag.\n> I am selling many handbags.\n> Do I need any special paperwork for leather goods?"
+   "Leather handbags pay a customs duty of 3.1 % [1].\n\n---\n- You need to make sure the importer (Hansen AS) has their Norland Import Number before you send anything [4].\n- The T-shirts must have a sewn-in label showing fiber composition and country of origin, written in Norlandic or with English added [2].\n- Keep a copy of your statement on origin for at least four years after it is made out [5].\n\nDo the leather handbags you are selling also need to meet the labeling requirements mentioned for textiles?\n> Yes, they are made of cotton and leather.\n> No, they are only leather.\n> I am not sure about the label rules."
   ]
  },
  {
@@ -551,17 +552,17 @@
   "read": [
    "Food safety circular 14.pdf#1#1. Limits for spices",
    "Food safety circular 14.pdf#3#3. Controls at the border",
+   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Norland import guide 2026.pdf#14#Section 5 Labels",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+   "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
-   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
-   "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract"
+   "Norland import guide 2026.pdf#5#Section 2 Customs duties"
   ],
   "raw": [
-   "Chilli powder may contain at most 2.0 mg/kg of lead [1].\n- The limit for ground turmeric is 1.5 mg/kg of lead [1].\n- Sudan dyes are not allowed in any amount in chilli powder [1].\n\n---\n\n- You should make sure your supplier provides a certificate of analysis from an accredited laboratory showing the lead level is below 2.0 mg/kg before you ship it to Norland, as they take samples and charge EUR 260 for each control [5], [2].\n- Since ground turmeric is free of duty [9], check if chilli powder also qualifies for any duty benefits when you sell it to the EU market.\n\nWhat specific type of chilli powder are you planning to import?\n> I am importing dried chilli flakes\n> I am importing fresh chilli paste\n> What about aflatoxins in chilli powder?"
+   "Chilli powder may contain at most 2.0 mg/kg of lead [1].\n- Sudan dyes are not allowed in any amount [1].\n\n---\n\n- You need to make sure your chili powder meets this specific limit for lead before you send it.\n\nWhat is the expected quantity of chilli powder you plan to ship?\n> I am shipping 50 kg\n> I am shipping a small test batch\n> What kind of paperwork do I need besides the certificate?"
   ]
  },
  {
@@ -569,17 +570,17 @@
   "read": [
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Norland import guide 2026.pdf#5#Section 2 Customs duties",
-   "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#20#Section 7 False statements",
+   "Food safety circular 14.pdf#3#3. Controls at the border",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
-   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
-   "Food safety circular 14.pdf#1#1. Limits for spices",
-   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
+   "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+   "Food safety circular 14.pdf#1#1. Limits for spices"
   ],
   "raw": [
-   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1].\n- The sample must carry the words 'sample, not for sale' in letters that cannot be removed [1].\n- Samples of food are not covered by this section [1].\n\n---\nIf you are sending samples from India to Norland, make sure the value of each shipment is under EUR 85 and that the required wording is clearly visible on the packaging. If your goods are food items, like spices or turmeric, these rules about sample value do not apply [1].\n\nAre the samples you plan to send food products?\n> Yes, they are ground turmeric samples.\n> No, they are leather handbag samples.\n> They are knitted cotton T-shirts."
+   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1].\n- The sample must carry the words 'sample, not for sale' in letters that cannot be removed [1].\n- Samples of food are not covered by this section [1].\n\n---\n- Tell your buyer clearly that the samples are free of duty only up to EUR 85 per consignment.\n- Make sure the packaging has the required words 'sample, not for sale' in a way that cannot be removed.\n- If you plan to send food items as samples, check if they fall under this rule since food samples are excluded [1].\n\nAre these samples of goods or food?\n> These are knitted cotton T-shirts\n> These are ground turmeric\n> I am not sure what kind of sample it is"
   ]
  },
  {
@@ -597,7 +598,7 @@
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers"
   ],
   "raw": [
-   "Each party can end the contract with a notice of 60 days [1].\n- The law of Norland applies to this contract [1].\n- Disputes are decided by arbitration in Singapore in the English language [1].\n\n---\nIf you want to cancel the contract, you need to give Hansen AS a written notice that is at least 60 days long. Do you have a specific date in mind for when you would like to end the agreement?\n> I want to cancel next month\n> I am not sure yet\n> What if they don't agree to the cancellation?"
+   "Each party may end the contract with a notice of 60 days [1].\n- The law of Norland applies to this contract [1].\n- Disputes are decided by arbitration in Singapore in the English language [1].\n\n---\n- Check if there are any other clauses in the contract that might change how you can cancel.\n- Ask your buyer, Hansen AS, for a written confirmation regarding the notice period before taking action.\n\n> Are there specific conditions under which I can end the contract sooner?\n> Does this 60 days apply to all types of contracts or just this one?"
   ]
  },
  {
@@ -605,17 +606,17 @@
   "read": [
    "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
    "Food safety circular 14.pdf#3#3. Controls at the border",
-   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+   "Norland import guide 2026.pdf#5#Section 2 Customs duties",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+   "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price"
   ],
   "raw": [
-   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1].\n- The sample must have the words 'sample, not for sale' written on it in letters that cannot be removed [1].\n- Samples of food are not covered by this section [1].\n\n---\n- Tell your buyer about the limit and make sure the value of the samples does not go over EUR 85 per shipment.\n- Ensure the sample clearly has 'sample, not for sale' written on it in a way that cannot be taken off.\n\nक्या आप खाद्य पदार्थों के नमूने भेज रहे हैं?\n> हाँ, मैं खाने का एक सैंपल भेज रहा हूँ।\n> नहीं, मैं सिर्फ कपड़े के सैंपल भेज रहा हूँ।\n> मुझे इन नमूनों पर क्या लिखना चाहिए?"
+   "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1].\n- The sample must have the words 'sample, not for sale' in letters that cannot be removed [1].\n- Samples of food are not covered by this section [1].\n\n---\n- Tell your buyer about the limit on the sample value before you send it.\n- If you plan to send more than one sample or a larger consignment, check if the total value is still under EUR 85.\n\nक्या आप खाद्य पदार्थों के नमूने भेज रहे हैं?\n> हाँ, मैं खाने का एक सैंपल भेज रहा हूँ।\n> नहीं, मैं कपड़े का सैंपल भेज रहा हूँ।"
   ]
  },
  {
@@ -627,13 +628,13 @@
    "Norland import guide 2026.pdf#14#Section 5 Labels",
    "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
    "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
-   "Norland import guide 2026.pdf#20#Section 7 False statements",
    "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+   "Food safety circular 14.pdf#2#2. Certificates of analysis",
    "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
-   "Food safety circular 14.pdf#2#2. Certificates of analysis"
+   "Norland import guide 2026.pdf#20#Section 7 False statements"
   ],
   "raw": [
-   "Ground turmeric may contain at most 1.5 mg/kg of lead [1].\n- There are no specific conditions or exceptions listed for this limit in the provided text.\n- The passage mentions that the authority takes samples from 20 % of the consignments of ground turmeric [2].\n\n---\nIf you are selling ground turmeric, you need to make sure it meets the safety limits for lead and aflatoxins as per Food safety circular 14.pdf [1]. Since this is a food item, you must also provide a certificate of analysis from an accredited laboratory for every shipment [10].\n\nWhat kind of spices are you planning to sell?\n> I am selling ground turmeric\n> I am selling chilli powder\n> I want to know about aflatoxins"
+   "Ground turmeric may contain at most 1.5 mg/kg of lead [1].\n- There are no specific conditions or exceptions listed for this limit in the provided passages.\n\n---\nI am here to help you with your trade questions! For this question, I have given you the maximum allowed amount of lead in ground turmeric based on the documents.\n\nDo you want to know about other limits for spices, like aflatoxins? Or are you asking about what happens if the lead level is higher than this limit when you send it to Norland?\n> What about aflatoxins?\n> What if my lead level is 2 mg/kg?\n> Do I need any special papers for turmeric?"
   ]
  }
 ]

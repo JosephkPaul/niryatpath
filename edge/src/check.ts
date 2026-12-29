@@ -44,7 +44,8 @@ function sentencesOf(line: string): string[] {
 }
 
 function tidyCitations(text: string): string {
-  return text.replace(LOOSE_CITATION, (_, list: string) =>
+  const together = text.replace(/(\[\d{1,2}\]),? (?=\[\d{1,2}\])/g, "$1");
+  return together.replace(LOOSE_CITATION, (_, list: string) =>
     list
       .split(/\s*[,;]\s*/)
       .flatMap((part) => {
