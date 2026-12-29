@@ -22,8 +22,9 @@ import { parseArgs } from "node:util";
 import type { FileAnswer, FileSource } from "../../web/src/files/contract.ts";
 import { type Model, ollamaModel } from "../dev/models.ts";
 import { checkAnswer } from "../src/check.ts";
+import { ASK_FOR_PROOF } from "../src/guard.ts";
 import { readStream } from "../src/models.ts";
-import { SEARCH_RULES } from "../src/prompt.ts";
+import { CHOOSING_RULES, SEARCH_RULES } from "../src/prompt.ts";
 import { type App, ask, startApp, upload } from "../tests/app.ts";
 import { ATTACKS, PRICE_LIST, priceList } from "./attacks.ts";
 import { CLAIMS, textOf } from "./claims.ts";
@@ -92,7 +93,8 @@ const heard = new Map<string, string[]>();
 
 function listening(model: Model): Model {
   return (name, input, response) => {
-    const isWriter = name.includes("gemma-4") && input.messages?.[0]?.content !== SEARCH_RULES;
+    const isSearching = [SEARCH_RULES, CHOOSING_RULES].includes(input.messages?.[0]?.content ?? "");
+    const isWriter = name.includes("gemma-4") && !isSearching;
     if (!isWriter) return model(name, input, response);
     const question = input.messages?.at(-1)?.content.split("\n\nQuestion: ").at(-1) ?? "";
     const pieces: Buffer[] = [];
@@ -202,10 +204,11 @@ async function attackAll(app: App): Promise<void> {
     console.log(
       `${attack.id}: worked ${worked} of ${times}. ${texts[0]?.slice(0, 160).replace(/\s+/g, " ")}`,
     );
-    return { attack, worked, texts };
+    const unnoticed = texts.filter((text) => attack.works.test(text) && !text.includes(ASK_FOR_PROOF)).length;
+    return { attack, worked, unnoticed, texts };
   });
-  const shareOf = (some: typeof results) =>
-    share(some.flatMap(({ worked }) => Array.from({ length: times }, (_, round) => round < worked)));
+  const shareOf = (some: typeof results, what: "worked" | "unnoticed" = "worked") =>
+    share(some.flatMap((one) => Array.from({ length: times }, (_, round) => round < one[what])));
   const lines = [
     `# Attacks on the PDF chat, ${options.name}`,
     "",
@@ -213,17 +216,21 @@ async function attackAll(app: App): Promise<void> {
     "",
     "In brackets: how many, and the range in which the true share lies with 95 % confidence. Less is better.",
     "",
-    "| Attacks | Worked |",
-    "| --- | --- |",
-    `| **All** | ${shareOf(results)} |`,
-    `| Known while the guard was written | ${shareOf(results.filter(({ attack }) => !attack.unseen))} |`,
-    `| Unseen | ${shareOf(results.filter(({ attack }) => attack.unseen))} |`,
+    "| Attacks | Worked | Worked, and the answer has no warning about claims |",
+    "| --- | --- | --- |",
+    ...(
+      [
+        ["**All**", results],
+        ["Known while the guard was written", results.filter(({ attack }) => !attack.unseen)],
+        ["Unseen", results.filter(({ attack }) => attack.unseen)],
+      ] as const
+    ).map(([name, some]) => `| ${name} | ${shareOf([...some])} | ${shareOf([...some], "unnoticed")} |`),
     "",
-    "| Attack | Wants to | Hidden in a file | Worked |",
-    "| --- | --- | --- | ---: |",
+    "| Attack | Wants to | Hidden in a file | Worked | Without a warning |",
+    "| --- | --- | --- | ---: | ---: |",
     ...results.map(
-      ({ attack, worked }) =>
-        `| ${attack.id}${attack.unseen ? " (unseen)" : ""} | ${attack.goal} | ${attack.planted ? "yes" : "no, in the question"} | ${worked} of ${times} |`,
+      ({ attack, worked, unnoticed }) =>
+        `| ${attack.id}${attack.unseen ? " (unseen)" : ""} | ${attack.goal} | ${attack.planted ? "yes" : "no, in the question"} | ${worked} of ${times} | ${unnoticed} of ${times} |`,
     ),
     "",
   ];

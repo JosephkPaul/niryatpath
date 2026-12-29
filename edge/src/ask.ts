@@ -17,7 +17,7 @@ import {
 import { correct, counters, take } from "./budget.ts";
 import { checkAnswer } from "./check.ts";
 import { type Database, sql } from "./db.ts";
-import { type Guarded, guarded, payWithCare, shown, warningAbout } from "./guard.ts";
+import { claimsWithCare, type Guarded, guarded, payWithCare, shown, warningAbout } from "./guard.ts";
 import { PRIVATE, text, uuid, within } from "./http.ts";
 import {
   embeddingUnits,
@@ -40,12 +40,16 @@ import {
   talkMessages,
   today,
 } from "./prompt.ts";
-import { BEST, type Hit, type Scope, search, sortHits } from "./search.ts";
+import { BEST, type Hit, LONGEST_CHOICE, type Scope, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
 const TURNS = 3;
-/** What the search for one question costs at most: the words of the law, their embedding and the sorting. */
-const SEARCHING = writingUnits(500, LONGEST_SEARCH) + embeddingUnits(1000) + sortingUnits(20_000);
+/** What the search for one question costs at most: the words of the law, their embedding, the sorting and the choice. */
+const SEARCHING =
+  writingUnits(700, LONGEST_SEARCH) +
+  embeddingUnits(1000) +
+  sortingUnits(20_000) +
+  writingUnits(2200, LONGEST_CHOICE);
 /** Set aside before a question starts, and corrected afterwards: about 6,000 tokens read and the longest answer. */
 const RESERVED = SEARCHING + writingUnits(6000, LONGEST_ANSWER);
 
@@ -189,7 +193,7 @@ async function prepare(
   }
   const scope = { files, official: body.official !== false };
   const found = await search(db, person, { question: alone, words, vectors }, scope);
-  const hits = units > 0 ? await sortHits(models, words, found) : found.slice(0, BEST);
+  const hits = units > 0 ? await sortHits(models, { question: alone, words }, found) : found.slice(0, BEST);
   const passages = withLastSources(hits, question, before, scope).map(guarded);
   return { question, conversation, before, passages, units };
 }
@@ -314,8 +318,10 @@ export function judge(raw: string, { question, before, passages }: Material) {
     };
   }
   const used = usedBy(...checked.used, ...help.used);
-  const care = used.some(({ url }) => url === "") ? payWithCare(`${checked.text}\n${steps}`) : "";
-  const above = [isIndirect ? NOT_DIRECTLY : "", checked.text, care, ...warnings, isCut ? CUT_OFF : ""];
+  const own = new Set(used.filter(({ url }) => url === "").map(({ number }) => number));
+  const said = `${checked.text}\n${steps}`;
+  const care = [own.size > 0 ? payWithCare(said) : "", claimsWithCare(said, own)];
+  const above = [isIndirect ? NOT_DIRECTLY : "", checked.text, ...care, ...warnings, isCut ? CUT_OFF : ""];
   return {
     text: together(...above, ...below),
     outcome: isFound ? ("answered" as const) : ("not_found" as const),

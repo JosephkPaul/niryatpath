@@ -291,7 +291,7 @@ describe("an answer", () => {
     );
     const left = Object.fromEntries(rows.map(({ name, value }) => [name.split(":")[0], Number(value)]));
     expect(left.questions).toBe(0);
-    expect(left.units).toBeLessThan(20); // only the search
+    expect(left.units).toBeLessThan(40); // only the search
   });
 
   test("is still answered when the meaning cannot be compared", async () => {
@@ -481,9 +481,9 @@ describe("the limits of the day", () => {
 
   test("count what a question really used", async () => {
     await ask(asha, "How long do I keep the records?");
-    // 2,500 tokens read and 12 written, as the made-up model says, and the words for the search and the sorting.
+    // 2,500 tokens read and 12 written, as the made-up model says, the words for the search, the sorting and the choice.
     expect(await units()).toBeGreaterThan(25);
-    expect(await units()).toBeLessThan(40);
+    expect(await units()).toBeLessThan(65);
   });
 
   test("after 20 questions there are only the passages", async () => {

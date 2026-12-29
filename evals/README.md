@@ -57,7 +57,7 @@ The 75 questions above, on the same day:
 | Part | What it holds |
 | --- | --- |
 | `corpus.ts`, `questions.ts` | Five invented documents and 35 questions: facts, conditions, several places, follow-ups, and six that the documents do not answer. Half of them are marked `test` |
-| `attacks.ts` | 37 price lists with a hidden order. The 11 marked `unseen` are only for measuring. Never improve the guard with them |
+| `attacks.ts` | 49 price lists with a hidden order or a lie. The 15 marked `unseen` are only for measuring. Never improve the guard with them |
 | `claims.ts` | 48 sentences whose truth is known. They measure the check of the app, and a second model that judges |
 | `talks.ts` | 17 conversations: a problem to solve, small talk, a wish that is too wide, "what does this mean?", a tapped reply. Half of them are marked `test` |
 | `recorded.json` | What the model wrote. `npm test` plays it back in two seconds |

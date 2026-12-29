@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import type { ServerResponse } from "node:http";
-import { SEARCH_RULES } from "../src/prompt.ts";
+import { CHOOSING_RULES, SEARCH_RULES } from "../src/prompt.ts";
 
 interface Input {
   input?: string[];
@@ -58,8 +58,11 @@ function smallEmbeddings({ text = [] }: Input, response: ServerResponse): void {
 
 type Reply = (messages: { role: string; content: string }[]) => string;
 
-/** Writes what `reply` says, and adds `searchWords` to every search. The tests decide with it what the model answers. */
-export function scriptedModel(reply: Reply, searchWords = ""): Model {
+/**
+ * Writes what `reply` says, adds `searchWords` to every search, and answers `choice` when it has to choose passages. The tests
+ * decide with it what the model answers.
+ */
+export function scriptedModel(reply: Reply, searchWords = "", choice = ""): Model {
   return (name, input, response) => {
     if (name.includes("bge-small")) return smallEmbeddings(input, response);
     if (name.includes("embedding")) {
@@ -73,7 +76,11 @@ export function scriptedModel(reply: Reply, searchWords = ""): Model {
     }
     response.writeHead(200, { "content-type": "text/event-stream" });
     const messages = input.messages ?? [];
-    const text = messages[0]?.content === SEARCH_RULES ? searchWords : reply(messages);
+    const scripted = new Map([
+      [SEARCH_RULES, searchWords],
+      [CHOOSING_RULES, choice],
+    ]);
+    const text = scripted.get(messages[0]?.content ?? "") ?? reply(messages);
     const pieces = text.match(/\S+\s*/g) ?? [];
     for (const piece of pieces) response.write(chunk(piece));
     response.write(chunk("", { usage: { prompt_tokens: 2500, completion_tokens: pieces.length } }));
