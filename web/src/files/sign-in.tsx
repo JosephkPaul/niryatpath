@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { queries } from "~/api/queries";
 import { ErrorNote, Field } from "~/components/common";
 import { people } from "./api";
@@ -60,6 +61,9 @@ export function SignIn() {
           </button>
         </form>
       )}
+      <p>
+        <Link to="/privacy">{texts.privacy.more}</Link>
+      </p>
     </div>
   );
 }

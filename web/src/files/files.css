@@ -141,6 +141,10 @@ button.cite {
   color: var(--brand-ink);
   vertical-align: 0.1em;
 }
+.chat-notice h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
 .answer .advice {
   display: grid;
   gap: 0.6rem;

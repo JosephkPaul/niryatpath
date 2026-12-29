@@ -185,6 +185,18 @@ After the first release:
 3. **Look at it yourself.** Sign in, upload a PDF, ask, and open a cited page. Then open "Duty and origin tools" and wait until
    they are awake. Only then invite the first person.
 
+## Read chats to improve the answers
+
+The app asks each person once whether we may read their chats, see [the privacy page](../web/src/files/privacy.tsx). Only read this view,
+in the SQL Editor of Neon. It holds the chats after a yes that used no PDF of the person, without names:
+
+```sql
+SELECT * FROM readable_chats ORDER BY conversation_id, created_at;
+```
+
+Never read `file_answers`, `files` or `file_passages` directly. When the privacy text changes in its meaning, change `PRIVACY_VERSION`
+in `web/src/files/contract.ts`, and ask people again.
+
 ## Go back
 
 If the pages do not work after a release, the workflow puts the Worker of the release before online again. A mistake that people see later

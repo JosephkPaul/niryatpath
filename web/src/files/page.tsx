@@ -17,6 +17,7 @@ import { Icon } from "~/components/icons";
 import { Answer, RunningAnswer } from "./answer";
 import { fileQueries, files } from "./api";
 import { type FileList as Files, LIMITS } from "./contract";
+import { ChatNotice } from "./privacy";
 import { Shelf } from "./shelf";
 import { texts } from "./texts";
 import { addFiles } from "./uploads";
@@ -110,6 +111,7 @@ function Desk({ data }: { data: Files }) {
       <title>{isEmpty ? "NiryatPath" : `${texts.chat.page} – NiryatPath`}</title>
       <div className={isEmpty ? "assistant empty" : "assistant"}>
         <Conversations id={chat.conversationId} isEmpty={isEmpty} isBusy={isBusy} />
+        {isEmpty && <ChatNotice />}
         {isEmpty ? (
           <header className="welcome">
             <h1>{texts.title}</h1>
@@ -178,7 +180,7 @@ function Desk({ data }: { data: Files }) {
         )}
         <p className="disclaimer">
           {data.allowance.questions_left <= 5 && <>{texts.chat.left(data.allowance.questions_left)} </>}
-          {texts.chat.disclaimer}
+          {texts.chat.disclaimer} <Link to="/privacy">{texts.privacy.link}</Link>
         </p>
       </div>
       <Shelf

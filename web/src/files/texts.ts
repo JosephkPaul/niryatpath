@@ -148,6 +148,54 @@ export const texts = {
     deleteText: "Your documents, conversations and saved results are deleted at once. This cannot be undone.",
   },
 
+  privacy: {
+    title: "Privacy",
+    link: "Privacy",
+    since: (day: string) => `This text applies since ${day}.`,
+    ask: "May we read your chats to make NiryatPath better?",
+    askText:
+      "We would read your questions and the answers, without your name, to repair mistakes and to train NiryatPath. We never read your PDFs, and no chat that used one of them. Everything works the same if you say no, and you can change your mind under “Account”.",
+    more: "What happens with my data?",
+    yes: "Yes, you may",
+    no: "No",
+    isYes: "You said yes. New chats that use only the official texts may be read.",
+    isNo: "Nobody reads your chats.",
+    parts: [
+      {
+        title: "Your PDFs",
+        lines: [
+          "No other user can see your PDFs. We do not read them, and we never use them to train a model. NiryatPath runs on our accounts, so we could open them technically, but we do not.",
+          "The app itself reads them to answer you. You can delete each PDF at any time, together with everything that was read from it.",
+        ],
+      },
+      {
+        title: "Your chats",
+        lines: [
+          "We read your chats only if you say yes. Then we read your questions and the answers, without your name and email address, to find mistakes, to test NiryatPath and to train its models.",
+          "We leave out every chat in which one of your PDFs was used. We also leave out all chats from before your yes.",
+          "Please do not write names, prices or other secrets into a question if you say yes.",
+          "You can say no at any time under “Account”. Then we also stop using the chats that you had allowed. Only what a model has already learned from them cannot be taken out again.",
+          "Before this text, on 29 December 2026, we read a few chats that had used only the official texts, to repair answers. We did not train a model with them.",
+        ],
+      },
+      {
+        title: "What is stored, and where",
+        lines: [
+          "We store your name, your email address, your PDFs, your chats, and what you save in the duty and origin tools. They are kept at Neon in Singapore. The tools run at Render in Singapore.",
+          "Cloudflare runs the app and the open AI models that answer you. Cloudflare says that it does not train models with this content. Gmail sends you the sign-in codes.",
+          "Every night we make an encrypted copy without your PDFs and their text. It is kept at GitHub for 14 days.",
+        ],
+      },
+      {
+        title: "Delete your data",
+        lines: [
+          "You can delete a chat under “Earlier conversations”, a PDF in your list, and everything with “Delete my account” under “Account”. The encrypted copies are gone 14 days later.",
+          "If you have a question, answer the email with your invitation.",
+        ],
+      },
+    ],
+  },
+
   tools: {
     starting: "The tools are starting",
     startingText:

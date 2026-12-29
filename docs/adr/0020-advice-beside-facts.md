@@ -1,0 +1,40 @@
+# 20. Advice stands beside the facts, and chats are read only after a yes
+
+Status: proposed, 29 December 2026. Changes the PDF chat of [18](0018-live-on-free-plans.md) and builds on
+[19](0019-guardrails-in-layers.md).
+
+## Context
+
+The first version of the chat was no help with some kinds of question. They ended in "The texts do not answer
+this" or in a rule that did not fit. The reasons were in our own instructions and not in the model:
+
+| Kind of question | What came back | Why |
+| --- | --- | --- |
+| A question about the last answer | "The texts do not answer this question" | Each message was searched as if it stood alone, and the answer before was only text without its sources |
+| A greeting, or a wish that is too wide for one rule | the same | Every reply needed a cited passage. A greeting or a question back could not pass the check |
+| A wish to sell goods to the Union | the rule for exports *from* the Union | Neither the search nor the writer knew that the person sells from India |
+| A clear question about a duty | a right answer in the words of the law, without a next step | "Use only the passages. Never add anything" |
+
+## Decision
+
+- **An answer has two parts, with a line `---` between them.** Above it are facts, and the rules for them stay as strict as
+  before: every statement names its passage, and every number is checked. Below it is advice: next steps, one question back, and
+  up to three replies to tap.
+- **Advice needs no source, so it may say less.** The same check takes a sentence out of it if it states a duty or a right, has a
+  number that neither a text nor the person named, or has an address or an account that the person did not write. The page shows
+  advice in a box that says "not from the documents".
+- **Advice falls with its facts.** If the facts did not pass the check, the advice is not shown either.
+- **A new outcome, `talk`,** is a reply without facts: to a greeting, to a thank-you, or to a wish that is too wide for one rule.
+- **A short message keeps the sources of the last answer.** They take the last three of the ten places. The question that the
+  assistant asked also goes to the search, so that "leather handbags" is understood.
+- **Chats are read only after a yes.** The page asks once, both buttons look the same, and no answer means no. The database marks
+  each answer when it is saved: after a yes, and only if no PDF of the person had a part in the conversation. Whoever improves
+  the app reads the view `readable_chats`, which has no names. A no takes all marks back.
+
+## Consequences
+
+- One answer costs a few units more, for the advice and for one more turn of memory.
+- Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
+  `evals/talks.ts` are the protection.
+- The line and the replies are part of the saved text. So the database needs no new column for them, and old answers still work.
+- Chats from before the yes stay closed, also for improvements.

@@ -1,0 +1,76 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
+import type { FileAnswer, FileSource } from "~/files/contract";
+import { FilesPage } from "~/files/page";
+import { events, fakeApi, open } from "./helpers";
+
+const SOURCE: FileSource = {
+  number: 1,
+  file_id: "law",
+  file_name: "Law.pdf",
+  page: 3,
+  heading: "Article 3.22",
+  text: "The exporter keeps the records for five years.",
+  boxes: [],
+  scanned: false,
+  url: "",
+};
+const ANSWER: FileAnswer = {
+  id: "a",
+  conversation_id: "c",
+  question: "How long?",
+  text: "Keep them for five years [1].\n\n---\n\n- Scan them today.\n\nWhat do you sell?\n\n> Mangoes\n> Shirts",
+  outcome: "answered",
+  sources: [SOURCE],
+  removed: 0,
+  created_at: "2026-12-29T00:00:00Z",
+};
+const FILES = {
+  files: [],
+  allowance: { questions_left: 9, questions: 20, bytes_used: 0, bytes: 1, can_open: true },
+};
+
+function start(may_read: boolean | null) {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  Element.prototype.scrollIntoView = () => {};
+  const sent = fakeApi({
+    "GET /api/v1/files": FILES,
+    "GET /api/v1/questions": [],
+    "GET /api/v1/choice": { may_read },
+    "POST /api/v1/choice": (body: unknown) => body,
+    "POST /api/v1/questions": (body: unknown) =>
+      events(["answer", { ...ANSWER, question: (body as { question: string }).question }]),
+  });
+  open("/", [{ path: "/", Component: FilesPage }]);
+  return sent;
+}
+
+test("advice stands apart from the facts, and a tap sends a reply in the same conversation", async () => {
+  const user = userEvent.setup();
+  const sent = start(false);
+  await user.type(await screen.findByLabelText("Your question"), "How long?{Enter}");
+
+  const advice = await screen.findByRole("region", { name: /advice, not from the documents/ });
+  expect(within(advice).getByText("What do you sell?")).toBeTruthy();
+  expect(within(advice).queryByText(/five years/)).toBeNull();
+  expect(screen.queryByText(/---|> Mangoes/)).toBeNull();
+
+  await user.click(within(advice).getByRole("button", { name: "Mangoes" }));
+  await waitFor(() => expect(screen.getAllByRole("region", { name: /advice/ })).toHaveLength(2));
+  const asked = sent.filter(({ url, method }) => method === "POST" && url.endsWith("/questions"));
+  expect(asked[1]?.body).toMatchObject({ question: "Mangoes", conversation_id: "c" });
+  // Only the newest answer has replies.
+  expect(screen.getAllByRole("button", { name: "Mangoes" })).toHaveLength(1);
+});
+
+test("asks once whether chats may be read, and takes a no", async () => {
+  const user = userEvent.setup();
+  const sent = start(null);
+  const notice = await screen.findByRole("region", { name: /May we read your chats/ });
+  await user.click(within(notice).getByRole("button", { name: "No" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: /May we read your chats/ })).toBeNull());
+  expect(sent.find(({ url, method }) => method === "POST" && url.endsWith("/choice"))?.body).toEqual({
+    may_read: false,
+  });
+});

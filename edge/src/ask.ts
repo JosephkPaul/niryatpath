@@ -189,15 +189,20 @@ async function prepare(
 async function save(
   db: Database,
   person: string,
-  { question, conversation, units }: Asked,
+  { question, conversation, units, passages }: Asked,
   answer: { text: string; outcome: Outcome; sources: FileSource[]; removed: number },
   spent: number,
 ): Promise<FileAnswer> {
+  // What was read from a PDF of the person can be in the answer, and from there in all later ones of the conversation.
+  const isWithoutOwn = passages.every(({ hit }) => hit.url !== "");
   const [[row] = []] = await db.all(
     person,
-    sql`INSERT INTO file_answers (owner_id, conversation_id, question, text, outcome, sources, removed)
+    sql`INSERT INTO file_answers (owner_id, conversation_id, question, text, outcome, sources, removed, readable)
       VALUES (me(), ${conversation}::uuid, ${question}, ${answer.text}, ${answer.outcome},
-        ${JSON.stringify(answer.sources)}::jsonb, ${answer.removed}) RETURNING id, created_at`,
+        ${JSON.stringify(answer.sources)}::jsonb, ${answer.removed}, ${isWithoutOwn}::boolean
+          AND EXISTS (SELECT FROM chat_choices WHERE owner_id = me() AND may_read)
+          AND NOT EXISTS (SELECT FROM file_answers WHERE owner_id = me() AND NOT readable
+            AND conversation_id = ${conversation}::uuid)) RETURNING id, created_at`,
     correct(counters.asking(), spent - units),
   );
   if (!row) throw new Error("The answer was not saved.");

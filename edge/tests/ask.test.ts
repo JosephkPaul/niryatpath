@@ -372,6 +372,68 @@ describe("a conversation", () => {
   });
 });
 
+describe("chats that may be read", () => {
+  const OFFICIAL = `INSERT INTO files (id, name, bytes, pages, status, url)
+      VALUES ('00000000-0000-4000-8000-000000000002', 'Agreement', 1, 900, 'ready', 'https://eu.example/a.pdf');
+    INSERT INTO file_passages (file_id, position, page, text, meaning)
+      SELECT id, 0, 64, 'A claim is made within two years.', (SELECT meaning FROM file_passages LIMIT 1)
+      FROM files WHERE owner_id IS NULL`;
+  const readable = async () =>
+    (await app.local.db.query<{ question: string }>("SELECT * FROM readable_chats ORDER BY created_at")).rows;
+  const choose = (guest: Guest, may_read: unknown) => guest.call("POST", "choice", { may_read });
+  let ravi: Guest;
+
+  beforeEach(async () => {
+    await app.local.db.exec(OFFICIAL);
+    ravi = await app.join("Ravi"); // has no PDF of his own
+  });
+
+  test("are only those after a yes, and a no takes them back", async () => {
+    expect(await ok(ravi.call("GET", "choice"))).toEqual({ may_read: null });
+    await ask(ravi, "When is a claim made?", { official: true });
+    expect(await readable()).toEqual([]);
+
+    expect(await ok(choose(ravi, true))).toEqual({ may_read: true });
+    await ask(ravi, "Within how many years is a claim made?", { official: true });
+    const [chat, ...others] = await readable();
+    expect(others).toEqual([]);
+    expect(chat?.question).toBe("Within how many years is a claim made?");
+    expect(Object.keys(chat ?? {})).not.toContain("owner_id");
+
+    await ok(choose(ravi, false));
+    expect(await ok(ravi.call("GET", "choice"))).toEqual({ may_read: false });
+    expect(await readable()).toEqual([]);
+  });
+
+  test("never include a PDF of the person, and nothing that comes later in that conversation", async () => {
+    await ok(choose(asha, true));
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    const { conversation_id } = answer;
+    const other = { official: true, file_ids: ["00000000-0000-4000-8000-000000000009"] };
+    await ask(asha, "When is a claim for this made, and within how many years?", {
+      ...other,
+      conversation_id,
+    });
+    expect(await readable()).toEqual([]);
+    await ask(asha, "When is a claim made?", other);
+    expect(await readable()).toHaveLength(1);
+  });
+
+  test("need a clear answer", async () => {
+    expect((await choose(ravi, "yes")).status).toBe(422);
+    expect((await choose(ravi, null)).status).toBe(422);
+  });
+
+  test("cannot be read by the service itself", async () => {
+    await expect(
+      app.local.db.transaction(async (db) => {
+        await db.exec("SET LOCAL ROLE niryat_edge");
+        await db.query("SELECT * FROM readable_chats");
+      }),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe("the limits of the day", () => {
   const units = async () =>
     Number(

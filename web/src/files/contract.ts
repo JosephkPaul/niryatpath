@@ -138,6 +138,14 @@ export interface FileAnswer {
   created_at: string;
 }
 
+/** The day of the present text on the privacy page. Somebody's yes counts for the text that they saw. */
+export const PRIVACY_VERSION = "2026-12-29";
+
+/** May the operator read the chats of this person? Null: not asked yet, which counts as no. */
+export interface ChatChoice {
+  may_read: boolean | null;
+}
+
 export interface FileConversation {
   id: string;
   title: string;

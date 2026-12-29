@@ -3,8 +3,9 @@
  * itself, and passes the rest on to the Python API.
  */
 
-import type { NewFile, Passage, Person, Question } from "../../web/src/files/contract.ts";
+import type { ChatChoice, NewFile, Passage, Person, Question } from "../../web/src/files/contract.ts";
 import { ask, deleteConversation, listConversations, readConversation } from "./ask.ts";
+import { choose, readChoice } from "./choice.ts";
 import { Database, sql } from "./db.ts";
 import type { Env } from "./env.ts";
 import {
@@ -46,6 +47,10 @@ const ROUTES: Record<string, Handler> = {
     await remove(db, storage, person, person.id, later);
     return done(sessionCookie(request));
   },
+
+  "GET choice": async ({ db, person }) => json(await readChoice(db, person.id)),
+  "POST choice": async ({ request, db, person }) =>
+    json(await choose(db, person.id, await readJson<ChatChoice>(request))),
 
   "GET files": async ({ db, person }) => json(await listFiles(db, person.id)),
   "POST files": async ({ request, db, storage, person }) =>

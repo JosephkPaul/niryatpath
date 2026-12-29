@@ -7,6 +7,7 @@ import { ErrorNote, Field, Loaded } from "~/components/common";
 import { fileQueries, people } from "./api";
 import type { Person } from "./contract";
 import { Confirm } from "./dialog";
+import { ChatChoiceSection } from "./privacy";
 import { texts } from "./texts";
 
 /** Signing out, deleting the account, and for the operator the list of people. */
@@ -30,6 +31,7 @@ export function AccountPage() {
       <button type="button" onClick={() => signOut.mutate()}>
         {texts.account.signOut}
       </button>
+      <ChatChoiceSection />
       {account.is_staff && <People own={account.id} />}
       <section>
         <h2>{texts.account.delete}</h2>
