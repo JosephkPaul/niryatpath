@@ -111,7 +111,7 @@ describe("the check of an answer", () => {
   test("a citation without a statement proves nothing", () => {
     expect(check("[1][2]")).toEqual({ text: "", used: [], removed: 0 });
     expect(check("The passages [1][2] do not name toys [1].")).toEqual({
-      text: "The passages do not name toys.",
+      text: "The texts do not name toys.",
       used: [],
       removed: 0,
     });
@@ -192,6 +192,15 @@ describe("the check of an answer", () => {
       "Yes, you need them. Keep them for three years [1]. A chamber stamps them.\n\n**Conditions:**\nThe texts do not say more.";
     expect(check(answer).text).toBe(answer.replace("stamps them.", "stamps them. (no source)"));
   });
+
+  test.each([
+    "The provided passages",
+    "The passages you provided",
+    "The documents you gave me",
+    "The texts you've shared",
+  ])("%s are ours, and not from the person", (words) =>
+    expect(check(`${words} say nothing about toys.`).text).toBe("The texts say nothing about toys."),
+  );
 
   test("finds the source that a repeated number forgot", () => {
     const again = "- The records shall be kept for three years.";
