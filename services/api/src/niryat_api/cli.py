@@ -131,17 +131,17 @@ def load_official() -> None:
         raise typer.BadParameter("\n".join(f"{document}: {reason}" for document, reason in missing.items()))
 
     guides, their_passages = load_guides()
-    documents, passages = [*load_documents(), *guides], [*passages, *their_passages]
+    documents, everything = [*load_documents(), *guides], [*passages, *their_passages]
 
     async def run() -> bool:
         database = Database(settings)
         try:
-            return await load(database, CloudflareEmbedder(settings, FILES_MODEL), documents, passages)
+            return await load(database, CloudflareEmbedder(settings, FILES_MODEL), documents, everything)
         finally:
             await database.close()
 
     is_new = _wait(run())
-    typer.echo(f"{len(passages):,} passages {'are loaded' if is_new else 'were already there'}.")
+    typer.echo(f"{len(everything):,} passages {'are loaded' if is_new else 'were already there'}.")
 
 
 @app.command()
