@@ -118,6 +118,11 @@ test("a service that fails shows no number, and the others stay", async () => {
   expect(find(services, "database")?.used).toBeGreaterThan(1e6);
 });
 
+test("a key that does not even look like one is refused too", async () => {
+  usage.answers["api.cloudflare.com"] = { status: 400, body: { success: false } };
+  expect(readings(await read())).toMatchObject({ cloudflare: "refused", neon: "read" });
+});
+
 test("a changed answer is an error and never a zero", async () => {
   usage.answers["console.neon.tech"] = { status: 200, body: { project: { name: "niryatpath" } } };
   usage.answers["api.github.com"] = { status: 200, body: { message: "moved" } };

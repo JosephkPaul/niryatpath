@@ -70,7 +70,8 @@ async function readFrom(env: Env, url: string, key: string, body?: object): Prom
     redirect: "manual", // the key must not travel to another address
     signal: AbortSignal.timeout(PATIENCE),
   });
-  if ([401, 403, 404].includes(answer.status)) {
+  // Cloudflare says 400 to a key that does not look like one.
+  if ([400, 401, 403, 404].includes(answer.status)) {
     await answer.body?.cancel();
     throw new Refused(`status ${answer.status}`);
   }

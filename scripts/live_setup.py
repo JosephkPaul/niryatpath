@@ -16,6 +16,7 @@ import shutil
 import smtplib
 import subprocess
 import sys
+import unicodedata
 import webbrowser
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -64,17 +65,37 @@ def insist[T](action: Callable[[], T]) -> T:
             )
 
 
+def clean(value: str) -> str:
+    """Takes away what nobody sees in a hidden field: arrow keys (Windows sends two signs), Ctrl+V as a sign, invisible letters."""
+    value = re.sub(r"[\x00\xe0].", "", value, flags=re.DOTALL)
+    return "".join(sign for sign in value if unicodedata.category(sign) not in {"Cc", "Cf"}).strip()
+
+
+def examine(value: str, check: Check, *, is_secret: bool) -> str | None:
+    """What is wrong with the value, in words that never repeat it."""
+    if not value:
+        return "Nothing arrived. Paste it with a right click."
+    if is_secret:
+        print(f"  {len(value)} characters arrived.")
+        if not value.isascii():
+            return 'Some of them cannot be part of a key, so something else was copied. Use the button "Copy" of the page.'
+    try:
+        return check(value)
+    except (httpx.HTTPError, psycopg.Error, OSError, smtplib.SMTPException) as error:
+        # Only the kind of the error, because its text can repeat the address with the password.
+        return f"The provider did not accept it ({type(error).__name__})."
+    except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError, httpx.InvalidURL) as error:
+        return f"The answer of the provider could not be read ({type(error).__name__})."
+
+
 def ask(question: str, check: Check, *, is_secret: bool = True, is_optional: bool = False) -> str:
     while True:
-        value = read(f"\n{question}\n> ", is_secret=is_secret).strip("'\"")
-        if is_optional and not value:
+        typed = read(f"\n{question}\n> ", is_secret=is_secret)
+        if is_optional and not typed:
             print("  Left out.")
             return ""
-        try:
-            problem = check(value) if value else "Nothing arrived. Paste it with Ctrl+V or a right click."
-        except (httpx.HTTPError, psycopg.Error, OSError, smtplib.SMTPException) as error:
-            # Only the kind of the error, because its text can repeat the address with the password.
-            problem = f"The provider did not accept it ({type(error).__name__})."
+        value = (clean(typed) if is_secret else typed).strip("'\"")
+        problem = examine(value, check, is_secret=is_secret)
         if not problem:
             print("  Fine.")
             return value

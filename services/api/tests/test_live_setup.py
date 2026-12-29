@@ -54,6 +54,56 @@ def test_an_error_never_shows_the_value(
     assert "secret-value" not in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "\x16made-up-key",
+        "\ufeffmade-up\u200b-key",
+        "\xe0Kmade-up-key",
+        "\x00;made-up-key\xe0M",
+        '"made-up-key"',
+    ],
+)
+def test_signs_that_nobody_sees_are_taken_away(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, typed: str
+) -> None:
+    monkeypatch.setattr(setup, "getpass", lambda _: typed)
+    assert setup.ask("Key", lambda _: None, is_optional=True) == "made-up-key"
+
+
+@pytest.mark.parametrize("wrong", ["made-up-\u2022\u2022\u2022", "\u0915\u0941\u0902\u091c\u0940", "\x16"])
+def test_something_else_than_a_key_is_refused_and_not_shown(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], wrong: str
+) -> None:
+    typed = [wrong, "good"]
+    sent: list[str] = []
+    monkeypatch.setattr(setup, "getpass", lambda _: typed.pop(0))
+    # Ctrl+V as a sign is a failed attempt and not the wish to leave the key out.
+    assert setup.ask("Key", lambda value: sent.append(value), is_optional=True) == "good"
+    assert sent == ["good"], "nothing wrong goes to a provider"
+    printed = capsys.readouterr().out
+    assert "again" in printed
+    assert wrong not in printed
+
+
+@pytest.mark.parametrize("check", ["cloudflare", "neon", "github"])
+@pytest.mark.parametrize(
+    "answer", ["<html>", "[]", '{"data": {"viewer": {"accounts": [{}]}}}', '{"usageItems": [{}]}']
+)
+def test_an_unknown_answer_of_a_provider_does_not_stop_the_program(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, check: str, answer: str
+) -> None:
+    def reply(*_: Any, **__: Any) -> httpx.Response:
+        return httpx.Response(200, text=answer)
+
+    monkeypatch.setattr(setup.httpx, "get", reply)
+    monkeypatch.setattr(setup.httpx, "post", reply)
+    key = "github_pat_made_up"
+    problem = setup.examine(key, getattr(setup, f"check_usage_of_{check}")(ACCOUNT), is_secret=True)
+    assert problem
+    assert key not in problem
+
+
 def test_everything_that_the_workflows_need_is_set(
     setup: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
