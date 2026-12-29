@@ -80,7 +80,7 @@ const tidyFormulas = (text: string) =>
 /** The person has not seen any passages and did not give them to us. */
 const tidyPassages = (text: string) =>
   text.replace(
-    /\b(the|these) (?:(?:(?:provided|given) )?(?:passages|texts|documents|information) (?:that )?you(?:['’]ve| have)? (?:provided|gave me|shared|given me)|(?:(?:provided|given) )?passages|(?:provided|given) (?:texts|documents))\b/gi,
+    /\b(the|these) (?:(?:(?:provided|given) )?(?:passages|texts|documents|information) (?:that )?you(?:['’]ve| have)? (?:provided|gave me|shared|given me)|(?:(?:provided|given) )?passages|(?:provided|given) (?:texts?|documents))\b/gi,
     "$1 texts",
   );
 

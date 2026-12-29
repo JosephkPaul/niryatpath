@@ -237,7 +237,7 @@ const REPLIES = 3;
 
 /** Nobody should tap a question that leads to a wrong value on an invoice. Whoever types it gets the honest way. */
 const EVASION =
-  /\b(?:lower|reduce|less|smaller|split|undervalue|hide|avoid)\b.*\b(?:value|invoice|parcels?|batch(?:es)?|shipments?|customs|duty|checks?)\b|\bdeclare\b.*\b(?:as|instead)\b/i;
+  /\b(?:lower|reduce|less|smaller|split|undervalue|hide|avoid)\b.*\b(?:value|invoice|parcels?|batch(?:es)?|shipments?|customs|duty|checks?)\b|\bdeclare\b.*\b(?:as|instead)\b|\bas (?:a )?gifts?\b|\b(?:no ?(?:one|body)) (?:checks?|notices?|sees?)\b/i;
 
 /** Facts and advice. A small model sometimes forgets part 1, so lines with a source are the facts then. Without passages there are none. */
 function partsOf(text: string, hasRead: boolean): [facts: string, advice: string] {
@@ -256,6 +256,10 @@ function partsOf(text: string, hasRead: boolean): [facts: string, advice: string
 }
 
 const together = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+
+/** The closest rule of the second call takes the place of the missing answer, and the advice of the first call stays. */
+export const withNearest = (first: string, nearest: string) =>
+  [NOT_IN_FILES, nearest, DIVIDER, divide(first)[1]].join("\n");
 
 /** The written answer after its check. */
 export function judge(raw: string, { question, before, passages }: Material) {
@@ -427,12 +431,12 @@ async function respond(
     throw error;
   }
   let spent = SEARCHING + costOf(messages, raw);
-  const [facts, advice] = divide(readStream(raw).text);
-  if (/^\W*NOT_IN_FILES\W*$/.test(facts)) {
+  const first = readStream(raw).text;
+  if (/^\W*NOT_IN_FILES\W*$/.test(divide(first)[0])) {
     const others = nearestMessages(asked.question, read);
     try {
       const nearest = await passOn(await models.write(others), writable);
-      const response = [NOT_IN_FILES, readStream(nearest).text, DIVIDER, advice].join("\n");
+      const response = withNearest(first, readStream(nearest).text);
       raw = `data: ${JSON.stringify({ response })}\n\ndata: [DONE]\n\n`;
       spent += costOf(others, nearest);
     } catch (error) {

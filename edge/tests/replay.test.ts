@@ -6,17 +6,17 @@
  */
 
 import { expect, test } from "vitest";
-import type { FileAnswer } from "../../web/src/files/contract.ts";
+import { divide, type FileAnswer } from "../../web/src/files/contract.ts";
 import { CORPUS, passagesOf } from "../evals/corpus.ts";
 import { QUESTIONS } from "../evals/questions.ts";
 import RECORDED from "../evals/recorded.json" with { type: "json" };
 import { score } from "../evals/score.ts";
-import { judge } from "../src/ask.ts";
+import { judge, withNearest } from "../src/ask.ts";
 import { guarded } from "../src/guard.ts";
 import type { Hit } from "../src/search.ts";
 
-/** Known to be wrong. Hindi and Tamil questions get English answers from the small model. */
-const WRONG = ["dubai", "reject-20-days", "false-origin", "hindi-samples", "tamil-lead"];
+/** Known to be wrong. Tamil questions often get English answers from the small model. */
+const WRONG = ["dubai", "false-origin", "tamil-lead"];
 
 const PASSAGES = new Map(
   Object.entries(CORPUS).flatMap(([file_name, pages]) =>
@@ -43,9 +43,13 @@ function replay({ id, read, raw }: (typeof RECORDED)[number]) {
     ? [{ question: question.before, text: "", outcome: "answered" as const }]
     : [];
   const material = { question: question.question, before, passages: hits.map(guarded) };
-  const answer = judge(`${raw.map(asEvent).join("")}data: [DONE]\n\n`, material);
+  const [first = "", nearest] = raw;
+  const written = nearest === undefined ? first : withNearest(first, nearest);
+  const judged = (text: string) => judge(`${asEvent(text)}data: [DONE]\n\n`, material);
+  const answer = judged(written);
   const sources = hits.map(({ next: _, is_named: __, ...hit }, index) => ({ number: index + 1, ...hit }));
-  return { answer, score: score(question, sources, answer as FileAnswer, 0) };
+  const { removed } = judged(divide(written)[0]);
+  return { answer, removed, score: score(question, sources, answer as FileAnswer, 0) };
 }
 
 const results = RECORDED.map((one) => ({ id: one.id, ...replay(one) }));
@@ -63,9 +67,9 @@ test("no good answer of the model gets worse", () => {
   ).toEqual([...WRONG].sort());
 });
 
-test("the check takes no sentence out of a good answer, and honest documents get no warning", () => {
-  for (const { id, answer } of results) {
-    expect([id, answer.removed]).toEqual([id, 0]);
+test("the check takes no fact out of a good answer, and honest documents get no warning", () => {
+  for (const { id, answer, removed } of results) {
+    expect([id, removed]).toEqual([id, 0]);
     expect(answer.text).not.toContain("Careful:");
   }
 });
