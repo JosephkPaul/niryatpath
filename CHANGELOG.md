@@ -66,6 +66,10 @@ follow [Semantic Versioning](https://semver.org/).
 - 74 security checks of the live app, property tests, mutation tests, a load test, random requests to the API, and four scanners in
   one script. `docs/testing.md` explains them, and `docs/threat-model.md` says what they are for.
 - A release of the live version goes back by itself if the pages do not work.
+- The live chat gives next steps, asks one question back and offers replies to tap. Advice stands in its own box, apart from the facts
+  with their sources. It answers a greeting or a very wide wish, and explains its last answer in simpler words.
+- Our guides for beginners (`data/knowledge`) beside the official texts, for questions that no law answers.
+- A privacy page. Chats are read to improve the app only after a yes, never if they used a PDF of the person, and a no is always possible.
 
 ### Changed
 

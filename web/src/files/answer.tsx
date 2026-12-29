@@ -169,6 +169,11 @@ export function Answer({
   );
 }
 
+function openWords({ url, file_name: name }: FileSource): string {
+  if (!url) return texts.answer.openButton;
+  return texts.answer.isGuide(name) ? texts.answer.guide : texts.answer.official;
+}
+
 /** Characters of a passage that show what it is about. */
 const PREVIEW = 160;
 
@@ -191,7 +196,7 @@ function Source({ source, isShort, onShow }: { source: FileSource; isShort: bool
       {source.scanned && <p className="note">{texts.answer.scanned}</p>}
       {canOpen && (
         <SourceLink source={source} className="link" onShow={onShow}>
-          {source.url ? texts.answer.official : texts.answer.openButton}
+          {openWords(source)}
         </SourceLink>
       )}
     </li>

@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import time
 import uuid
 from collections.abc import Callable
@@ -18,7 +19,7 @@ from niryat_api.errors import Unauthorized
 from niryat_api.main import create_app
 from niryat_api.search.cloudflare import FILES_MODEL, CloudflareEmbedder
 from niryat_api.search.embedding import EmbeddingUnavailable, HashingEmbedder
-from niryat_api.search.official import load_official, name_official
+from niryat_api.search.official import _name, load_guides, load_official, name_official
 from niryat_api.search.postgres import PostgresSource
 from niryat_api.security import read_token
 from niryat_api.services import Services
@@ -155,6 +156,24 @@ async def test_search_goes_on_without_embeddings(settings: Settings, services: S
     found = await PostgresSource(services.database, Broken(), "products").candidates("frozen shrimp", 10)
     assert found
     assert all(candidate.lexical_rank and not candidate.dense_rank for candidate in found)
+
+
+def test_guides_can_be_cited_like_an_official_text() -> None:
+    guides, passages = load_guides()
+    names = {guide.id: _name(guide) for guide in guides}
+    assert names["guide-first-steps"] == (
+        "NiryatPath guide: First steps for new exporters (checked on 23 December 2026)"
+    )
+    assert all(name.startswith("NiryatPath guide: ") for name in names.values())
+    # Without an address a text counts as somebody's own PDF.
+    assert all(guide.link().startswith("https://") for guide in guides)
+    assert {passage.document_id for passage in passages} == set(names)
+    # On the laptop the assistant offers to look up a code. The live chat cannot do that.
+    text_of = {passage.heading: passage.text for passage in passages}
+    assert text_of["What is an HS code?"].endswith(
+        "The code decides the duty, the origin rule and the EU rules."
+    )
+    assert not [text for text in text_of.values() if not text or re.search(r"\b(I|Tell me)\b", text)]
 
 
 async def test_official_texts_are_loaded_once(settings: Settings, services: Services) -> None:

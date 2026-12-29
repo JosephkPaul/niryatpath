@@ -33,7 +33,7 @@ export const texts = {
     removeText: (name: string) =>
       `“${name}” is deleted with everything that was read from it. Answers stay, but without their quotes from it.`,
     removeButton: "Delete",
-    official: "Also search the India-EU agreement and the EU laws",
+    official: "Also search the India-EU agreement, the EU laws and our guides",
     space: (used: number, all: number) => `${megabytes(used)} of ${megabytes(all)} used`,
   },
 
@@ -101,6 +101,9 @@ export const texts = {
     place: (name: string, page: number) => (page > 0 ? `${name}, page ${page}` : name),
     openButton: "Show the page",
     official: "Open the official text",
+    /** Our guides are not official. Their address is the page that we checked them against. */
+    guide: "Open the source of this guide",
+    isGuide: (name: string) => name.startsWith("NiryatPath guide: "),
     scanned: "Read from a scan, so compare numbers with the page.",
     deleted: "The document behind this answer was deleted.",
   },

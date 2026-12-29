@@ -172,8 +172,8 @@ After the first release:
    VALUES (gen_random_uuid(), 'you@example.com', 'Your name', '!', 'en', true, true, now());
    ```
 
-2. **The agreement and the EU laws.** Load them from this computer, because the documents are only here. It costs about 240 of
-   the 10,000 units of a day. Run it again when the texts change. It reads what `tradecore library build` made last:
+2. **The agreement, the EU laws and our guides** (`data/knowledge`). Load them from this computer, because the documents are only
+   here. It costs about 240 of the 10,000 units of a day. Run it again when the texts or the guides change. It reads what `tradecore library build` made last:
 
    ```powershell
    $env:NIRYAT_DATABASE_URL = Read-Host "Direct address"
