@@ -41,3 +41,11 @@ test("every page can be used by everybody", async ({ page, browser }) => {
   await expect(page.getByRole("heading", { name: "Your chats" })).toBeVisible();
   await look(page, "privacy");
 });
+
+test("the operator finds the free services on every screen", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("link", { name: "See what is left" }).click();
+  await expect(page.getByRole("meter").first()).toBeVisible();
+  await look(page, "services");
+});

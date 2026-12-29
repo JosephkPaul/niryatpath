@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import httpx
 import pytest
 
 pytest.importorskip("psycopg")
@@ -50,6 +52,56 @@ def test_an_error_never_shows_the_value(
 
     assert setup.ask("Token", check) == "good"
     assert "secret-value" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "\x16made-up-key",
+        "\ufeffmade-up\u200b-key",
+        "\xe0Kmade-up-key",
+        "\x00;made-up-key\xe0M",
+        '"made-up-key"',
+    ],
+)
+def test_signs_that_nobody_sees_are_taken_away(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, typed: str
+) -> None:
+    monkeypatch.setattr(setup, "getpass", lambda _: typed)
+    assert setup.ask("Key", lambda _: None, is_optional=True) == "made-up-key"
+
+
+@pytest.mark.parametrize("wrong", ["made-up-\u2022\u2022\u2022", "\u0915\u0941\u0902\u091c\u0940", "\x16"])
+def test_something_else_than_a_key_is_refused_and_not_shown(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], wrong: str
+) -> None:
+    typed = [wrong, "good"]
+    sent: list[str] = []
+    monkeypatch.setattr(setup, "getpass", lambda _: typed.pop(0))
+    # Ctrl+V as a sign is a failed attempt and not the wish to leave the key out.
+    assert setup.ask("Key", lambda value: sent.append(value), is_optional=True) == "good"
+    assert sent == ["good"], "nothing wrong goes to a provider"
+    printed = capsys.readouterr().out
+    assert "again" in printed
+    assert wrong not in printed
+
+
+@pytest.mark.parametrize("check", ["cloudflare", "neon", "github"])
+@pytest.mark.parametrize(
+    "answer", ["<html>", "[]", '{"data": {"viewer": {"accounts": [{}]}}}', '{"usageItems": [{}]}']
+)
+def test_an_unknown_answer_of_a_provider_does_not_stop_the_program(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, check: str, answer: str
+) -> None:
+    def reply(*_: Any, **__: Any) -> httpx.Response:
+        return httpx.Response(200, text=answer)
+
+    monkeypatch.setattr(setup.httpx, "get", reply)
+    monkeypatch.setattr(setup.httpx, "post", reply)
+    key = "github_pat_made_up"
+    problem = setup.examine(key, getattr(setup, f"check_usage_of_{check}")(ACCOUNT), is_secret=True)
+    assert problem
+    assert key not in problem
 
 
 def test_everything_that_the_workflows_need_is_set(
@@ -104,7 +156,9 @@ def test_everything_that_the_workflows_need_is_set(
     needed = re.findall(
         r"(?:secrets|vars)\.([A-Z_]+)", "".join(path.read_text("utf-8") for path in workflows)
     )
-    assert set(needed) - {"GITHUB_TOKEN"} == set(known)
+    optional = {"NEON_PROJECT_ID", "USAGE_KEY_CLOUDFLARE", "USAGE_KEY_NEON", "USAGE_KEY_GITHUB"}
+    assert optional < set(needed)
+    assert set(needed) - {"GITHUB_TOKEN"} - optional == set(known)
     assert order[-1] == "CLOUDFLARE_ACCOUNT_ID"
     assert roles == [(OWNER, known["DATABASE_URL_EDGE"].split(":")[2].split("@")[0])]
     assert copied[:2] == [known["EDGE_KEY"]] * 2
@@ -133,6 +187,74 @@ def test_everything_that_the_workflows_need_is_set(
     monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT, "new"])
     setup.main()
     assert known["JWT_SECRET"] != before["JWT_SECRET"]
+
+
+def test_the_keys_for_the_free_services_are_checked_and_optional(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = {
+        "api.cloudflare.com": {
+            "data": {"viewer": {"accounts": [{"models": [{"sum": {"totalNeurons": 1240}}]}]}}
+        },
+        "console.neon.tech": {"project": {"compute_time_seconds": 72_000}},
+        "api.github.com": {
+            "usageItems": [
+                {"product": "actions", "unitType": "Minutes", "grossAmount": 6.0},
+                {"product": "actions", "unitType": "GigabyteHours", "grossAmount": 1.0},
+                {"product": "copilot", "unitType": "Requests", "grossAmount": 9.0},
+            ]
+        },
+    }
+
+    def reply(url: str, **_: Any) -> httpx.Response:
+        return httpx.Response(200, json=answers[httpx.URL(url).host])
+
+    saved: dict[str, str | None] = {}
+
+    def github(kind: str, action: str, name: str = "", *body: str, value: str | None = None) -> str:
+        if kind == "api":
+            return "somebody"
+        assert (kind == "secret") == (value is not None), "a secret never stands in the command itself"
+        assert not name.startswith("GITHUB_"), "GitHub refuses such names"
+        saved[name] = value if value is not None else body[1]
+        return ""
+
+    typed: list[str] = []
+    monkeypatch.setattr(setup.httpx, "get", reply)
+    monkeypatch.setattr(setup.httpx, "post", reply)
+    monkeypatch.setattr(setup, "github", github)
+    monkeypatch.setattr(setup, "sign_in_to_github", lambda: None)
+    monkeypatch.setattr(setup, "getpass", lambda _: typed.pop(0))
+    monkeypatch.setattr("builtins.input", lambda _: typed.pop(0))
+    monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT, "usage"])
+    opened: list[httpx.URL] = []
+    monkeypatch.setattr(setup.webbrowser, "open", lambda url: opened.append(httpx.URL(url)))
+
+    typed[:] = ["", "", ""]
+    setup.main()
+    assert saved == {}
+    # The pages choose the right to read the usage, and no other one.
+    assert [url.host for url in opened] == ["dash.cloudflare.com", "github.com"]
+    assert json.loads(opened[0].params["permissionGroupKeys"]) == [
+        {"key": "account_analytics", "type": "read"}
+    ]
+    assert opened[0].params["accountId"] == ACCOUNT
+    assert set(opened[1].params) == {"name", "description", "expires_in", "plan"}
+    assert opened[1].params["plan"] == "read"
+
+    # A classic token could change the repositories, so it is refused.
+    typed[:] = ["cloudflare-key", "ghp_classic", "github_pat_key", "quiet-moon-12345678", "napi_key"]
+    setup.main()
+    assert saved == {
+        "USAGE_KEY_CLOUDFLARE": "cloudflare-key",
+        "NEON_PROJECT_ID": "quiet-moon-12345678",
+        "USAGE_KEY_NEON": "napi_key",
+        "USAGE_KEY_GITHUB": "github_pat_key",
+    }
+    printed = capsys.readouterr().out
+    for number in ("1,240 of 10,000", "20.0 of 100", "1,000 of 2,000", "classic"):
+        assert number in printed
+    assert not [key for key in ("cloudflare-key", "napi_key", "github_pat_key") if key in printed]
 
 
 def test_a_lost_value_is_copied_again(setup: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:

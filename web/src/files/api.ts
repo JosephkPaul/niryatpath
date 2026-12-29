@@ -9,6 +9,7 @@ import type {
   FileConversation,
   FileList,
   FileSource,
+  FreeService,
   NewFile,
   OwnFile,
   Passage,
@@ -54,6 +55,14 @@ export const fileQueries = {
     queryOptions({ queryKey: ["questions"], queryFn: () => read<FileConversation[]>("get", "questions") }),
   choice: () => queryOptions({ queryKey: ["choice"], queryFn: () => read<ChatChoice>("get", "choice") }),
   people: () => queryOptions({ queryKey: ["people"], queryFn: () => read<Person[]>("get", "people") }),
+  /** Every reading asks three services, so it happens only when the operator wants it. */
+  services: () =>
+    queryOptions({
+      queryKey: ["services"],
+      queryFn: () => read<FreeService[]>("get", "services"),
+      staleTime: 5 * 60_000,
+      refetchOnWindowFocus: false,
+    }),
   /** Asking wakes the programs up. So ask again until they are ready. */
   tools: () =>
     queryOptions({

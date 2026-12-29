@@ -53,6 +53,11 @@ export function LiveLayout() {
                 {texts.nav.files}
               </NavLink>
               <NavLink to="/tools">{texts.nav.tools}</NavLink>
+              {account.data.is_staff && (
+                <NavLink to="/services" className="only-wide">
+                  {texts.nav.services}
+                </NavLink>
+              )}
               <NavLink to="/account">{texts.nav.account}</NavLink>
             </nav>
           )}

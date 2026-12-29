@@ -159,6 +159,48 @@ export interface Person {
   is_staff: boolean;
 }
 
+/** One free limit of a service, for the operator's page about the free services. */
+export interface Meter {
+  name:
+    | "ai_units"
+    | "requests"
+    | "compute"
+    | "database"
+    | "pdfs"
+    | "traffic"
+    | "actions"
+    | "artifacts"
+    | "server_hours"
+    | "server_traffic"
+    | "builds"
+    | "emails";
+  /** Null when nobody can read it. */
+  used: number | null;
+  limit: number;
+  /** The service itself, or only this app, which does not see everything. */
+  counted_by: "service" | "app" | null;
+  /** The time that the limit is for. Null for storage, which never starts again. */
+  since: string | null;
+  resets: string | null;
+}
+
+export type Reading =
+  | "read"
+  /** Its key was never entered. */
+  | "no_key"
+  /** The service does not accept the key, for example because it has run out. */
+  | "refused"
+  /** The service did not answer, or not with numbers. */
+  | "silent"
+  /** The service offers no way to read its numbers. */
+  | "not_offered";
+
+export interface FreeService {
+  name: "cloudflare" | "neon" | "github" | "render" | "gmail" | "databricks";
+  reading: Reading;
+  meters: Meter[];
+}
+
 /** The programs for duties and origin sleep when nobody uses them. */
 export interface ToolState {
   ready: boolean;
