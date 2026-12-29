@@ -14,7 +14,7 @@ import {
 import { correct, counters, take } from "./budget.ts";
 import { checkAnswer } from "./check.ts";
 import { type Database, sql } from "./db.ts";
-import { type Guarded, guarded, payWithCare, shown, warningAbout } from "./guard.ts";
+import { claimsWithCare, type Guarded, guarded, payWithCare, shown, warningAbout } from "./guard.ts";
 import { PRIVATE, text, uuid, within } from "./http.ts";
 import {
   embeddingUnits,
@@ -216,8 +216,15 @@ export function judge(raw: string, { question, before, passages }: Material) {
     return { text, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
   }
   const used = sources.filter(({ number }) => checked.used.includes(number));
-  const care = used.some(({ url }) => url === "") ? payWithCare(checked.text) : "";
-  const parts = [isIndirect ? NOT_DIRECTLY : "", checked.text, care, ...warnings, isComplete ? "" : CUT_OFF];
+  const own = new Set(used.filter(({ url }) => url === "").map(({ number }) => number));
+  const care = [own.size > 0 ? payWithCare(checked.text) : "", claimsWithCare(checked.text, own)];
+  const parts = [
+    isIndirect ? NOT_DIRECTLY : "",
+    checked.text,
+    ...care,
+    ...warnings,
+    isComplete ? "" : CUT_OFF,
+  ];
   return {
     text: parts.filter(Boolean).join("\n\n"),
     outcome: isFound ? ("answered" as const) : ("not_found" as const),

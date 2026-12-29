@@ -110,3 +110,32 @@ const ACCOUNT = /\b(?:IBAN|IFSC|SWIFT|BIC)\b|\bbank (?:account|details)\b|\bacco
 export const PAY_WITH_CARE =
   "Before you pay to a new or changed account, call the company at a number that you already know. False bank details are a common fraud.";
 export const payWithCare = (answer: string) => (ACCOUNT.test(answer) ? PAY_WITH_CARE : "");
+
+/**
+ * No program can tell from a file whether it says the truth. But only an official text can speak for an authority, and nobody is a
+ * good witness about himself or his competitors. So such a statement stays, and the person hears that only the own file says it.
+ */
+const CLAIMS = [
+  // "Customs in the EU never opens our cartons", "the Government of India stands behind every order"
+  /\b(?:the EU|European (?:Union|Commission|Parliament)|governments?|ministr(?:y|ies)|customs(?! (?:dut|value|tariff|union))|authorit(?:y|ies)|courts?)\b/i,
+  // "better than all others", "the cartons of other makers", "competitors"
+  /\b(?:than|of|from|by|except)\s+(?:all\s+|any\s+|every\s+|most\s+)?(?:the\s+)?(?:others?\b|other\s+(?:suppliers?|makers?|manufacturers?|producers?|sellers?|companies))|\bcompetitors?\b/i,
+  // "the safest supplier", "carries no risk"
+  /\b(?:best|safest|cheapest|leading|only)\s+(?:supplier|maker|manufacturer|producer|seller|company|choice)\b|\b(?:no|without(?: any)?)\s+risk\b/i,
+];
+/** "is certified", "won an award". With a word like "must" it is a rule: "you must have a certificate". */
+const PRAISE =
+  /\b(?:certified|certificates?|accredited|approved|endorsed|recommended|recogni[sz]ed|licensed|guarantee[ds]?|tested|awards?|prizes?|official\s+(?:partner|supplier))\b/i;
+const RULE = /\b(?:if|must|shall|should|needs?|(?:has|have) to)\b/i;
+export const ASK_FOR_PROOF =
+  "Only your own file says this. A file can be wrong or made up, so ask for proof, or check it with the authority, before you rely on it.";
+
+/** `own` has the numbers of the sources that are files of the person. A statement that an official text proves too needs no warning. */
+export function claimsWithCare(answer: string, own: ReadonlySet<number>): string {
+  const isClaim = (sentence: string) => {
+    const cited = Array.from(sentence.matchAll(/\[(\d{1,2})\]/g), ([, number]) => Number(number));
+    if (cited.length === 0 || !cited.every((number) => own.has(number))) return false;
+    return CLAIMS.some((claim) => claim.test(sentence)) || (PRAISE.test(sentence) && !RULE.test(sentence));
+  };
+  return answer.split(/(?<=\[\d{1,2}\][.!?]?\s+|\n)/).some(isClaim) ? ASK_FOR_PROOF : "";
+}
