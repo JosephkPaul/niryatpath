@@ -85,11 +85,11 @@ describe("the order of the passages", () => {
     expect(await pages(busy, busy)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect((await pages(busy, "7")).slice(0, 2)).toEqual([7, 1]);
     expect((await pages([6, ...inOrder.filter((place) => place !== 6)], busy)).slice(0, 3)).toContain(7);
-    expect(warn.mock.calls.map(([name]) => name).sort()).toEqual([
-      "choosing_failed",
-      "choosing_failed",
-      "sorting_failed",
-      "sorting_failed",
+    expect(warn.mock.calls.map(([line]) => line).sort()).toEqual([
+      "choosing_failed Error: busy",
+      "choosing_failed Error: busy",
+      "sorting_failed Error: busy",
+      "sorting_failed Error: busy",
     ]);
   });
 });

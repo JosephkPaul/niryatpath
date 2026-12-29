@@ -126,7 +126,7 @@ export async function sortHits(
   if (hits.length <= 1) return hits;
   const opinion = (name: string, order: Promise<number[]>) =>
     order.catch((error): number[] => {
-      console.warn(`${name}_failed`, String(error));
+      console.warn(`${name}_failed ${error}`);
       return [];
     });
   const texts = hits.map(({ heading, text }) => `${heading}\n${text}`);
