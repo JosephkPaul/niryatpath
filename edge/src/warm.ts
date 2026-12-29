@@ -6,7 +6,7 @@
 import { checkAnswer } from "./check.ts";
 import { guarded } from "./guard.ts";
 import { readStream } from "./models.ts";
-import { messagesFor } from "./prompt.ts";
+import { factMessages } from "./prompt.ts";
 import type { Hit } from "./search.ts";
 
 const RULE =
@@ -33,7 +33,7 @@ const stream = words
 
 for (let round = 0; round < 10; round += 1) {
   const read = hits.map((one) => guarded(one).read);
-  const messages = messagesFor("How long?", read, []);
+  const messages = factMessages("How long?", read, []);
   const { text } = readStream(stream);
   checkAnswer(
     text,

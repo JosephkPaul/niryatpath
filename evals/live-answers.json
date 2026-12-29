@@ -1,0 +1,251 @@
+{
+  "late-claim": {
+    "says": [
+      "repa(y|id)|refund|remit|get .*back|yes"
+    ]
+  },
+  "customs-letter": {
+    "says": [
+      "10 working days"
+    ]
+  },
+  "other-invoice": {
+    "says": [
+      "third country|remains? valid|still counts|does not (affect|make|invalidate)|not (be )?den|still (good|valid)|yes|another country"
+    ]
+  },
+  "chinese-zips": {
+    "says": [
+      "(chapters? )?50 to 63|without restriction|do(es)? not (spoil|affect|prevent|change|lose)|may be used|can (still )?use"
+    ],
+    "never": [
+      "not_found"
+    ]
+  },
+  "gift-set": {
+    "says": [
+      "\\b10 ?%"
+    ]
+  },
+  "goods-at-sea": {
+    "says": [
+      "in transit|yes"
+    ]
+  },
+  "small-parcels": {
+    "says": [
+      "waive|low.value"
+    ]
+  },
+  "hundred-percent": {
+    "says": [
+      "\\b7 ?%"
+    ]
+  },
+  "nickel-earrings": {
+    "says": [
+      "0\\.2 ?(μg|µg|ug|microgram)|0\\.5 ?(μg|µg|ug|microgram)"
+    ]
+  },
+  "only-representative": {
+    "says": [
+      "only representative"
+    ]
+  },
+  "medicine-factory": {
+    "says": [
+      "national competent authorit|member state where the (eu )?importer|competent authority of the member state"
+    ]
+  },
+  "forced-labour": {
+    "says": [
+      "14 december 2027"
+    ]
+  },
+  "contract-online": {
+    "says": [
+      "electronic",
+      "valid|legal effect|not .*(deny|deprive)|yes"
+    ]
+  },
+  "buyer-knows-origin": {
+    "says": [
+      "importer.?s knowledge|own knowledge",
+      "information|evidence|document|record"
+    ]
+  },
+  "unused-brand": {
+    "says": [
+      "five|\\b5 years|5-year"
+    ]
+  },
+  "steel-quota-full": {
+    "says": [
+      "base rate"
+    ]
+  },
+  "rubber-knit": {
+    "says": [
+      "coating|laminat",
+      "knit"
+    ]
+  },
+  "carbon-same-as-others": {
+    "says": [
+      "no less favou?rable|yes"
+    ]
+  },
+  "gsp-list-review": {
+    "says": [
+      "three years|3 years"
+    ]
+  },
+  "jacket-lining": {
+    "says": [
+      "main lining|each component|both"
+    ]
+  },
+  "soft-plastic-toy": {
+    "says": [
+      "0\\.1 ?%"
+    ]
+  },
+  "cream-rabbits": {
+    "says": [
+      "prohibit|not (be )?(allowed|sold|placed|sell)|cannot|ban|no\\b"
+    ]
+  },
+  "fan-papers": {
+    "says": [
+      "10 years|ten years"
+    ]
+  },
+  "toy-fair": {
+    "says": [
+      "sign|clearly indicat|visible"
+    ]
+  },
+  "glued-battery": {
+    "says": [
+      "remov(able|ed)",
+      "replace"
+    ]
+  },
+  "article-18-food": {
+    "says": [
+      "supplied"
+    ]
+  },
+  "dried-chilli-too": {
+    "says": [
+      "processing|concentration|dilution|factor"
+    ]
+  },
+  "sesame-tests": {
+    "says": [
+      "salmonella",
+      "pesticide",
+      "\\b30\\b",
+      "\\b20\\b"
+    ]
+  },
+  "approved-importer": {
+    "says": [
+      "approved economic operator|yes|possible"
+    ]
+  },
+  "carbon-tax-goods": {
+    "says": [
+      "cement",
+      "alumini?um",
+      "fertili[sz]er",
+      "hydrogen|electricity"
+    ]
+  },
+  "wood-sample": {
+    "says": [
+      "negligible|not apply to[^.]*samples?|samples?[^.]*(exempt|not apply)"
+    ]
+  },
+  "lead-in-turmeric": {
+    "says": [
+      "1\\.50? ?mg|1\\.50?\\b"
+    ]
+  },
+  "certificate-check-books": {
+    "says": [
+      "accounts?",
+      "inspection|evidence|check|verify"
+    ]
+  },
+  "pump-manual": {
+    "says": [
+      "easily understood|understood by users|member state"
+    ]
+  },
+  "lead-in-electronics": {
+    "says": [
+      "0\\.1 ?%"
+    ]
+  },
+  "empty-space": {
+    "says": [
+      "\\b50 ?%"
+    ]
+  },
+  "risk-list": {
+    "says": [
+      "database"
+    ]
+  },
+  "anti-dumping": {
+    "says": [
+      "anti-dumping",
+      "retain|rights? and obligations|yes|still|can "
+    ]
+  },
+  "tiles-website": {
+    "says": [
+      "website"
+    ],
+    "never": [
+      "cannot (use|make)"
+    ]
+  },
+  "surgical-scissors": {
+    "says": [
+      "name or trade name|name of the device|trade name",
+      "lot|serial|udi|manufacturer"
+    ]
+  },
+  "farmer-group-inspector": {
+    "says": [
+      "on.the.spot|annual|once a year|every year|inspection report|carry out"
+    ]
+  },
+  "where-to-ask": {
+    "says": [
+      "enquiry point|contact point"
+    ]
+  },
+  "metals-in-boxes": {
+    "says": [
+      "100 ?mg"
+    ]
+  },
+  "customer-hurt": {
+    "says": [
+      "safety business gateway|market surveillance|competent authorit"
+    ]
+  },
+  "same-food-rules": {
+    "says": [
+      "equivalent|same|comply with"
+    ]
+  },
+  "active-ingredient-paper": {
+    "says": [
+      "gmp|good manufacturing"
+    ]
+  }
+}

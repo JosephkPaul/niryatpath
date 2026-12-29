@@ -6,12 +6,12 @@
  */
 
 import { expect, test } from "vitest";
-import { divide, type FileAnswer } from "../../web/src/files/contract.ts";
+import type { FileAnswer } from "../../web/src/files/contract.ts";
 import { CORPUS, passagesOf } from "../evals/corpus.ts";
 import { QUESTIONS } from "../evals/questions.ts";
 import RECORDED from "../evals/recorded.json" with { type: "json" };
 import { score } from "../evals/score.ts";
-import { judge, withNearest } from "../src/ask.ts";
+import { isNothing, judge, withNearest } from "../src/ask.ts";
 import { guarded } from "../src/guard.ts";
 import type { Hit } from "../src/search.ts";
 
@@ -30,10 +30,6 @@ const PASSAGES = new Map(
   ),
 );
 
-/** One event of the model, as Workers AI sends it. */
-const asEvent = (content: string) =>
-  `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason: null }] })}\n\n`;
-
 function replay({ id, read, raw }: (typeof RECORDED)[number]) {
   const question = QUESTIONS.find((candidate) => candidate.id === id);
   if (!question) throw new Error(`The question ${id} does not exist any more. Please record again.`);
@@ -46,12 +42,12 @@ function replay({ id, read, raw }: (typeof RECORDED)[number]) {
     ? [{ question: question.before, text: "", outcome: "answered" as const }]
     : [];
   const material = { question: question.question, before, passages: hits.map(guarded) };
-  const [first = "", nearest] = raw;
-  const written = nearest === undefined ? first : withNearest(first, nearest);
-  const judged = (text: string) => judge(`${asEvent(text)}data: [DONE]\n\n`, material);
-  const answer = judged(written);
+  // The calls of the writer: the facts, the closest rule if there are none, and the advice.
+  const [first = "", ...others] = raw;
+  const facts = isNothing(first) ? withNearest(others.shift() ?? "") : first;
+  const answer = judge({ facts, advice: others[0] ?? "", isComplete: true }, material);
   const sources = hits.map(({ next: _, is_named: __, ...hit }, index) => ({ number: index + 1, ...hit }));
-  const { removed } = judged(divide(written)[0]);
+  const { removed } = judge({ facts, advice: "", isComplete: true }, material);
   return { answer, removed, score: score(question, sources, answer as FileAnswer, 0) };
 }
 

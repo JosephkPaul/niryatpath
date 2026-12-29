@@ -60,6 +60,29 @@ export function score(question: Question, read: FileSource[], answer: FileAnswer
   };
 }
 
+/** What an answer about the official texts has to say, and what it must not. The patterns are in evals/live-answers.json. */
+export interface Facts {
+  says: string[];
+  never?: string[];
+}
+
+/** People and models write "0,1 %", "0.1 per cent" and "**0.1** percent", and mean the same. */
+const evened = (text: string) =>
+  text
+    .toLowerCase()
+    .replaceAll("**", "")
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replaceAll("’", "'")
+    .replace(/\s+/g, " ")
+    .replace(/(?<=\d),(?=\d)/g, ".")
+    .replace(/per cent| percent/g, "%");
+
+export function saysFacts(text: string, { says, never = [] }: Facts): boolean {
+  const plain = evened(text);
+  const has = (pattern: string) => new RegExp(pattern).test(plain);
+  return says.every(has) && !never.some(has);
+}
+
 export interface TalkScore {
   /** Says what it has to and nothing that it must not, with a source where one is needed. */
   right: boolean;

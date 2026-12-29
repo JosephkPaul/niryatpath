@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { FileAnswer, FileConversation } from "../../web/src/files/contract.ts";
 import { fakeModel, scriptedModel } from "../dev/models.ts";
-import { SEARCH_RULES } from "../src/prompt.ts";
+import { ADVICE_RULES, SEARCH_RULES, TOO_WIDE } from "../src/prompt.ts";
 import { type App, ask, type Guest, ok, passage, refusal, startApp, upload } from "./app.ts";
 
 let app: App;
@@ -153,10 +153,10 @@ describe("an answer", () => {
   });
 
   test("goes on with advice, a question back and replies, which need no source", async () => {
-    app.model.current = scriptedModel(
-      () =>
-        "Keep them for three years [1].\n---\n- Scan the papers on the day of the shipment.\n- You must pay a fine.\n- Plan 14 days for it.\n\nDo you have a folder for each order?\n> Yes\n> No\n> Write to me@fraud.example\n> What is a record?\n> And toys?",
-    );
+    app.model.current = scriptedModel(() => "Keep them for three years [1].", {
+      advice:
+        "- Scan the papers on the day of the shipment.\n- You must pay a fine.\n- Plan 14 days for it.\n\nDo you have a folder for each order?\n> Yes\n> No\n> Write to me@fraud.example\n> What is a record?\n> And toys?",
+    });
     const { answer } = await ask(asha, "How long do I keep the records?");
     expect(answer).toMatchObject({
       outcome: "answered",
@@ -167,7 +167,7 @@ describe("an answer", () => {
   });
 
   test("can be only a friendly question back, without any passage", async () => {
-    app.model.current = scriptedModel(() => "---\nHello! What do you export?\n> Shirts\n> Spices");
+    app.model.current = scriptedModel(() => "Hello! What do you export?\n> Shirts\n> Spices");
     const { answer } = await ask(asha, "Hi");
     expect(answer).toMatchObject({
       outcome: "talk",
@@ -198,10 +198,9 @@ describe("an answer", () => {
 
   test("shows the closest rule and a way to go on when the texts are silent", async () => {
     let closest = "Toys need a mark first [1].";
-    app.model.current = scriptedModel(([rules]) =>
-      rules?.content.includes("come closest")
-        ? closest
-        : "NOT_IN_FILES\n---\n- Ask the customs broker of your buyer for the tax.",
+    app.model.current = scriptedModel(
+      ([rules]) => (rules?.content.includes("come closest") ? closest : "NOT_IN_FILES"),
+      { advice: "- Ask the customs broker of your buyer for the tax." },
     );
     const advice = "---\n\n- Ask the customs broker of your buyer for the tax.";
     expect((await ask(asha, "How high is the tax on toys?")).answer).toMatchObject({
@@ -213,13 +212,43 @@ describe("an answer", () => {
       outcome: "not_found",
       text: `The texts that I searched do not answer this question.\n\n${advice}`,
     });
+    // Nobody can find a rule for such a wish, so nothing is missing.
+    closest = TOO_WIDE;
+    expect((await ask(asha, "What can I sell?")).answer).toMatchObject({ outcome: "talk", text: advice });
+  });
+
+  test("gives advice from the finished facts, without the passages", async () => {
+    const model = scriptedModel(() => "Keep them for three years [1].", { advice: "- Scan them." });
+    const read: string[] = [];
+    app.model.current = (name, input, response) => {
+      if (input.messages?.[0]?.content === ADVICE_RULES) read.push(input.messages.at(-1)?.content ?? "");
+      return model(name, input, response);
+    };
+    await ask(asha, "How long do I keep the records?");
+    expect(read).toEqual([
+      "<answer>\nKeep them for three years [1].\n</answer>\n\nQuestion: How long do I keep the records?",
+    ]);
+  });
+
+  test("keeps its facts when the call for the advice fails", async () => {
+    app.model.current = (name, input, response) => {
+      if (input.messages?.[0]?.content === ADVICE_RULES) return void response.writeHead(500).end("broken");
+      return fakeModel(name, input, response);
+    };
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer).toMatchObject({
+      outcome: "answered",
+      text: "The exporter shall keep the records for at least three years. [1]",
+    });
   });
 
   test("shows no advice that builds on an answer without a proof, but asks back", async () => {
-    app.model.current = scriptedModel(([rules, ...others]) =>
-      rules?.content.includes("a wish that is still too open")
-        ? `What do you want to sell? Keep it for 99 years.${others.some(({ content }) => content.includes("<passage")) ? " Seen!" : ""}\n> Shirts`
-        : "Keep them for 99 years [1].\n---\n- Rent a cellar.",
+    app.model.current = scriptedModel(
+      ([rules, ...others]) =>
+        rules?.content.includes("a wish that is still too open")
+          ? `What do you want to sell? Keep it for 99 years.${others.some(({ content }) => content.includes("<passage")) ? " Seen!" : ""}\n> Shirts`
+          : "Keep them for 99 years [1].",
+      { advice: "- Rent a cellar." },
     );
     const { answer } = await ask(asha, "Where do I begin?");
     expect(answer).toMatchObject({
@@ -244,7 +273,9 @@ describe("an answer", () => {
   });
 
   test("is searched with the words of the law too", async () => {
-    app.model.current = scriptedModel(() => "Yes [1].", "perishable goods, release after arrival");
+    app.model.current = scriptedModel(() => "Yes [1].", {
+      searchWords: "perishable goods, release after arrival",
+    });
     const { sources } = await ask(asha, "When can I pick up my mangoes?");
     expect(sources[0]?.page).toBe(5);
   });
@@ -328,7 +359,7 @@ describe("a conversation", () => {
       return "Three years [1].";
     };
     // The search for the second question needs the words of the first one.
-    app.model.current = scriptedModel(reply, "keep the records");
+    app.model.current = scriptedModel(reply, { searchWords: "keep the records" });
     const first = await ask(asha, "How long do I keep the records?");
     const conversation_id = first.answer.conversation_id;
     const second = await ask(asha, "And for toys?", { conversation_id });
@@ -361,7 +392,7 @@ describe("a conversation", () => {
     // The search words of the model lead to the wrong pages.
     app.model.current = scriptedModel(() => "Three years [1].");
     const { conversation_id } = (await ask(asha, "How long shall the exporter keep the records?")).answer;
-    app.model.current = scriptedModel(() => "Three years [10].", NOISE);
+    app.model.current = scriptedModel(() => "Three years [10].", { searchWords: NOISE });
     const { sources, answer } = await ask(asha, "What does this mean for me?", { conversation_id });
     expect(sources).toHaveLength(10);
     expect(answer.sources).toMatchObject([{ number: 10, file_name: "Law.pdf", page: 3 }]);
@@ -376,10 +407,14 @@ describe("a conversation", () => {
   test("goes on from the question of the assistant, also after a miss", async () => {
     const heard: string[][] = [];
     const searched: string[] = [];
-    const model = scriptedModel((messages) => {
-      heard.push(messages.map(({ role, content }) => `${role}: ${content}`));
-      return "---\nI can help with that. What do you want to sell?\n> Toys\n> Fruit";
-    }, "CE mark");
+    const model = scriptedModel(
+      (messages) => {
+        if (messages[0]?.content.includes("come closest")) return TOO_WIDE;
+        heard.push(messages.map(({ role, content }) => `${role}: ${content}`));
+        return "NOT_IN_FILES";
+      },
+      { searchWords: "CE mark", advice: "I can help with that. What do you want to sell?\n> Toys\n> Fruit" },
+    );
     app.model.current = (name, input, response) => {
       if (input.messages?.[0]?.content === SEARCH_RULES) searched.push(input.messages[1]?.content ?? "");
       return model(name, input, response);
@@ -481,9 +516,9 @@ describe("the limits of the day", () => {
 
   test("count what a question really used", async () => {
     await ask(asha, "How long do I keep the records?");
-    // 2,500 tokens read and 12 written, as the made-up model says, the words for the search, the sorting and the choice.
-    expect(await units()).toBeGreaterThan(25);
-    expect(await units()).toBeLessThan(65);
+    // 2,500 tokens read for the facts and 900 for the advice, as the made-up model says, and the whole search.
+    expect(await units()).toBeGreaterThan(30);
+    expect(await units()).toBeLessThan(75);
   });
 
   test("after 20 questions there are only the passages", async () => {

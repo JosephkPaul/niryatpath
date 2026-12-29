@@ -24,7 +24,10 @@ let sentences = 20;
 const local = await startLocal({
   folder: "unused",
   isTemporary: true,
-  model: scriptedModel(() => SENTENCE.repeat(sentences), "record keeping requirements, statement on origin"),
+  model: scriptedModel(() => SENTENCE.repeat(sentences), {
+    searchWords: "record keeping requirements, statement on origin",
+    advice: "- Scan the papers on the day of the shipment.\n".repeat(3),
+  }),
 });
 await local.db.query("INSERT INTO users VALUES ($1, 'a@b.in', '!', 'Asha', 'en', true, false, now())", [
   PERSON,

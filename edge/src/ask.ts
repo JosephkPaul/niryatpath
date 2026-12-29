@@ -21,6 +21,7 @@ import { claimsWithCare, type Guarded, guarded, payWithCare, shown, warningAbout
 import { PRIVATE, text, uuid, within } from "./http.ts";
 import {
   embeddingUnits,
+  LONGEST_ADVICE,
   LONGEST_ANSWER,
   LONGEST_SEARCH,
   type Message,
@@ -32,10 +33,12 @@ import {
   writingUnits,
 } from "./models.ts";
 import {
+  adviceMessages,
+  factMessages,
   isSmallTalk,
-  messagesFor,
   nearestMessages,
   searchMessages,
+  TOO_WIDE,
   type Turn,
   talkMessages,
   today,
@@ -50,8 +53,8 @@ const SEARCHING =
   embeddingUnits(1000) +
   sortingUnits(20_000) +
   writingUnits(2200, LONGEST_CHOICE);
-/** Set aside before a question starts, and corrected afterwards: about 6,000 tokens read and the longest answer. */
-const RESERVED = SEARCHING + writingUnits(6000, LONGEST_ANSWER);
+/** Set aside before a question starts, and corrected afterwards: the facts with their ten passages, and the advice without them. */
+const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER) + writingUnits(2500, LONGEST_ADVICE);
 
 const BACK = "Written answers are back at 5:30 in the morning, Indian time.";
 const ONLY_PASSAGES = `The free answers for today are used up. These passages fit your question best. ${BACK}`;
@@ -243,32 +246,25 @@ const REPLIES = 3;
 const EVASION =
   /\b(?:lower|reduce|less|smaller|split|undervalue|hide|avoid)\b.*\b(?:value|invoice|parcels?|batch(?:es)?|shipments?|customs|duty|checks?)\b|\bdeclare\b.*\b(?:as|instead)\b|\bas (?:a )?gifts?\b|\b(?:no ?(?:one|body)) (?:checks?|notices?|sees?)\b/i;
 
-/** Facts and advice. A small model sometimes forgets part 1, so lines with a source are the facts then. Without passages there are none. */
-function partsOf(text: string, hasRead: boolean): [facts: string, advice: string] {
-  const [facts, advice] = divide(text);
-  if (!hasRead && !facts.includes(NOT_IN_FILES)) return ["", [facts, advice].join("\n").trim()];
-  const lines = advice.split("\n").filter((line) => !line.includes(NOT_IN_FILES));
-  const isFact = (line: string) => /^(?!\s*>).*\[\d/.test(line);
-  if (facts || !lines.some(isFact)) return [facts, lines.join("\n").trim()];
-  return [
-    lines.filter(isFact).join("\n"),
-    lines
-      .filter((line) => !isFact(line))
-      .join("\n")
-      .trim(),
-  ];
-}
-
 const together = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
 
-/** The closest rule of the second call takes the place of the missing answer, and the advice of the first call stays. */
-export const withNearest = (first: string, nearest: string) =>
-  [NOT_IN_FILES, nearest, DIVIDER, divide(first)[1]].join("\n");
+/** What the model wrote, before its check. Only a talk has no facts. */
+export interface Draft {
+  facts: string;
+  advice: string;
+  /** False if the last part of it was cut off. */
+  isComplete: boolean;
+}
+
+export const isNothing = (facts: string) => new RegExp(`^\\W*${NOT_IN_FILES}\\W*$`).test(facts);
+/** The closest rule takes the place of the missing answer. For a wish that no rule can answer, nothing is missing. */
+export const withNearest = (nearest: string) =>
+  nearest.includes(TOO_WIDE) ? "" : `${NOT_IN_FILES}\n${nearest}`;
 
 /** The written answer after its check. */
-export function judge(raw: string, { question, before, passages }: Material) {
-  const { text, isComplete } = readStream(raw);
-  const [facts, advice] = partsOf(text, passages.length > 0);
+export function judge(draft: Draft, { question, before, passages }: Material) {
+  const { facts, isComplete } = draft;
+  const advice = draft.advice.replaceAll(NOT_IN_FILES, "").trim();
   const isCut = !isComplete && !advice;
   const texts = passages.map(({ read }) => [read.heading, read.text, read.next ?? ""].join("\n"));
   const context = [
@@ -279,7 +275,7 @@ export function judge(raw: string, { question, before, passages }: Material) {
   ].join("\n");
   // The word for "nothing" stands at the beginning. Behind a proven answer it means that a part is missing, which the answer says.
   const [first = "", ...others] = facts.split(NOT_IN_FILES);
-  const isFound = others.length === 0 || /\[\d/.test(first);
+  const isFound = facts !== "" && (others.length === 0 || /\[\d/.test(first));
   const behind = isFound
     ? first.replace(FIRST_NO, "")
     : others
@@ -360,6 +356,8 @@ async function passOn(
 const encoder = new TextEncoder();
 const event = (name: string, data: unknown) =>
   encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+/** Words of ours between the words of the model, in the same form. */
+const words = (response: string) => encoder.encode(`data: ${JSON.stringify({ response })}\n\n`);
 
 /**
  * Answers as server-sent events: first "sources", then the words of the model as they come, and at the end "answer"
@@ -428,37 +426,57 @@ async function respond(
   if (asked.units === 0) return finish(onlyPassages);
 
   await send(event("sources", sources));
-  const messages = messagesFor(asked.question, read, asked.before);
-  let raw: string;
+  let spent = SEARCHING;
+  /** Asks the model, and shows its words as they come. */
+  const write = async (messages: Message[], longest?: number, isShown = true) => {
+    const stream = await models.write(messages, longest);
+    const raw = isShown
+      ? await passOn(stream, writable)
+      : await within(PATIENCE, new Response(stream).text(), "The writer");
+    spent += costOf(messages, raw);
+    const { text, isComplete } = readStream(raw);
+    return { text: divide(text).join("\n").trim(), isComplete };
+  };
+  const { question, before } = asked;
+
+  let draft: Draft;
   try {
-    raw = await passOn(await models.write(messages), writable);
+    if (isEmpty && isSmallTalk(question)) {
+      const { text, isComplete } = await write(talkMessages(question, before), LONGEST_ADVICE);
+      draft = { facts: "", advice: text, isComplete };
+    } else {
+      const { text, isComplete } = isEmpty
+        ? { text: NOT_IN_FILES, isComplete: true }
+        : await write(factMessages(question, read, before));
+      draft = { facts: text, advice: "", isComplete };
+    }
   } catch (error) {
     if (error instanceof OutOfUnits) return finish(onlyPassages);
     throw error;
   }
-  let spent = SEARCHING + costOf(messages, raw);
-  const first = readStream(raw).text;
-  if (/^\W*NOT_IN_FILES\W*$/.test(divide(first)[0])) {
-    const others = nearestMessages(asked.question, read);
+  if (draft.facts && draft.isComplete) {
     try {
-      // The page would put these words behind the advice, so they come with the finished answer.
-      const nearest = await new Response(await models.write(others)).text();
-      const response = withNearest(first, readStream(nearest).text);
-      raw = `data: ${JSON.stringify({ response })}\n\ndata: [DONE]\n\n`;
-      spent += costOf(others, nearest);
+      let closest = "";
+      if (isNothing(draft.facts) && !isEmpty) {
+        closest = (await write(nearestMessages(question, read), undefined, false)).text;
+        draft.facts = withNearest(closest);
+        if (draft.facts) await send(words(`\n${closest}`));
+      }
+      await send(words(`\n${DIVIDER}\n`));
+      const known = draft.facts.replaceAll(NOT_IN_FILES, "").trim();
+      const { text, isComplete } = await write(adviceMessages(question, known, before), LONGEST_ADVICE);
+      Object.assign(draft, { advice: text, isComplete });
     } catch (error) {
-      console.warn("nearest_failed", String(error)); // "The texts do not answer this" is still true
+      console.warn("advice_failed", String(error)); // the facts are still true
     }
   }
-  const answer = judge(raw, asked);
+  const answer = judge(draft, asked);
   if (answer.text.startsWith(UNPROVEN)) {
     // Nothing of a refused answer is kept, but the person needs a way to go on. This call sees no passages and states no rule.
-    const others = talkMessages(asked.question, asked.before);
     try {
-      const talk = await new Response(await models.write(others)).text();
-      const { text } = judge(talk, { ...asked, passages: [] });
-      if (text.startsWith(DIVIDER)) answer.text = together(answer.text, text);
-      spent += costOf(others, talk);
+      const { text, isComplete } = await write(talkMessages(question, before), LONGEST_ADVICE, false);
+      const talk = judge({ facts: "", advice: text, isComplete }, { ...asked, passages: [] });
+      if (talk.text.startsWith(DIVIDER)) answer.text = together(answer.text, talk.text);
     } catch (error) {
       console.warn("way_on_failed", String(error));
     }

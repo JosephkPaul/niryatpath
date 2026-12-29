@@ -9,6 +9,7 @@ const EMBEDDER = { name: "@cf/google/embeddinggemma-2", input: 154 };
 const SORTER = { name: "@cf/baai/bge-reranker-base", input: 283 };
 
 export const LONGEST_ANSWER = 1200;
+export const LONGEST_ADVICE = 400;
 export const LONGEST_SEARCH = 130;
 
 /** Cloudflare itself says that the free units of the day are used up. */
