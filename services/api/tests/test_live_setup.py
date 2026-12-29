@@ -257,6 +257,13 @@ def test_the_keys_for_the_free_services_are_checked_and_optional(
     assert not [key for key in ("cloudflare-key", "napi_key", "github_pat_key") if key in printed]
 
 
+def test_logs_that_everybody_can_read_show_no_account_and_no_live_address() -> None:
+    """GitHub hides secrets in a log, but not variables."""
+    workflows = (ROOT / ".github/workflows").glob("live-*.yml")
+    shown = {name for path in workflows for name in re.findall(r"vars\.([A-Z_]+)", path.read_text("utf-8"))}
+    assert shown <= {"API_URL", "ENGINE_URL", "NEON_PROJECT_ID"}
+
+
 def test_a_lost_value_is_copied_again(setup: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     typed = ["again", "Again ", ""]
     copied: list[str] = []

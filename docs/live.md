@@ -31,7 +31,9 @@ The operator sees what is used and what is left on the page "Free services", see
 ## Once: accounts and keys
 
 Do these steps yourself, because they need your passwords. If a page asks for a payment card, stop: nothing here needs one.
-Enter every value with the command beside it. The command asks for the value, so it does not stay in your history.
+Enter every value with the command beside it. The command asks for the value, so it does not stay in your history. The account ID and
+the addresses are no keys, but they are saved as secrets too: GitHub hides only secrets in its logs, and anybody can read the logs of
+a public repository.
 
 **The short way.** `live-setup.cmd` first signs you in to GitHub. Then it asks for the values one after the other, checks them,
 makes our own keys and the role of the Worker, and saves everything at GitHub. Started again after an interruption,
@@ -49,11 +51,11 @@ it leaves out what is saved. For Render it copies each value for you. The steps 
 3. Create a second token on the page "Workers AI", "Use REST API", "Create a Workers AI API Token".
 
 ```powershell
-gh variable set CLOUDFLARE_ACCOUNT_ID
+gh secret set CLOUDFLARE_ACCOUNT_ID
 ```
 
 ```powershell
-gh variable set LIVE_ADDRESS
+gh secret set LIVE_ADDRESS
 ```
 
 ```powershell
@@ -109,7 +111,7 @@ gh secret set DATABASE_URL_EDGE
 ```
 
 ```powershell
-gh variable set STORAGE_ENDPOINT
+gh secret set STORAGE_ENDPOINT
 ```
 
 ```powershell
@@ -217,7 +219,7 @@ After the first release:
 
    ```powershell
    $env:NIRYAT_DATABASE_URL = Read-Host "Direct address"
-   $env:NIRYAT_CLOUDFLARE_AI_URL = "https://api.cloudflare.com/client/v4/accounts/$(gh variable get CLOUDFLARE_ACCOUNT_ID)/ai/run"
+   $env:NIRYAT_CLOUDFLARE_AI_URL = "https://api.cloudflare.com/client/v4/accounts/$(Read-Host "Account ID of Cloudflare")/ai/run"
    $env:NIRYAT_CLOUDFLARE_TOKEN = Read-Host "Workers AI token"
    uv run --package niryat-api --extra postgres niryat load-official
    ```

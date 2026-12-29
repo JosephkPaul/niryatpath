@@ -14,7 +14,7 @@ permissions:
 jobs:
   backup:
     name: Encrypted copy
-    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+    if: ${{ vars.API_URL != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
