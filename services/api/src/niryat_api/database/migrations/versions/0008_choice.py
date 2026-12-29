@@ -1,4 +1,4 @@
-"""People say whether their chats may be read. The statements are in ``sql/choice.sql``.
+"""People decide whether their chats may be read. The statements are in ``sql/choice.sql``.
 
 Revision ID: 0008
 Revises: 0007

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { ErrorNote } from "~/components/common";
 import { fileQueries, people } from "./api";
@@ -26,61 +26,74 @@ export function PrivacyPage() {
   );
 }
 
-/** Both buttons look the same, because both answers are fine. */
-function Choice({ marked }: { marked?: boolean | null }) {
+function useChoice() {
   const client = useQueryClient();
-  const choose = useMutation({
+  return useMutation({
     mutationFn: people.choose,
     onSuccess: (choice) => client.setQueryData(fileQueries.choice().queryKey, choice),
   });
-  return (
-    <>
-      <div className="buttons">
-        {[true, false].map((may) => (
-          <button
-            key={String(may)}
-            type="button"
-            disabled={choose.isPending}
-            aria-pressed={marked === undefined ? undefined : marked === may}
-            onClick={() => choose.mutate(may)}
-          >
-            {may ? texts.privacy.yes : texts.privacy.no}
-          </button>
-        ))}
-      </div>
-      {choose.error && <ErrorNote error={choose.error} />}
-    </>
-  );
 }
 
-/** Asks once. Until somebody answers, nobody reads their chats, and everything works as before. */
+/**
+ * Says once that we may read chats, and how to switch it off. Only chats from after this moment count, so the server gets to know
+ * that the notice was on the page.
+ */
 export function ChatNotice() {
   const title = useId();
+  const client = useQueryClient();
   const { data } = useQuery(fileQueries.choice());
-  if (data?.may_read !== null) return null;
+  const choose = useChoice();
+  const [isOpen, setOpen] = useState(false);
+  const isNew = data?.may_read === null;
+  useEffect(() => {
+    if (!isNew) return;
+    setOpen(true);
+    // Without an answer nothing is read, and the notice comes again with the next visit.
+    people.sawNotice().then(
+      (choice) => client.setQueryData(fileQueries.choice().queryKey, choice),
+      () => {},
+    );
+  }, [isNew, client]);
+  if (!isOpen) return null;
   return (
     <section className="panel chat-notice" aria-labelledby={title}>
-      <h2 id={title}>{texts.privacy.ask}</h2>
+      <h2 id={title}>{texts.privacy.notice}</h2>
       <p>
-        {texts.privacy.askText} <Link to="/privacy">{texts.privacy.more}</Link>
+        {texts.privacy.noticeText} <Link to="/privacy">{texts.privacy.more}</Link>
       </p>
-      <Choice />
+      <div className="buttons">
+        <button type="button" onClick={() => setOpen(false)}>
+          {texts.privacy.close}
+        </button>
+        <button
+          type="button"
+          disabled={choose.isPending}
+          onClick={() => choose.mutate(false, { onSuccess: () => setOpen(false) })}
+        >
+          {texts.privacy.switchOff}
+        </button>
+      </div>
+      {choose.error && <ErrorNote error={choose.error} />}
     </section>
   );
 }
 
-/** The same question on the account page, with the present answer. */
+/** The switch on the account page. */
 export function ChatChoiceSection() {
   const { data } = useQuery(fileQueries.choice());
+  const choose = useChoice();
   if (!data) return null;
+  const isOn = data.may_read ?? false;
   return (
     <section>
-      <h2>{texts.privacy.ask}</h2>
+      <h2>{texts.privacy.section}</h2>
       <p>
-        {data.may_read ? texts.privacy.isYes : texts.privacy.isNo}{" "}
-        <Link to="/privacy">{texts.privacy.more}</Link>
+        {isOn ? texts.privacy.isOn : texts.privacy.isOff} <Link to="/privacy">{texts.privacy.more}</Link>
       </p>
-      <Choice marked={data.may_read ?? false} />
+      <button type="button" disabled={choose.isPending} onClick={() => choose.mutate(!isOn)}>
+        {isOn ? texts.privacy.switchOff : texts.privacy.switchOn}
+      </button>
+      {choose.error && <ErrorNote error={choose.error} />}
     </section>
   );
 }

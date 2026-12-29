@@ -1,4 +1,4 @@
-# 20. Advice stands beside the facts, and chats are read only after a yes
+# 20. Advice stands beside the facts, and chats may be read after a notice
 
 Status: proposed, 29 December 2026. Changes the PDF chat of [18](0018-live-on-free-plans.md) and builds on
 [19](0019-guardrails-in-layers.md).
@@ -27,9 +27,12 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
 - **A new outcome, `talk`,** is a reply without facts: to a greeting, to a thank-you, or to a wish that is too wide for one rule.
 - **A short message keeps the sources of the last answer.** They take the last three of the ten places. The question that the
   assistant asked also goes to the search, so that "leather handbags" is understood.
-- **Chats are read only after a yes.** The page asks once, both buttons look the same, and no answer means no. The database marks
-  each answer when it is saved: after a yes, and only if no PDF of the person had a part in the conversation. Whoever improves
-  the app reads the view `readable_chats`, which has no names. A no takes all marks back.
+- **Our guides stand beside the laws.** `data/knowledge` answers what no law does: how to begin, how to find a buyer, what a term
+  means. Their name says that they are ours and when we checked them, and a law counts more.
+- **Chats may be read after a notice, until somebody switches it off.** Joseph decided on 29 December 2026 not to ask. The notice
+  stands on the start page once, with the switch, and a line below the question box stays. The database marks each answer when it
+  is saved: after the notice, while reading is on, and only if no PDF of the person had a part in the conversation. Whoever
+  improves the app reads the view `readable_chats`, which has no names. Switching it off takes all marks back.
 
 ## Consequences
 
@@ -37,4 +40,6 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
 - Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
   `evals/talks.ts` are the protection.
 - The line and the replies are part of the saved text. So the database needs no new column for them, and old answers still work.
-- Chats from before the yes stay closed, also for improvements.
+- Chats from before the notice stay closed, also for improvements.
+- India's Digital Personal Data Protection Act (section 6) asks for a "clear affirmative action", and silence is none. Most of its
+  duties are expected from May 2027, 18 months after its rules. Before that day the default has to be looked at again.

@@ -39,6 +39,7 @@ function Desk({ data }: { data: Files }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  const { data: choice } = useQuery(fileQueries.choice());
   const [params] = useSearchParams();
   const wanted = params.get("chat") ?? "";
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
@@ -180,7 +181,8 @@ function Desk({ data }: { data: Files }) {
         )}
         <p className="disclaimer">
           {data.allowance.questions_left <= 5 && <>{texts.chat.left(data.allowance.questions_left)} </>}
-          {texts.chat.disclaimer} <Link to="/privacy">{texts.privacy.link}</Link>
+          {texts.chat.disclaimer} {choice?.may_read && <>{texts.privacy.reminder} </>}
+          <Link to="/privacy">{texts.privacy.link}</Link>
         </p>
       </div>
       <Shelf

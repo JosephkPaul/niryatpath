@@ -155,14 +155,18 @@ export const texts = {
     title: "Privacy",
     link: "Privacy",
     since: (day: string) => `This text applies since ${day}.`,
-    ask: "May we read your chats to make NiryatPath better?",
-    askText:
-      "We would read your questions and the answers, without your name, to repair mistakes and to train NiryatPath. We never read your PDFs, and no chat that used one of them. Everything works the same if you say no, and you can change your mind under “Account”.",
+    notice: "We may read your chats to make NiryatPath better",
+    noticeText:
+      "From now on, we may read your questions and the answers, without your name, to repair mistakes and to train NiryatPath. We never read your PDFs, and no chat that used one of them. You can switch this off here, or later under “Account”. Everything works the same without it.",
     more: "What happens with my data?",
-    yes: "Yes, you may",
-    no: "No",
-    isYes: "You said yes. New chats that use only the official texts may be read.",
-    isNo: "Nobody reads your chats.",
+    close: "OK",
+    switchOff: "Switch it off",
+    switchOn: "Switch it on",
+    /** Stands below every question, as long as it is on. */
+    reminder: "We may read chats that use no PDF. You can switch this off under “Account”.",
+    section: "Reading chats to make NiryatPath better",
+    isOn: "This is on. We may read your chats, without your name. Chats that used one of your PDFs stay closed.",
+    isOff: "This is off. Nobody reads your chats.",
     parts: [
       {
         title: "Your PDFs",
@@ -174,10 +178,10 @@ export const texts = {
       {
         title: "Your chats",
         lines: [
-          "We read your chats only if you say yes. Then we read your questions and the answers, without your name and email address, to find mistakes, to test NiryatPath and to train its models.",
-          "We leave out every chat in which one of your PDFs was used. We also leave out all chats from before your yes.",
-          "Please do not write names, prices or other secrets into a question if you say yes.",
-          "You can say no at any time under “Account”. Then we also stop using the chats that you had allowed. Only what a model has already learned from them cannot be taken out again.",
+          "We may read your questions and the answers, without your name and email address, to find mistakes, to test NiryatPath and to train its models. This is on until you switch it off.",
+          "You can switch it off at any time under “Account”, and everything works the same. Then we also stop using your chats from before. Only what a model has already learned from them cannot be taken out again.",
+          "We leave out every chat in which one of your PDFs was used. We also leave out all chats from before you saw our notice about this.",
+          "Please do not write names, prices or other secrets into a question while this is on.",
           "Before this text, on 29 December 2026, we read a few chats that had used only the official texts, to repair answers. We did not train a model with them.",
         ],
       },

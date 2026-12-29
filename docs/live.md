@@ -187,15 +187,16 @@ After the first release:
 
 ## Read chats to improve the answers
 
-The app asks each person once whether we may read their chats, see [the privacy page](../web/src/files/privacy.tsx). Only read this view,
-in the SQL Editor of Neon. It holds the chats after a yes that used no PDF of the person, without names:
+The app tells each person once that we may read their chats, see [the privacy page](../web/src/files/privacy.tsx). It is on until they
+switch it off. Only read this view, in the SQL Editor of Neon. It holds the chats after the notice that used no PDF of the person,
+without names:
 
 ```sql
 SELECT * FROM readable_chats ORDER BY conversation_id, created_at;
 ```
 
 Never read `file_answers`, `files` or `file_passages` directly. When the privacy text changes in its meaning, change `PRIVACY_VERSION`
-in `web/src/files/contract.ts`, and ask people again.
+in `web/src/files/contract.ts`, and show people the notice again.
 
 ## Go back
 

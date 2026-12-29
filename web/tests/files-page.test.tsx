@@ -38,7 +38,9 @@ function start(may_read: boolean | null) {
     "GET /api/v1/files": FILES,
     "GET /api/v1/questions": [],
     "GET /api/v1/choice": { may_read },
-    "POST /api/v1/choice": (body: unknown) => body,
+    "POST /api/v1/choice": (body: unknown) => ({
+      may_read: (body as { may_read?: boolean }).may_read ?? true,
+    }),
     "POST /api/v1/questions": (body: unknown) =>
       events(["answer", { ...ANSWER, question: (body as { question: string }).question }]),
   });
@@ -64,13 +66,25 @@ test("advice stands apart from the facts, and a tap sends a reply in the same co
   expect(screen.getAllByRole("button", { name: "Mangoes" })).toHaveLength(1);
 });
 
-test("asks once whether chats may be read, and takes a no", async () => {
+test("says once that chats may be read, and can be switched off", async () => {
   const user = userEvent.setup();
   const sent = start(null);
-  const notice = await screen.findByRole("region", { name: /May we read your chats/ });
-  await user.click(within(notice).getByRole("button", { name: "No" }));
-  await waitFor(() => expect(screen.queryByRole("region", { name: /May we read your chats/ })).toBeNull());
-  expect(sent.find(({ url, method }) => method === "POST" && url.endsWith("/choice"))?.body).toEqual({
-    may_read: false,
-  });
+  const choices = () => sent.filter(({ url, method }) => method === "POST" && url.endsWith("/choice"));
+  const find = () => screen.queryByRole("region", { name: /We may read your chats/ });
+  await waitFor(() => expect(find()).toBeTruthy());
+  // The server knows that the person has seen it, and the notice stays until somebody closes it.
+  await waitFor(() => expect(choices().map(({ body }) => body)).toEqual([{ has_seen: true }]));
+  expect(await screen.findByText(/We may read chats that use no PDF/)).toBeTruthy();
+  await user.click(within(find() as HTMLElement).getByRole("button", { name: "Switch it off" }));
+  await waitFor(() => expect(find()).toBeNull());
+  expect(choices().at(-1)?.body).toEqual({ may_read: false });
+  expect(screen.queryByText(/We may read chats that use no PDF/)).toBeNull();
+});
+
+test.each([true, false])("does not repeat the notice (%s)", async (may_read) => {
+  const sent = start(may_read);
+  await screen.findByLabelText("Your question");
+  await waitFor(() => expect(sent.some(({ url }) => url.endsWith("/choice"))).toBe(true));
+  expect(screen.queryByRole("region", { name: /We may read your chats/ })).toBeNull();
+  expect(sent.filter(({ method, url }) => method === "POST" && url.endsWith("/choice"))).toEqual([]);
 });

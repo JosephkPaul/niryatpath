@@ -381,6 +381,7 @@ describe("chats that may be read", () => {
   const readable = async () =>
     (await app.local.db.query<{ question: string }>("SELECT * FROM readable_chats ORDER BY created_at")).rows;
   const choose = (guest: Guest, may_read: unknown) => guest.call("POST", "choice", { may_read });
+  const seeNotice = (guest: Guest) => guest.call("POST", "choice", { has_seen: true });
   let ravi: Guest;
 
   beforeEach(async () => {
@@ -388,12 +389,12 @@ describe("chats that may be read", () => {
     ravi = await app.join("Ravi"); // has no PDF of his own
   });
 
-  test("are only those after a yes, and a no takes them back", async () => {
+  test("are only those after the notice, and switching it off takes them back", async () => {
     expect(await ok(ravi.call("GET", "choice"))).toEqual({ may_read: null });
     await ask(ravi, "When is a claim made?", { official: true });
     expect(await readable()).toEqual([]);
 
-    expect(await ok(choose(ravi, true))).toEqual({ may_read: true });
+    expect(await ok(seeNotice(ravi))).toEqual({ may_read: true });
     await ask(ravi, "Within how many years is a claim made?", { official: true });
     const [chat, ...others] = await readable();
     expect(others).toEqual([]);
@@ -401,12 +402,15 @@ describe("chats that may be read", () => {
     expect(Object.keys(chat ?? {})).not.toContain("owner_id");
 
     await ok(choose(ravi, false));
+    // The notice in an old tab does not switch it on again.
+    expect(await ok(seeNotice(ravi))).toEqual({ may_read: false });
     expect(await ok(ravi.call("GET", "choice"))).toEqual({ may_read: false });
+    await ask(ravi, "When is a claim made?", { official: true });
     expect(await readable()).toEqual([]);
   });
 
   test("never include a PDF of the person, and nothing that comes later in that conversation", async () => {
-    await ok(choose(asha, true));
+    await ok(seeNotice(asha));
     const { answer } = await ask(asha, "How long do I keep the records?");
     const { conversation_id } = answer;
     const other = { official: true, file_ids: ["00000000-0000-4000-8000-000000000009"] };
@@ -422,6 +426,7 @@ describe("chats that may be read", () => {
   test("need a clear answer", async () => {
     expect((await choose(ravi, "yes")).status).toBe(422);
     expect((await choose(ravi, null)).status).toBe(422);
+    expect((await ravi.call("POST", "choice", { has_seen: "yes" })).status).toBe(422);
   });
 
   test("cannot be read by the service itself", async () => {

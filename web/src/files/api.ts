@@ -42,6 +42,7 @@ export const people = {
   signOut: () => read<void>("post", "sign-out"),
   /** Whether our chats may be read. */
   choose: (may_read: boolean) => read<ChatChoice>("post", "choice", { may_read }),
+  sawNotice: () => read<ChatChoice>("post", "choice", { has_seen: true }),
   invite: (email: string, name: string) => read<Person>("post", "people", { email, name }),
   sendInvitation: (id: string) => read<void>("post", `people/${id}/invitation`),
   remove: (id: string) => read<void>("delete", `people/${id}`),

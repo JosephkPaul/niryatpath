@@ -69,7 +69,8 @@ follow [Semantic Versioning](https://semver.org/).
 - The live chat gives next steps, asks one question back and offers replies to tap. Advice stands in its own box, apart from the facts
   with their sources. It answers a greeting or a very wide wish, and explains its last answer in simpler words.
 - Our guides for beginners (`data/knowledge`) beside the official texts, for questions that no law answers.
-- A privacy page. Chats are read to improve the app only after a yes, never if they used a PDF of the person, and a no is always possible.
+- A privacy page. A notice says that chats may be read to improve the app, never those that used a PDF of the person. Everybody can
+  switch it off.
 
 ### Changed
 
