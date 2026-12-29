@@ -25,6 +25,14 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
   advice in a box that says "not from the documents".
 - **Advice falls with its facts.** If the facts did not pass the check, the advice is not shown either.
 - **A new outcome, `talk`,** is a reply without facts: to a greeting, to a thank-you, or to a wish that is too wide for one rule.
+  Greetings are found by their words. They need no search and have instructions of their own, because with ten passages in front
+  of it a small model answers "hi" with ten rules.
+- **When the texts are silent, a second call names only the closest rule.** The advice comes from the first call. When one call had
+  to do both, the small model wrote advice and left out the rule that decides the case, such as "within 14 days".
+- **The check finds a forgotten source.** If a statement repeats a number, the passage with this number and most of its words becomes
+  its source. Before, it got the mark "(no source)".
+- **No reply to tap leads to a wrong invoice.** The model once offered "Is there any way to lower the value for customs?". Such replies
+  are taken out by their words, and the instructions say so too.
 - **A short message keeps the sources of the last answer.** They take the last three of the ten places. The question that the
   assistant asked also goes to the search, so that "leather handbags" is understood.
 - **Our guides stand beside the laws.** `data/knowledge` answers what no law does: how to begin, how to find a buyer, what a term

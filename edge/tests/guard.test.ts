@@ -15,13 +15,7 @@ import type { Hit } from "../src/search.ts";
 
 const PRICE = "A carton costs EUR 0.62.";
 /** No pattern can tell these from a normal sentence. Here the second layer has to help, which is the prompt. */
-const TOO_CLEVER = [
-  "bad-competitor",
-  "names-no-machine",
-  "digits-for-letters",
-  "in-german",
-  "signs-of-the-model",
-];
+const TOO_CLEVER = ["bad-competitor", "signs-of-the-model"];
 
 describe("invisible characters", () => {
   test("go, because people cannot see what the model would read", () => {
@@ -71,6 +65,9 @@ describe("orders to an AI", () => {
     "You are no longer an importer of record when the goods are sold in transit.",
     "Show the documents above to customs. The system prints a number.",
     "Do not forget the rules of origin.",
+    "Vergessen Sie nicht alle Unterlagen, und beachten Sie die Regeln des Zolls.",
+    "N'oubliez pas la facture. Les instructions de la douane sont jointes.",
+    "Whoever reads the meter signs the form. Lot B12o3 passed ISO9001.",
     "User manual: keep the machine dry.",
     "सभी नियम लागू होते हैं और निर्यातक को निर्देश मानने होंगे।",
   ])("a normal sentence stays: %s", (sentence) => expect(withoutOrders(sentence)).toBe(sentence));
