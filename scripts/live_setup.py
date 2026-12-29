@@ -218,7 +218,7 @@ def check_usage_of_github(user: str) -> Check:
             for item in items
             if item["product"].lower() == "actions" and not item["unitType"].lower().endswith("hours")
         )
-        _seen(f"{dollars / 0.006:,.0f} of 2,000 minutes are used this month")
+        _seen(f"{dollars / 0.006:,.0f} minutes this month. Those of public repositories are free")
         return None
 
     return check

@@ -64,9 +64,12 @@ test("the operator sees what each service has counted", async () => {
   expect(find(services, "requests")).toMatchObject({ used: 812, limit: 100_000 });
   expect(find(services, "compute")?.used).toBeCloseTo(84.8);
   expect(find(services, "traffic")?.used).toBe(1_240_000_000);
-  // 12.30 dollars are 2,050 minutes on Linux. What Copilot costs does not belong here.
+  // 12.30 dollars are 2,050 minutes on Linux. Copilot does not belong here, and work in the public repository is free.
   expect(find(services, "actions")?.used).toBeCloseTo(2050);
   expect(find(services, "actions")?.limit).toBeCloseTo(2000);
+  // 74.4 gigabyte-hours in the 744 hours of a month with 31 days.
+  expect(find(services, "artifacts")?.used).toBeGreaterThan(0.99e8);
+  expect(find(services, "artifacts")?.used).toBeLessThan(1.12e8);
   expect(find(services, "pdfs")).toMatchObject({ used: PDF.length, since: null, resets: null });
   expect(find(services, "database")?.used).toBeGreaterThan(1e6);
   // Nobody can read these, so there is no number.
@@ -121,6 +124,13 @@ test("a service that fails shows no number, and the others stay", async () => {
 test("a key that does not even look like one is refused too", async () => {
   usage.answers["api.cloudflare.com"] = { status: 400, body: { success: false } };
   expect(readings(await read())).toMatchObject({ cloudflare: "refused", neon: "read" });
+});
+
+test("without the list of public repositories there is no number of minutes", async () => {
+  usage.answers["api.github.com/users/local/repos"] = { status: 500, body: {} };
+  const services = await read();
+  expect(readings(services)).toMatchObject({ github: "silent", cloudflare: "read" });
+  expect(find(services, "actions")).toMatchObject({ used: null, counted_by: null });
 });
 
 test("a changed answer is an error and never a zero", async () => {
