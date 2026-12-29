@@ -210,6 +210,15 @@ so. Neon itself can go back six hours ("Restore" in its console).
 Every Sunday the workflow also brings the copy into an empty database on GitHub's machine, with the same commands as below. A
 failed run means that the way back is broken.
 
+**When GitHub's free minutes are used up**, the nightly copy stops until the next month. Then make one on a laptop with Docker:
+
+```powershell
+.\live-backup.cmd
+```
+
+It asks for the address of the database at Neon and for BACKUP_PASSWORD, and writes the same encrypted copy into
+`NiryatPath backups` at the top of the drive. Delete that folder when GitHub makes its copies again.
+
 1. Create a new, empty database **in the same project at Neon** ("Databases", "New database"). The role of the Worker,
    `niryat_edge`, exists there already. Never use the database of the running app: this is for a new one. If the whole project is
    gone, create a new one with its bucket and credential, and run `CREATE ROLE niryat_edge LOGIN PASSWORD '...'` first.
