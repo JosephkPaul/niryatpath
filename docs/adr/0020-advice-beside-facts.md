@@ -46,7 +46,11 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
 
 ## Consequences
 
-- One answer costs a few units more, for the advice and for one more turn of memory.
+- One answer costs more units, for the advice and for one more turn of memory. Together with the second look of the search
+  ([ADR 18](0018-live-on-free-plans.md)), the free units are enough for about 95 questions a day from all people together. This is
+  an estimate with 5,500 tokens read and 250 written. The page "Free services" shows what is really used.
+- An answer takes longer: on a laptop 18 to 20 seconds instead of 10. The live models are not measured yet.
+- The advice makes the chat more helpful, not more accurate: see the results in [evals](../../evals/README.md).
 - Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
   `evals/talks.ts` are the protection.
 - The line and the replies are part of the saved text. So the database needs no new column for them, and old answers still work.
