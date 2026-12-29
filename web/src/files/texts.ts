@@ -95,6 +95,12 @@ export const texts = {
         : `${count} sentences were taken out, because their numbers or sources are not in the documents.`,
     sources: (count: number) => `Pages behind this answer (${count})`,
     advice: "What I suggest (my advice, not a rule)",
+    /** A PDF can come from a stranger and can lie. No word list finds every lie, so this stands beside every own file. */
+    own: "Your own file, not checked by us",
+    ownOf: (own: number, all: number) =>
+      own === all
+        ? "from your own files, not checked by us"
+        : `${own} from your own files, not checked by us`,
     replies: "Possible replies",
     lookUp: "For the duty of one product or its rule of origin, use the ",
     nearest: (count: number) => `The nearest passages (${count})`,

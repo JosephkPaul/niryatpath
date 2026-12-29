@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Answer } from "~/files/answer";
 import type { FileAnswer, FileSource } from "~/files/contract";
 import { FilesPage } from "~/files/page";
 import { events, fakeApi, open } from "./helpers";
@@ -64,6 +65,19 @@ test("advice stands apart from the facts, and a tap sends a reply in the same co
   expect(asked[1]?.body).toMatchObject({ question: "Mangoes", conversation_id: "c" });
   // Only the newest answer has replies.
   expect(screen.getAllByRole("button", { name: "Mangoes" })).toHaveLength(1);
+});
+
+const OFFICIAL = { ...SOURCE, number: 2, file_id: "eu", file_name: "EU law", url: "https://example.com/law" };
+test.each([
+  ["own", [SOURCE], "Pages behind this answer (1) · from your own files, not checked by us", 1],
+  ["mixed", [SOURCE, OFFICIAL], "Pages behind this answer (2) · 1 from your own files, not checked by us", 1],
+  ["official", [OFFICIAL], "Pages behind this answer (1)", 0],
+])("says beside an answer with %s sources what nobody checked", async (_, sources, summary, labels) => {
+  fakeApi({ "GET /api/v1/files": FILES });
+  open("/", [{ path: "/", element: <Answer answer={{ ...ANSWER, sources }} onShow={() => {}} /> }]);
+  await screen.findByRole("article");
+  expect(document.querySelector(".sources > summary")?.textContent).toBe(summary);
+  expect(screen.queryAllByText("Your own file, not checked by us")).toHaveLength(labels);
 });
 
 test("says once that chats may be read, and can be switched off", async () => {

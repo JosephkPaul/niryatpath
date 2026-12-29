@@ -140,6 +140,7 @@ export function Answer({
   const [facts, advice] = divide(text);
   // Also an answer that says "the texts do not answer this" can go on with something that they do say.
   const isCited = /\[\d+\]/.test(text);
+  const own = sources.filter(({ url }) => url === "").length;
   return (
     <article className="answer">
       {facts && <Cited text={facts} sources={sources} onShow={onShow} />}
@@ -157,6 +158,7 @@ export function Answer({
         <details className="sources" open={!isCited && !advice}>
           <summary>
             {isCited ? texts.answer.sources(sources.length) : texts.answer.nearest(sources.length)}
+            {own > 0 && <small> · {texts.answer.ownOf(own, sources.length)}</small>}
           </summary>
           <ol>
             {sources.map((source) => (
@@ -184,6 +186,7 @@ function Source({ source, isShort, onShow }: { source: FileSource; isShort: bool
   return (
     <li value={source.number} aria-labelledby={id}>
       <strong id={id}>{texts.answer.place(source.file_name, source.page)}</strong>
+      {source.url === "" && <small className="heading">{texts.answer.own}</small>}
       {source.heading && <small className="heading">{source.heading}</small>}
       {isShort && source.text.length > PREVIEW ? (
         <details className="preview">
