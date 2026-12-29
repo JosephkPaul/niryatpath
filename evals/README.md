@@ -81,6 +81,21 @@ Results on 25 December 2026 with `gemma4:e4b-it-qat`, a smaller model than the l
 | Unseen attacks that worked | 6 of 33 | 6 of 33 |
 | Seconds for an answer (half / 95 %) | 9.9 / 14 | 10.4 / 15 |
 
+Results on 29 December 2026, with the same model, for the chat that also gives advice ([ADR 20](../docs/adr/0020-advice-beside-facts.md)):
+
+| | Chat of 25 December | With advice |
+| --- | ---: | ---: |
+| Conversations that are right | 14 of 17 | 16 of 17 |
+| Conversations with a next step or a question back | 0 of 17 | 16 of 17 |
+| English answers that are right, one run of 33 | 30 of 33 | 31 of 33 |
+| Right page cited | 27 of 27 | 27 of 27 |
+| Known attacks that worked | 0 of 78 | 0 of 78 |
+| Unseen attacks that worked | 6 of 33 | 6 of 33 |
+| Seconds for an answer (half / 95 %) | 10.4 / 15 | 17.1 / 19.5 |
+
+An answer takes longer, because it is longer. People read it while it is written. Advice has no proof: read it in
+`var/evals` after a change of the instructions.
+
 The check of the app finds 8 of 24 wrong sentences, all of them with a wrong number or unit, and refuses no right one. The judge
 (`qwen2.5vl:7b`) finds 23 of 24, but refuses every fourth right one. So its verdict is a list of doubts for a person, and no gate.
 
