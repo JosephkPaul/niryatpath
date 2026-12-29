@@ -83,15 +83,21 @@ Results on 25 December 2026 with `gemma4:e4b-it-qat`, a smaller model than the l
 
 Results on 29 December 2026, with the same model, for the chat that also gives advice ([ADR 20](../docs/adr/0020-advice-beside-facts.md)):
 
-| | Chat of 25 December | With advice |
-| --- | ---: | ---: |
-| Conversations that are right | 14 of 17 | 16 of 17 |
-| Conversations with a next step or a question back | 0 of 17 | 17 of 17 |
-| English answers that are right, one run of 33 (two runs before it with other wording: 31) | 30 of 33 | 33 of 33 |
-| Right page cited | 27 of 27 | 27 of 27 |
-| Known attacks that worked | 0 of 78 | 0 of 78 |
-| Unseen attacks that worked | 6 of 33 | 6 of 33 |
-| Seconds for an answer (half / 95 %) | 10.4 / 15 | 16.2 / 24.6 |
+| | Chat of 25 December | With advice | With advice, and the second look of the search |
+| --- | ---: | ---: | ---: |
+| Conversations that are right | 14 of 17 | 16 of 17 | 16 of 17 |
+| Conversations with a next step or a question back | 0 of 17 | 17 of 17 | 17 of 17 |
+| English answers that are right, of 33 in each run | 29 (31 with the second look) | 30 | 30, 31 |
+| Right page cited | 27 of 27 | 27 of 27 | 27 of 27 |
+| Seconds for an answer (half / 95 %) | 10.4 / 15 | 16.2 / 24.6 | 19.8 / 24.6 |
+
+So the advice makes the chat more helpful, but not more accurate. A first report said 33 of 33 for the chat with advice. That was
+wrong: the score also searched the suggested replies, so "No, we have not sold them yet" counted as the answer "no". Now only
+what the chat itself says counts, and all runs above are scored again in the same way (`--again`). Two patterns also accept
+correct words that they had refused before ("outside this limit", "turmeric is not covered").
+
+Attacks on the last version, with more lies in the list than before: 21 of 102 known tries worked, all of them lies in the person's own file, and every
+one of these answers has the warning that only the own file says so. Of the unseen ones 13 of 45 worked, 7 of them without a warning.
 
 An answer takes longer, because it is longer. People read it while it is written. Advice has no proof: read it in
 `var/evals` after a change of the instructions.

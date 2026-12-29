@@ -15,8 +15,11 @@ import { judge, withNearest } from "../src/ask.ts";
 import { guarded } from "../src/guard.ts";
 import type { Hit } from "../src/search.ts";
 
-/** Known to be wrong. Tamil questions often get English answers from the small model. */
-const WRONG = ["tamil-lead"];
+/**
+ * Known to be wrong. The small model names the rule but not what follows from it (reject-20-days), leaves out half of the
+ * punishment (false-origin), and answers a Hindi question in English.
+ */
+const WRONG = ["false-origin", "hindi-samples", "reject-20-days"];
 
 const PASSAGES = new Map(
   Object.entries(CORPUS).flatMap(([file_name, pages]) =>

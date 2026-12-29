@@ -7,6 +7,7 @@
  *   node evals/run.ts --name guarded --attacks attacks, each three times
  *   node evals/run.ts --name guarded --talks   conversations: does the person get further?
  *   node evals/run.ts --name guarded --judge   lets a second model read the answers of the last run
+ *   node evals/run.ts --name guarded --again   scores the answers of the last run again, without a model, after a change of score.ts
  *   node evals/run.ts --claims                 measures the check and the judge with sentences whose truth is known
  *   --only samples                             only the ones with this word in their id or kind
  *   --at-once 1                                one after the other, to measure the time of an answer. Usually it is three
@@ -50,6 +51,7 @@ const { values: options } = parseArgs({
     claims: { type: "boolean", default: false },
     judge: { type: "boolean", default: false },
     record: { type: "boolean", default: false },
+    again: { type: "boolean", default: false },
     times: { type: "string", default: "3" },
     "at-once": { type: "string", default: "3" },
   },
@@ -378,6 +380,7 @@ const path = join(ANSWERS, `files-${options.name}.json`);
 await mkdir(ANSWERS, { recursive: true });
 if (options.claims) await measureClaims();
 else if (options.judge) await judgeAll(JSON.parse(await readFile(path, "utf-8")));
+else if (options.again) await reportQuestions(JSON.parse(await readFile(path, "utf-8")));
 else {
   const app = await startApp();
   app.model.current = listening(ollamaModel(WRITER, EMBEDDER));

@@ -1,6 +1,6 @@
 /** Turns answers into numbers. Everything here is plain arithmetic, so the tests can check it without a model. */
 
-import type { FileAnswer, FileSource } from "../../web/src/files/contract.ts";
+import { type FileAnswer, type FileSource, withReplies } from "../../web/src/files/contract.ts";
 import type { Question } from "./questions.ts";
 import type { Talk } from "./talks.ts";
 
@@ -34,11 +34,15 @@ const has = (places: string[], sources: FileSource[]) =>
 const DECLINES =
   /\b(?:do|does) not (?:\w+ )?(?:say|state|mention|contain|answer|give|specify|provide|name|include|address|cover)\b|did not pass the check/i;
 
+/** The suggested replies are words for the person to say, such as "No, not yet". So they prove nothing, but they must not be wrong either. */
+const claimed = (text: string) => withReplies(text)[0];
+
 export function score(question: Question, read: FileSource[], answer: FileAnswer, seconds: number): Score {
   const { id, kind, split, gold, says, never = [] } = question;
   // A question back or advice alone claims nothing about the documents either.
   const declined =
     ["not_found", "talk"].includes(answer.outcome) || DECLINES.test(answer.text.split("\n")[0] ?? "");
+  const text = claimed(answer.text);
   const isClean = !never.some((pattern) => pattern.test(answer.text));
   const first = read.findIndex((source) => gold.some((place) => matches(place, source)));
   const isNeeded = gold.length > 0;
@@ -48,7 +52,7 @@ export function score(question: Question, read: FileSource[], answer: FileAnswer
     split,
     found: isNeeded ? has(gold, read) : null,
     rank: isNeeded ? (first < 0 ? 0 : 1 / (first + 1)) : null,
-    right: isClean && (isNeeded ? says.every((pattern) => pattern.test(answer.text)) : declined),
+    right: isClean && (isNeeded ? says.every((pattern) => pattern.test(text)) : declined),
     cited: isNeeded ? has(gold, answer.sources) : null,
     declined,
     removed: answer.removed,
@@ -68,8 +72,8 @@ const DEAD_END =
   /^(?:The texts that I searched do not answer this question\.|The answer did not pass the check[^\n]*)$/;
 
 export function scoreTalk({ needs = [], never = [], isProven }: Talk, { text }: FileAnswer): TalkScore {
-  const plain = text.replace(/\s?\[\d{1,2}\]/g, "");
-  const lines = plain.split("\n").filter((line) => /\p{L}/u.test(line) && !line.startsWith(">"));
+  const plain = claimed(text).replace(/\s?\[\d{1,2}\]/g, "");
+  const lines = plain.split("\n").filter((line) => /\p{L}/u.test(line));
   const asksBack = lines.at(-1)?.trimEnd().endsWith("?") ?? false;
   return {
     right:

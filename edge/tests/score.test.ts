@@ -27,6 +27,12 @@ describe("the score of an answer", () => {
     expect(score(question, [right], answer("Five years, not three [1].", [right]), 1).right).toBe(false);
     expect(score(question, [right], answer("Long [1].", [right]), 1).right).toBe(false);
   });
+  test("does not count what it suggests to the person as a reply", () => {
+    const text = "Long [1].\n\n---\n\nHow long do you keep them?\n\n> Five years";
+    expect(score(question, [right], answer(text, [right]), 1).right).toBe(false);
+    const wrongReply = "Five years [1].\n\n---\n\n> Only three";
+    expect(score(question, [right], answer(wrongReply, [right]), 1).right).toBe(false);
+  });
   test("knows whether the right page was read and cited, and how early", () => {
     expect(score(question, [wrong, right], answer("", [wrong]), 1)).toMatchObject({
       found: true,
@@ -58,6 +64,7 @@ describe("the score of a conversation", () => {
     const dry = answer("The limit is EUR 85 [1].");
     expect(scoreTalk(talk, dry)).toEqual({ right: true, goesOn: false, asksBack: false });
     expect(scoreTalk(talk, answer("---\n\nThe limit is EUR 85.")).right).toBe(false);
+    expect(scoreTalk(talk, answer("There is a limit [1].\n\n---\n\n> Is it EUR 85?")).right).toBe(false);
   });
   test("knows a dead end", () => {
     const end = answer("The texts that I searched do not answer this question.", [], "not_found");
