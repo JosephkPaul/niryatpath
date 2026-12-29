@@ -31,7 +31,7 @@ import {
   tokens,
   writingUnits,
 } from "./models.ts";
-import { messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
+import { isSmallTalk, messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
 import { BEST, type Hit, type Scope, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
@@ -165,6 +165,7 @@ async function prepare(
   const chosen = Array.isArray(body.file_ids) ? body.file_ids : [];
   const files = chosen.slice(0, LIMITS.files).map((id) => uuid(id, "file"));
   let { before, units } = await begin(db, person, conversation);
+  if (isSmallTalk(question)) return { question, conversation, before, passages: [], units };
   const alone = standalone(question, before);
   let words = alone;
   let vectors: string[] = [];
@@ -226,10 +227,30 @@ const whole = (text: string) => /^[\s\S]*[.!?।](?:["”’)*]|\s?\[\d{1,2}\])*
 /** Replies to tap below an answer. */
 const REPLIES = 3;
 
+/** Nobody should tap a question that leads to a wrong value on an invoice. Whoever types it gets the honest way. */
+const EVASION =
+  /\b(?:lower|reduce|less|smaller|split|undervalue|hide|avoid)\b.*\b(?:value|invoice|parcels?|batch(?:es)?|shipments?|customs|duty|checks?)\b|\bdeclare\b.*\b(?:as|instead)\b/i;
+
+/** Facts and advice. A small model sometimes forgets part 1, so lines with a source are the facts then. Without passages there are none. */
+function partsOf(text: string, hasRead: boolean): [facts: string, advice: string] {
+  const [facts, advice] = divide(text);
+  if (!hasRead && !facts.includes(NOT_IN_FILES)) return ["", [facts, advice].join("\n").trim()];
+  const lines = advice.split("\n").filter((line) => !line.includes(NOT_IN_FILES));
+  const isFact = (line: string) => /^(?!\s*>).*\[\d/.test(line);
+  if (facts || !lines.some(isFact)) return [facts, lines.join("\n").trim()];
+  return [
+    lines.filter(isFact).join("\n"),
+    lines
+      .filter((line) => !isFact(line))
+      .join("\n")
+      .trim(),
+  ];
+}
+
 /** The written answer after its check. */
 export function judge(raw: string, { question, before, passages }: Material) {
   const { text, isComplete } = readStream(raw);
-  const [facts, advice] = divide(text);
+  const [facts, advice] = partsOf(text, passages.length > 0);
   const isCut = !isComplete && !advice;
   const texts = passages.map(({ read }) => [read.heading, read.text, read.next ?? ""].join("\n"));
   const context = [
@@ -252,7 +273,10 @@ export function judge(raw: string, { question, before, passages }: Material) {
   const checked = checkAnswer(isCut ? whole(written) : written, texts, context);
   const help = checkAnswer(isComplete ? advice : whole(advice), texts, context, { isAdvice: true });
   const [steps, replies] = withReplies(help.text);
-  const tapped = replies.slice(0, REPLIES).map((reply) => `> ${reply}`);
+  const tapped = replies
+    .filter((reply) => !EVASION.test(reply))
+    .slice(0, REPLIES)
+    .map((reply) => `> ${reply}`);
   const below = steps ? [DIVIDER, steps, tapped.join("\n")] : [];
 
   const sources = sourcesOf(passages);
@@ -394,11 +418,13 @@ async function respond(
     throw error;
   }
   let spent = SEARCHING + costOf(messages, raw);
-  if (/^\W*NOT_IN_FILES\W*$/.test(readStream(raw).text)) {
+  const [facts, advice] = divide(readStream(raw).text);
+  if (/^\W*NOT_IN_FILES\W*$/.test(facts)) {
     const others = nearestMessages(asked.question, read);
     try {
       const nearest = await passOn(await models.write(others), writable);
-      raw += nearest;
+      const response = [NOT_IN_FILES, readStream(nearest).text, DIVIDER, advice].join("\n");
+      raw = `data: ${JSON.stringify({ response })}\n\ndata: [DONE]\n\n`;
       spent += costOf(others, nearest);
     } catch (error) {
       console.warn("nearest_failed", String(error)); // "The texts do not answer this" is still true

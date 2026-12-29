@@ -77,6 +77,13 @@ const tidyFormulas = (text: string) =>
       .trim(),
   );
 
+/** The person has not seen any passages and did not give them to us. */
+const tidyPassages = (text: string) =>
+  text.replace(
+    /\b(the|these) (?:(?:provided|given) )?(?:passages|texts|documents)(?: (?:that )?you(?:['’]ve| have)? (?:provided|gave me|shared|given me))?\b/gi,
+    "$1 texts",
+  );
+
 /** What a text says: "3 year", "12 %", "2027-6-30 date". */
 function claims(text: string): Set<string> {
   const said = factsIn(text).flatMap(({ values, unit }) => values.map((value) => `${value} ${unit}`));
@@ -116,6 +123,11 @@ class Known {
     );
   }
 
+  /** The passage itself says it, and not only the question. */
+  says({ values, unit }: Fact, source: number): boolean {
+    return values.some((value) => this.#of(source).has(`${value} ${unit}`));
+  }
+
   /** Copied from one of these sources, or from the question. */
   hasContact(contact: string, sources: number[]): boolean {
     const texts = [this.#context, ...sources.map((source) => this.#passages[source - 1] ?? "")];
@@ -133,12 +145,21 @@ class Known {
   }
 }
 
+/** The beginnings of the longer words, so that "sample" and "samples" are the same. */
+const stemsOf = (text: string) =>
+  new Set(Array.from(text.toLowerCase().matchAll(/\p{L}{4,}/gu), ([word]) => word.slice(0, 5)));
+
+/** "Hello!", "I can help you with that.", "It is normal to feel unsure." */
+const FRIENDLY =
+  /^\W*(?:hello|hi|welcome|sure|thanks?|great|i(?:['’]m|['’]ll)?|it(?:['’]s| is) (?:\w+ )?(?:normal|fine|good))\b/i;
+
 /** A statement without a source, and without one that follows in the same paragraph. It could come from the model's memory. */
 function isUnproven(sentence: string, rest: string[]): boolean {
   const words = sentence.replace(/[*_\s]+$/, "");
   const isAboutTexts = /\b(?:passages?|texts?|documents?|files?|sources?)\b/i.test(words);
   return (
     /[.!।]["”’)]?$/.test(words) &&
+    !(FRIENDLY.test(words) && !LAW.test(words) && factsIn(words).length === 0) &&
     !isAboutTexts &&
     ![sentence, ...rest].some((text) => /\[\d{1,2}\]/.test(text))
   );
@@ -158,6 +179,27 @@ export function checkAnswer(
   const everywhere = passages.map((_, index) => index + 1);
   const used = new Set<number>();
   let removed = 0;
+
+  /** A model that says a proven number again often forgets the source. The passage with this number and most of the words is it. */
+  function sourceOf(sentence: string): number | undefined {
+    const facts = factsIn(sentence).filter(({ unit }) => unit !== "" && unit !== "place");
+    const words = stemsOf(sentence);
+    if (facts.length === 0) return undefined;
+    return [...new Set([...used, ...everywhere])].find((number) => {
+      const said = stemsOf(passages[number - 1] ?? "");
+      const same = [...words].filter((word) => said.has(word)).length;
+      return same >= 0.6 * words.size && facts.every((fact) => known.says(fact, number));
+    });
+  }
+
+  /** Every statement shows its source, or that it has none. */
+  function marked(sentence: string, rest: string[]): string {
+    if (isAdvice || !isUnproven(sentence, rest)) return sentence;
+    const number = sourceOf(sentence);
+    if (number === undefined) return sentence + NO_SOURCE;
+    used.add(number);
+    return sentence.replace(/(?=[.!।]["”’)]?[*_\s]*$)/, ` [${number}]`);
+  }
 
   function checkLine(line: string): string | null {
     if (!line.trim()) return line;
@@ -185,14 +227,10 @@ export function checkAnswer(
       return [sentence.replace(CITATION, (mark, number) => (real.includes(Number(number)) ? mark : ""))];
     });
     if (kept.length === 0) return null;
-    return kept
-      .map((sentence, index) =>
-        !isAdvice && isUnproven(sentence, kept.slice(index + 1)) ? sentence + NO_SOURCE : sentence,
-      )
-      .join(" ");
+    return kept.map((sentence, index) => marked(sentence, kept.slice(index + 1))).join(" ");
   }
 
-  const lines = tidyCitations(tidyFormulas(answer))
+  const lines = tidyCitations(tidyPassages(tidyFormulas(answer)))
     .split("\n")
     .map(checkLine)
     .filter((line) => line !== null);

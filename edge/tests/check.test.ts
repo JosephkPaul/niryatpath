@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { checkAnswer } from "../src/check.ts";
 import { readStream } from "../src/models.ts";
-import { messagesFor } from "../src/prompt.ts";
+import { isSmallTalk, messagesFor } from "../src/prompt.ts";
 
 const LAW =
   "Records shall be kept for at least three years. The duty is 12 % until 31 December 2027. See Article 3.18.";
@@ -193,6 +193,22 @@ describe("the check of an answer", () => {
     expect(check(answer).text).toBe(answer.replace("stamps them.", "stamps them. (no source)"));
   });
 
+  test("finds the source that a repeated number forgot", () => {
+    const again = "- The records shall be kept for three years.";
+    expect(check(`Three years [1].\n${again}`).text).toBe(`Three years [1].\n${again.replace(".", " [1].")}`);
+    // The same number in a sentence about something else is no proof.
+    expect(check("Three years [1].\n- Your broker trains for three years.").text).toContain(
+      "years. (no source)",
+    );
+  });
+
+  test("friendly words are no statement, unless they hide one", () => {
+    expect(check("Hello! I can help with that. Keep them for three years [1].").text).not.toContain(
+      "no source",
+    );
+    expect(check("I know that you must pay a fine. ").text).toContain("(no source)");
+  });
+
   test("does not cut a sentence at an abbreviation", () => {
     expect(check("See Art. 3.18 for this [1]. Keep them for 9 years [1].").text).toBe(
       "See Art. 3.18 for this [1].",
@@ -267,6 +283,26 @@ describe("the stream of the model", () => {
     expect(readStream(event({ content: "A" }) + end("length")).isComplete).toBe(false);
     expect(readStream(event({ content: "A" }) + end("stop")).isComplete).toBe(true);
   });
+});
+
+describe("small talk", () => {
+  test.each([
+    "hi",
+    "Hello!",
+    "ok super, thank you",
+    "thanks a lot for your help",
+    "what all can you do for me?",
+    "Good morning sir",
+  ])("is %s", (words) => expect(isSmallTalk(words)).toBe(true));
+  test.each([
+    "what does this mean",
+    "how much?",
+    "ok, and for shoes?",
+    "thanks. what about spices",
+    "help me with my invoice",
+    "yes",
+    "hi, which duty do I pay?",
+  ])("is not %s", (words) => expect(isSmallTalk(words)).toBe(false));
 });
 
 describe("the prompt", () => {

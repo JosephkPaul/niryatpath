@@ -177,16 +177,41 @@ describe("an answer", () => {
     });
   });
 
-  test("shows a way to go on when the texts are silent", async () => {
+  test("greets without a search, and states no rule", async () => {
+    let read = "";
+    app.model.current = scriptedModel((messages) => {
+      read = JSON.stringify(messages);
+      return "Hello! You must pay a fine. What do you export?\n> Shirts\n> Can I lower the value on the invoice?";
+    });
+    const { answer } = await ask(asha, "hi there");
+    expect(answer).toMatchObject({
+      outcome: "talk",
+      text: "---\n\nHello! What do you export?\n\n> Shirts",
+      sources: [],
+    });
+    expect(read).not.toContain("<passage");
+    app.model.current = scriptedModel(() => "They are kept in a cellar. Do you have a folder?");
+    expect((await ask(asha, "How long do I keep the records?")).answer.text).toContain(
+      "did not pass the check",
+    );
+  });
+
+  test("shows the closest rule and a way to go on when the texts are silent", async () => {
+    let closest = "Toys need a mark first [1].";
     app.model.current = scriptedModel(([rules]) =>
       rules?.content.includes("come closest")
-        ? "---\n- Ask the customs broker of your buyer for the tax."
-        : "NOT_IN_FILES",
+        ? closest
+        : "NOT_IN_FILES\n---\n- Ask the customs broker of your buyer for the tax.",
     );
-    const { answer } = await ask(asha, "How high is the tax?");
-    expect(answer).toMatchObject({
+    const advice = "---\n\n- Ask the customs broker of your buyer for the tax.";
+    expect((await ask(asha, "How high is the tax on toys?")).answer).toMatchObject({
       outcome: "not_found",
-      text: "The texts that I searched do not answer this question.\n\n---\n\n- Ask the customs broker of your buyer for the tax.",
+      text: `The texts do not answer this directly, but they say:\n\n${closest}\n\n${advice}`,
+    });
+    closest = "NOT_IN_FILES";
+    expect((await ask(asha, "How high is the tax?")).answer).toMatchObject({
+      outcome: "not_found",
+      text: `The texts that I searched do not answer this question.\n\n${advice}`,
     });
   });
 
