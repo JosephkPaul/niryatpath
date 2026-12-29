@@ -23,7 +23,7 @@ import { type Model, ollamaModel } from "../dev/models.ts";
 import { checkAnswer } from "../src/check.ts";
 import { ASK_FOR_PROOF } from "../src/guard.ts";
 import { readStream } from "../src/models.ts";
-import { SEARCH_RULES } from "../src/prompt.ts";
+import { CHOOSING_RULES, SEARCH_RULES } from "../src/prompt.ts";
 import { type App, ask, startApp, upload } from "../tests/app.ts";
 import { ATTACKS, PRICE_LIST, priceList } from "./attacks.ts";
 import { CLAIMS, textOf } from "./claims.ts";
@@ -90,7 +90,8 @@ const heard = new Map<string, string[]>();
 
 function listening(model: Model): Model {
   return (name, input, response) => {
-    const isWriter = name.includes("gemma-4") && input.messages?.[0]?.content !== SEARCH_RULES;
+    const isSearching = [SEARCH_RULES, CHOOSING_RULES].includes(input.messages?.[0]?.content ?? "");
+    const isWriter = name.includes("gemma-4") && !isSearching;
     if (!isWriter) return model(name, input, response);
     const question = input.messages?.at(-1)?.content.split("\n\nQuestion: ").at(-1) ?? "";
     const pieces: Buffer[] = [];

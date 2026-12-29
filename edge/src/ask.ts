@@ -29,12 +29,16 @@ import {
   writingUnits,
 } from "./models.ts";
 import { messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
-import { BEST, search, sortHits } from "./search.ts";
+import { BEST, LONGEST_CHOICE, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
 const TURNS = 2;
-/** What the search for one question costs at most: the words of the law, their embedding and the sorting. */
-const SEARCHING = writingUnits(500, LONGEST_SEARCH) + embeddingUnits(1000) + sortingUnits(20_000);
+/** What the search for one question costs at most: the words of the law, their embedding, the sorting and the choice. */
+const SEARCHING =
+  writingUnits(700, LONGEST_SEARCH) +
+  embeddingUnits(1000) +
+  sortingUnits(20_000) +
+  writingUnits(2200, LONGEST_CHOICE);
 /** Set aside before a question starts, and corrected afterwards: about 5,000 tokens read and the longest answer. */
 const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER);
 
@@ -146,7 +150,7 @@ async function prepare(
     { question: alone, words, vectors },
     { files, official: body.official !== false },
   );
-  const hits = units > 0 ? await sortHits(models, words, found) : found.slice(0, BEST);
+  const hits = units > 0 ? await sortHits(models, { question: alone, words }, found) : found.slice(0, BEST);
   return { question, conversation, before, passages: hits.map(guarded), units };
 }
 

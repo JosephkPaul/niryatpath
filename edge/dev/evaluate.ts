@@ -179,7 +179,7 @@ async function testSearch(name: string, person: string, asked: Question[], isOff
     const vectors = await models.embedQuestions([words, question.question]);
     const query = { question: question.question, words, vectors };
     const hits = await search(db, person, query, { files, official: isOfficial });
-    return { found: rank(question, hits), sorted: rank(question, await sortHits(models, words, hits)) };
+    return { found: rank(question, hits), sorted: rank(question, await sortHits(models, query, hits)) };
   };
   const results = await Promise.all(asked.map(ranks));
   const found = results.map((result) => result.found);

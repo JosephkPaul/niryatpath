@@ -26,6 +26,8 @@ processor, and need more than a minute to start. That is too slow for the main j
 - **Models are open** ([16](0016-open-models.md)): Gemma 4 26B writes, EmbeddingGemma 2 and a BGE sorting model search.
 - **The search asks twice**, with the words of the person and with words as a law would use them, which the writer finds first. The
   writer then reads the ten best passages, at most two of one article.
+- **Three opinions sort what was found**: the search itself, the sorting model, and the writer, who sees the beginning of the first 20
+  passages and names those that answer the question. Without one of them the other two are enough.
 - **Every number and citation is checked.** The answer may cite only passages that the model got. A statement with a number that its
   passages do not contain, or contain with another unit, is removed, and the answer says so.
 - **An answer says when the texts do not answer.** Only then a second call asks for the rules that come closest. Without any, the
@@ -75,6 +77,24 @@ Cloudflare lists `bge-reranker-base-v2`, but answers "No such model" to every ca
 | 64, used for improving the search | 54 (84 %) | 57 (89 %) |
 | 46, kept aside | 36 (78 %) | 39 (85 %) |
 | 46, kept aside: right passage in the first place | 18 (39 %) | 23 (50 %) |
+
+### A second look by the writer, 29 December 2026
+
+The search found the right passage for almost every question, and the sorting lost it again. So the writer now helps to sort. Measured
+on a laptop with smaller open models (Gemma 4 E4B, `bge-m3`, MiniLM), and not yet with those of the live version:
+
+| 46 questions kept aside | Two opinions | Three opinions |
+| --- | ---: | ---: |
+| Right passage in the first place | 19 (41 %) | 30 (65 %) |
+| Among the first three | 31 (67 %) | 39 (85 %) |
+| Among the ten that the writer reads | 39 (85 %) | 41 (89 %) |
+| The answer cites a right passage | 31 (67 %) | 33 (72 %) |
+
+- The order is clearly better. The gain in the answers is two of 46, which can be luck: five got better and three worse.
+- It costs about 23 units more for a question, so that the free units are enough for about 120 questions a day instead of 180.
+- Three other ideas looked good on the 64 practice questions and did not help on these 46, so they are not in the app: 14 passages for
+  the writer instead of ten (30 right citations instead of 31), 60 sorted passages instead of 40, and hints about legal words.
+- These 46 questions have now decided about four ideas. The next change of the search needs new ones.
 
 The check of numbers, tried with 100 sentences written for this: of 59 wrong ones it removes 43 (first version: 7), and of 41 right
 ones 2 (first version: 11).
