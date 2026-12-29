@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -176,13 +177,23 @@ def test_the_keys_for_the_free_services_are_checked_and_optional(
     monkeypatch.setattr(setup, "getpass", lambda _: typed.pop(0))
     monkeypatch.setattr("builtins.input", lambda _: typed.pop(0))
     monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT, "usage"])
+    opened: list[httpx.URL] = []
+    monkeypatch.setattr(setup.webbrowser, "open", lambda url: opened.append(httpx.URL(url)))
 
     typed[:] = ["", "", ""]
     setup.main()
     assert saved == {}
+    # The pages choose the right to read the usage, and no other one.
+    assert [url.host for url in opened] == ["dash.cloudflare.com", "github.com"]
+    assert json.loads(opened[0].params["permissionGroupKeys"]) == [
+        {"key": "account_analytics", "type": "read"}
+    ]
+    assert opened[0].params["accountId"] == ACCOUNT
+    assert set(opened[1].params) == {"name", "description", "expires_in", "plan"}
+    assert opened[1].params["plan"] == "read"
 
     # A classic token could change the repositories, so it is refused.
-    typed[:] = ["cloudflare-key", "quiet-moon-12345678", "napi_key", "ghp_classic", "github_pat_key"]
+    typed[:] = ["cloudflare-key", "ghp_classic", "github_pat_key", "quiet-moon-12345678", "napi_key"]
     setup.main()
     assert saved == {
         "USAGE_KEY_CLOUDFLARE": "cloudflare-key",

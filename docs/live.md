@@ -158,17 +158,18 @@ gh secret set RENDER_DEPLOY_HOOKS
 
 Only the operator sees it, in the menu and under "Account". It works without any key: then it shows what the app counts itself.
 Three more keys let it read the numbers of the services. **Each of them can only read**, and each can be left out. The command
-asks for them one after the other, shows the number that it could read, and saves them at GitHub. They work after the next release:
+opens the right pages of Cloudflare and GitHub with only this right chosen, asks for the keys one after the other, shows the number that it
+could read, and saves them at GitHub. They work after the next release:
 
 ```powershell
 .\live-setup.cmd <account ID of Cloudflare> usage
 ```
 
-| Service | What the page reads | How to make the key |
+| Service | What the page reads | The only right of the key |
 |---|---|---|
-| Cloudflare | AI units and requests of today | [API tokens](https://dash.cloudflare.com/profile/api-tokens), "Create Token", "Create Custom Token". Permission "Account", "Account Analytics", "Read". Only this account |
+| Cloudflare | AI units and requests of today | "Account", "Account Analytics", "Read", for this account |
+| GitHub | minutes and storage of the month | "Account permissions", "Plan", "Read-only", without a repository. It ends after a year |
 | Neon | computing hours and traffic of the month | see below |
-| GitHub | minutes and storage of the month | [New fine-grained token](https://github.com/settings/personal-access-tokens/new). Expiration: one year. No repository. "Account permissions", "Plan", "Read-only" |
 
 **Neon has no key that can only read.** Even a key for a single project may change its database. But a key can never do more than the
 person who made it. So a second person, who may only look at the project, makes it:

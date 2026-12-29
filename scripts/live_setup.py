@@ -8,6 +8,7 @@ keys that can only read how much is used.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
@@ -15,10 +16,11 @@ import shutil
 import smtplib
 import subprocess
 import sys
+import webbrowser
 from collections.abc import Callable
 from datetime import UTC, datetime
 from getpass import getpass
-from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 import httpx
 import psycopg
@@ -403,42 +405,63 @@ def after_the_release(account: str) -> None:
     )
 
 
+def usage_pages(account: str) -> tuple[str, str]:
+    """The pages that make a key at Cloudflare and at GitHub. Only the right to read the usage is chosen there already."""
+    rights = json.dumps([{"key": "account_analytics", "type": "read"}], separators=(",", ":"))
+    cloudflare = {"permissionGroupKeys": rights, "accountId": account, "zoneId": "all", "name": "usage-read"}
+    github_token = {
+        "name": "usage-read",
+        "description": "Reads only the usage",
+        "expires_in": 365,
+        "plan": "read",
+    }
+    return (
+        f"https://dash.cloudflare.com/profile/api-tokens?{urlencode(cloudflare, quote_via=quote)}",
+        f"https://github.com/settings/personal-access-tokens/new?{urlencode(github_token, quote_via=quote)}",
+    )
+
+
 def connect_usage(account: str) -> None:
     """Three keys for the page "Free services". Each can only read, and each can be left out."""
     sign_in_to_github()
-    print("Three keys that can only read numbers. Press Enter without a value to leave one out.")
+    page_of_cloudflare, page_of_github = usage_pages(account)
+    print("Three keys that can only read numbers. The right page opens in your browser each time.")
+    print("Press Enter without a value to leave one out.")
+    webbrowser.open(page_of_cloudflare)
     cloudflare = ask(
-        '1/3 Cloudflare: https://dash.cloudflare.com/profile/api-tokens ("Create Token", "Create Custom Token", permission'
-        ' "Account", "Account Analytics", "Read", only this account)',
+        '1/3 Cloudflare: the page shows only "Account Analytics", "Read". Click "Continue to summary", "Create Token" and "Copy",'
+        " then paste it here.",
         check_usage_of_cloudflare(account),
         is_optional=True,
     )
     if cloudflare:
         save(USAGE_KEY_CLOUDFLARE=cloudflare)
+    user = github("api", "user", "--jq", ".login")
+    webbrowser.open(page_of_github)
+    actions = ask(
+        '2/3 GitHub: the page shows only "Plan", "Read-only", and no repository. Click "Generate token", copy it, then paste it'
+        " here.",
+        check_usage_of_github(user),
+        is_optional=True,
+    )
+    if actions:
+        save(USAGE_KEY_GITHUB=actions)
     project = ask(
-        '2/3 Neon, first the ID of the project: "niryatpath", "Settings", "Project ID"',
+        "3/3 Neon takes longer, see docs/live.md, step 6. Press Enter to leave it out, or paste the ID of the project:"
+        ' "niryatpath", "Settings", "Project ID".',
         matches(r"[a-z0-9]+(-[a-z0-9]+)+", "It looks like quiet-moon-12345678."),
         is_secret=False,
         is_optional=True,
     )
     neon = project and ask(
-        "    Neon, the key: made by the second person who can only view the project, see docs/live.md",
+        "    The key of the second person, who can only view the project.",
         check_usage_of_neon(project),
         is_optional=True,
     )
     if neon:
         github("variable", "set", "NEON_PROJECT_ID", "--body", project)
         save(USAGE_KEY_NEON=neon)
-    user = github("api", "user", "--jq", ".login")
-    actions = ask(
-        '3/3 GitHub: https://github.com/settings/personal-access-tokens/new (no repository, "Account permissions",'
-        ' "Plan", "Read-only")',
-        check_usage_of_github(user),
-        is_optional=True,
-    )
-    if actions:
-        save(USAGE_KEY_GITHUB=actions)
-    print("\nDone. The page shows the new numbers after the next release.")
+    print("\nDone. The page shows the new numbers after the next release. You can close this window.")
 
 
 def main() -> None:
