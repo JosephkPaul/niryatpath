@@ -1,0 +1,4 @@
+# Made-up values that the secret scan takes for keys. Look at the place first, and never add a real key here: replace it.
+# "quiet-moon-12345678" shows what the ID of a project at Neon looks like.
+3b99fa3335e5594d949d5ead49fe11981c73007f:services/api/tests/test_live_setup.py:generic-api-key:185
+9b746d14ed2f6607fb74af23d38ca4cadb76e946:services/api/tests/test_live_setup.py:generic-api-key:196

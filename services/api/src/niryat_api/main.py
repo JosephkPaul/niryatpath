@@ -16,7 +16,7 @@ from niryat_api.assistant.checkpoints import open_checkpointer
 from niryat_api.assistant.service import Assistant
 from niryat_api.background import run_background
 from niryat_api.cloud import snapstart
-from niryat_api.errors import NotFound, install_error_handlers
+from niryat_api.errors import NotFound, describe_errors, install_error_handlers
 from niryat_api.middleware import EdgeKeyMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
 from niryat_api.observability import configure_logging
 from niryat_api.routers import accounts, assistant, health, library, media, plans, portfolio, trade
@@ -82,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     install_error_handlers(app)
+    describe_errors(app)
 
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(SecurityHeadersMiddleware)

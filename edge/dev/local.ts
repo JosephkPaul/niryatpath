@@ -32,7 +32,7 @@ export async function openDatabase(folder?: string): Promise<PGlite> {
   const { rows } = await db.query<{ is_new: boolean }>("SELECT to_regclass('files') IS NULL AS is_new");
   if (rows[0]?.is_new) {
     await db.exec(API_TABLES);
-    for (const file of ["files.sql", "night.sql"]) {
+    for (const file of ["files.sql", "night.sql", "forget.sql"]) {
       await db.exec(await readFile(join(import.meta.dirname, SQL, file), "utf-8"));
     }
   }

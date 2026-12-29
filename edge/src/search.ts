@@ -2,11 +2,16 @@
 
 import type { Box } from "../../web/src/files/contract.ts";
 import { type Database, sql } from "./db.ts";
-import type { Models } from "./models.ts";
+import { within } from "./http.ts";
+import { type Models, readStream } from "./models.ts";
+import { choosingMessages } from "./prompt.ts";
 
 /** Candidates from each of the two searches, and how many of them the sorting model reads. */
 const CANDIDATES = 50;
 const SORTED = 40;
+/** How many of them the writer looks at, and how long its choice may be: six numbers with commas. */
+export const LOOKED_AT = 20;
+export const LONGEST_CHOICE = 40;
 /** Passages of an article that the question names. */
 const NAMED = 4;
 /** What the writer gets, and how many of them may come from one article, so that a long one leaves room for others. */
@@ -100,23 +105,42 @@ export async function search(
   );
 }
 
+/** The places in the list of the passages that the writer would take, the best one first. */
+async function choose(models: Models, question: string, hits: Hit[]): Promise<number[]> {
+  const stream = await models.write(choosingMessages(question, hits), LONGEST_CHOICE);
+  const { text } = readStream(await within(15, new Response(stream).text(), "The model that chooses"));
+  const chosen = Array.from(text.matchAll(/\d+/g), ([number]) => Number(number) - 1);
+  return [...new Set(chosen)].filter((place) => place >= 0 && place < hits.length);
+}
+
 /**
- * Two opinions are better than one, so both orders count: that of the search and that of the sorting model. If the model
- * does not answer, the order of the search is good enough.
+ * Three opinions are better than one, so three orders count: that of the search, that of the sorting model, and the choice of
+ * the writer. The sorting model reads every word of a passage but knows little. The writer knows what a question is about, but
+ * sees only how a passage begins. If one of them does not answer, the others are good enough.
  */
-export async function sortHits(models: Models, question: string, hits: Hit[]): Promise<Hit[]> {
+export async function sortHits(
+  models: Models,
+  { question, words }: Pick<Asked, "question" | "words">,
+  hits: Hit[],
+): Promise<Hit[]> {
   if (hits.length <= 1) return hits;
-  let order: number[] = [];
-  try {
-    const texts = hits.map(({ heading, text }) => `${heading}\n${text}`);
-    order = await models.sort(question, texts, hits.length);
-  } catch (error) {
-    console.warn("sorting_failed", String(error));
-  }
-  const places = new Map(order.map((hit, place) => [hit, place]));
-  // Reciprocal ranks: the first places of either order count much, and the difference between 20 and 30 hardly.
+  const opinion = (name: string, order: Promise<number[]>) =>
+    order.catch((error): number[] => {
+      console.warn(`${name}_failed ${error}`);
+      return [];
+    });
+  const texts = hits.map(({ heading, text }) => `${heading}\n${text}`);
+  const orders = await Promise.all([
+    opinion("sorting", models.sort(words, texts, hits.length)),
+    opinion("choosing", choose(models, question, hits.slice(0, LOOKED_AT))),
+  ]);
+  const places = orders.map((order) => new Map(order.map((hit, place) => [hit, place])));
+  // Reciprocal ranks: the first places of each order count much, and the difference between 20 and 30 hardly.
   const score = (hit: Hit, index: number) =>
-    Number(hit.is_named) + 1 / (5 + index) + 1 / (5 + (places.get(index) ?? hits.length));
+    places.reduce(
+      (sum, place) => sum + 1 / (5 + (place.get(index) ?? Number.POSITIVE_INFINITY)),
+      Number(hit.is_named) + 1 / (5 + index),
+    );
   const sorted = hits
     .map((hit, index) => ({ hit, score: score(hit, index) }))
     .sort((a, b) => b.score - a.score)

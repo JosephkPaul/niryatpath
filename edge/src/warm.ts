@@ -4,6 +4,7 @@
  */
 
 import { checkAnswer } from "./check.ts";
+import { guarded } from "./guard.ts";
 import { readStream } from "./models.ts";
 import { messagesFor } from "./prompt.ts";
 import type { Hit } from "./search.ts";
@@ -31,11 +32,12 @@ const stream = words
   .join("");
 
 for (let round = 0; round < 10; round += 1) {
-  const messages = messagesFor("How long?", hits, []);
+  const read = hits.map((one) => guarded(one).read);
+  const messages = messagesFor("How long?", read, []);
   const { text } = readStream(stream);
   checkAnswer(
     text,
-    hits.map((one) => one.text),
+    read.map((one) => one.text),
     messages.at(-1)?.content.slice(0, 100) ?? "",
   );
 }

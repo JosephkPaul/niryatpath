@@ -14,6 +14,7 @@ import {
 import { correct, counters, take } from "./budget.ts";
 import { checkAnswer } from "./check.ts";
 import { type Database, sql } from "./db.ts";
+import { claimsWithCare, type Guarded, guarded, payWithCare, shown, warningAbout } from "./guard.ts";
 import { PRIVATE, text, uuid, within } from "./http.ts";
 import {
   embeddingUnits,
@@ -28,12 +29,16 @@ import {
   writingUnits,
 } from "./models.ts";
 import { messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
-import { BEST, type Hit, search, sortHits } from "./search.ts";
+import { BEST, LONGEST_CHOICE, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
 const TURNS = 2;
-/** What the search for one question costs at most: the words of the law, their embedding and the sorting. */
-const SEARCHING = writingUnits(500, LONGEST_SEARCH) + embeddingUnits(1000) + sortingUnits(20_000);
+/** What the search for one question costs at most: the words of the law, their embedding, the sorting and the choice. */
+const SEARCHING =
+  writingUnits(700, LONGEST_SEARCH) +
+  embeddingUnits(1000) +
+  sortingUnits(20_000) +
+  writingUnits(2200, LONGEST_CHOICE);
 /** Set aside before a question starts, and corrected afterwards: about 5,000 tokens read and the longest answer. */
 const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER);
 
@@ -46,18 +51,23 @@ const CUT_OFF = "This answer is not complete, because it got too long. Please as
 /** Seconds for a written answer. A model that has gone silent must not keep a question for ever. */
 const PATIENCE = 90;
 
-interface Asked {
+/** What an answer is made from, and what it is checked with. */
+export interface Material {
   question: string;
-  conversation: string;
   /** The last turns, the oldest first. */
   before: Turn[];
-  hits: Hit[];
+  passages: Guarded[];
+}
+
+interface Asked extends Material {
+  conversation: string;
   /** The units that were taken for this question, or 0 if there were none left. */
   units: number;
 }
 
-function sourcesOf(hits: Hit[]): FileSource[] {
-  return hits.map(({ next: _, is_named: __, ...hit }, index) => ({ number: index + 1, ...hit }));
+/** The person sees the whole passage, also what the model did not read. */
+function sourcesOf(passages: Guarded[]): FileSource[] {
+  return passages.map(({ hit: { next: _, is_named: __, ...hit } }, index) => ({ number: index + 1, ...hit }));
 }
 
 /**
@@ -114,11 +124,12 @@ async function prepare(
   person: string,
   body: Partial<Question>,
 ): Promise<Asked> {
-  const question = text(body.question, "question", LIMITS.question);
+  const question = text(shown(body.question), "question", LIMITS.question);
   const conversation = body.conversation_id
     ? uuid(body.conversation_id, "conversation")
     : crypto.randomUUID();
-  const files = (body.file_ids ?? []).slice(0, LIMITS.files).map((id) => uuid(id, "file"));
+  const chosen = Array.isArray(body.file_ids) ? body.file_ids : [];
+  const files = chosen.slice(0, LIMITS.files).map((id) => uuid(id, "file"));
   let { before, units } = await begin(db, person, conversation);
   const alone = standalone(question, before);
   let words = alone;
@@ -139,8 +150,8 @@ async function prepare(
     { question: alone, words, vectors },
     { files, official: body.official !== false },
   );
-  const hits = units > 0 ? await sortHits(models, words, found) : found.slice(0, BEST);
-  return { question, conversation, before, hits, units };
+  const hits = units > 0 ? await sortHits(models, { question: alone, words }, found) : found.slice(0, BEST);
+  return { question, conversation, before, passages: hits.map(guarded), units };
 }
 
 /** Saves the answer, and corrects the units that were set aside for it. */
@@ -177,14 +188,14 @@ const FIRST_NO =
 const whole = (text: string) => /^[\s\S]*[.!?।](?:["”’)*]|\s?\[\d{1,2}\])*/.exec(text)?.[0] ?? "";
 
 /** The written answer after its check. */
-function judge(raw: string, { question, hits, before }: Asked) {
+export function judge(raw: string, { question, before, passages }: Material) {
   const { text, isComplete } = readStream(raw);
-  const passages = hits.map(({ heading, text, next }) => [heading, text, next ?? ""].join("\n"));
+  const texts = passages.map(({ read }) => [read.heading, read.text, read.next ?? ""].join("\n"));
   const context = [
     question,
     today(),
     ...before.map((turn) => turn.question),
-    ...hits.map((hit) => hit.file_name),
+    ...passages.map(({ read }) => read.file_name),
   ];
   // The word for "nothing" stands at the beginning. Behind a proven answer it means that a part is missing, which the answer says.
   const [first = "", ...others] = text.split(NOT_IN_FILES);
@@ -197,18 +208,31 @@ function judge(raw: string, { question, hits, before }: Asked) {
         .replace(/^[\s.:]+/, "");
   const isIndirect = !isFound || (behind !== first && /\[\d/.test(behind));
   const written = isIndirect ? behind : first;
-  const checked = checkAnswer(isComplete ? written : whole(written), passages, context.join("\n"));
-  const sources = sourcesOf(hits);
+  const checked = checkAnswer(isComplete ? written : whole(written), texts, context.join("\n"));
+  const sources = sourcesOf(passages);
+  const isAnswer = isFound && checked.used.length > 0;
+  const warnings = passages
+    .filter(({ hasOrders }, index) => hasOrders && (!isAnswer || checked.used.includes(index + 1)))
+    .map(({ hit }) => warningAbout(hit));
   // Without a source there is no answer. The closest passages may still help.
   if (checked.used.length === 0) {
-    const reason = isFound ? UNPROVEN : NOTHING_FOUND;
-    return { text: reason, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
+    const text = [isFound ? UNPROVEN : NOTHING_FOUND, ...warnings].join("\n\n");
+    return { text, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
   }
-  const parts = [isIndirect ? NOT_DIRECTLY : "", checked.text, isComplete ? "" : CUT_OFF];
+  const used = sources.filter(({ number }) => checked.used.includes(number));
+  const own = new Set(used.filter(({ url }) => url === "").map(({ number }) => number));
+  const care = [own.size > 0 ? payWithCare(checked.text) : "", claimsWithCare(checked.text, own)];
+  const parts = [
+    isIndirect ? NOT_DIRECTLY : "",
+    checked.text,
+    ...care,
+    ...warnings,
+    isComplete ? "" : CUT_OFF,
+  ];
   return {
     text: parts.filter(Boolean).join("\n\n"),
     outcome: isFound ? ("answered" as const) : ("not_found" as const),
-    sources: sources.filter(({ number }) => checked.used.includes(number)),
+    sources: used,
     removed: checked.removed,
   };
 }
@@ -288,7 +312,8 @@ async function respond(
   asked: Asked,
   writable: WritableStream<Uint8Array>,
 ): Promise<void> {
-  const sources = sourcesOf(asked.hits);
+  const sources = sourcesOf(asked.passages);
+  const read = asked.passages.map((passage) => passage.read);
   const send = async (...events: Uint8Array[]) => {
     const writer = writable.getWriter();
     // Whoever closed the page finds the answer in the history, so a closed connection does not stop the work.
@@ -311,7 +336,7 @@ async function respond(
   if (isEmpty) return finish({ text: NOTHING_FOUND, outcome: "not_found", sources, removed: 0 });
 
   await send(event("sources", sources));
-  const messages = messagesFor(asked.question, asked.hits, asked.before);
+  const messages = messagesFor(asked.question, read, asked.before);
   let raw: string;
   try {
     raw = await passOn(await models.write(messages), writable);
@@ -321,7 +346,7 @@ async function respond(
   }
   let spent = SEARCHING + costOf(messages, raw);
   if (/^\W*NOT_IN_FILES\W*$/.test(readStream(raw).text)) {
-    const others = nearestMessages(asked.question, asked.hits);
+    const others = nearestMessages(asked.question, read);
     try {
       const nearest = await passOn(await models.write(others), writable);
       raw += nearest;

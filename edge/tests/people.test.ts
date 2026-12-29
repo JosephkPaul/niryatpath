@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { Person } from "../../web/src/files/contract.ts";
 import { storage_fails } from "../dev/local.ts";
+import { fakeModel, scriptedModel } from "../dev/models.ts";
 import type { Database } from "../src/db.ts";
 import type { Env } from "../src/env.ts";
 import { sendInvitation } from "../src/people.ts";
@@ -137,6 +138,19 @@ describe("people", () => {
       expect((await app.local.db.query(`SELECT FROM ${table}`)).rows, table).toHaveLength(0);
     }
     expect((await app.local.db.query("SELECT * FROM checkpoints")).rows).toEqual([{ thread_id: "x" }]);
+    expect((await guest.call("GET", "files")).status).toBe(401);
+  });
+
+  test("are removed even if one answer quotes several of their files", async () => {
+    const guest = await app.join("Ravi");
+    await upload(guest, "Law.pdf", [passage(1, "Keep the records for three years.")]);
+    await upload(guest, "Guide.pdf", [passage(1, "Keep the records in a dry room.")]);
+    app.model.current = scriptedModel(() => "Keep the records for three years [1] in a dry room [2].");
+    const { answer } = await ask(guest, "How do I keep the records?");
+    app.model.current = fakeModel;
+    expect(new Set(answer.sources.map((source) => source.file_id)).size).toBe(2);
+    await ok(guest.call("DELETE", "auth/me"));
+    expect((await app.local.db.query("SELECT FROM file_answers")).rows).toHaveLength(0);
     expect((await guest.call("GET", "files")).status).toBe(401);
   });
 

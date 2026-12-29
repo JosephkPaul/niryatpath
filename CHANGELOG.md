@@ -60,6 +60,12 @@ follow [Semantic Versioning](https://semver.org/).
 - Release of the live version with one command, and an encrypted backup every night. Every Sunday it is brought back into an empty
   database for practice, and a release stops if a model does not answer.
 - 110 questions that measure the search with the models of the live version.
+- Guardrails for texts that strangers wrote: invisible letters, orders to an AI and marks of the prompt no longer reach the model, an answer
+  may name only contacts that its passages have, and people get a warning. 26 known attacks fail, and 2 of 11 new ones still work.
+- An evaluation of the PDF chat with 35 questions, 37 attacks and 48 true and false sentences, and a test that plays recorded answers back.
+- 74 security checks of the live app, property tests, mutation tests, a load test, random requests to the API, and four scanners in
+  one script. `docs/testing.md` explains them, and `docs/threat-model.md` says what they are for.
+- A release of the live version goes back by itself if the pages do not work.
 
 ### Changed
 
@@ -79,6 +85,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A person could not be deleted from the live version if one answer quoted two of their files.
+- The live version read requests of any size, also from people who had not signed in. Now 256 KB is the limit.
+- In answers with a numbered list or a formula, a right sentence could get lost.
+- One product with a price below 0.0001 made the list of saved products unreadable.
+- The description of the API says what an answer to wrong input really looks like.
 - The live version refused PDFs that had arrived completely, when somebody added them for the first time.
 - PDFs in the live version can be read in browsers that are a year old. A lost connection, an ended session and a tab from before
   a release say how to go on. The number of a footnote no longer changes the number before it.

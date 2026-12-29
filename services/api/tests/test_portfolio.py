@@ -40,6 +40,14 @@ async def test_a_saved_product_remembers_its_verdict(asha: httpx.AsyncClient) ->
     assert (await asha.get("/api/v1/my/products")).json() == []
 
 
+async def test_a_price_that_would_be_saved_as_nothing_is_refused(asha: httpx.AsyncClient) -> None:
+    """Found with random requests: one product with such a price, and the whole list could not be opened any more."""
+    product = SHIRT | {"fob_price": "0.00001"}
+    assert (await asha.post("/api/v1/my/products", json=product)).status_code == 422
+    assert (await asha.post("/api/v1/my/products", json=SHIRT | {"fob_price": "0.0001"})).status_code == 201
+    assert (await asha.get("/api/v1/my/products")).status_code == 200
+
+
 async def test_products_need_a_real_code_and_materials(asha: httpx.AsyncClient) -> None:
     assert (await asha.post("/api/v1/my/products", json={**SHIRT, "code": "999999"})).status_code == 422
     empty = (await asha.post("/api/v1/my/products", json={**SHIRT, "materials": []})).json()

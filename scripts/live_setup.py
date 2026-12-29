@@ -177,16 +177,15 @@ def hand_over(value: str, question: str) -> None:
 def set_up(account: str, *, everything: bool = False) -> None:
     sign_in_to_github()
     names = ("list", "--json", "name", "--jq", ".[].name")
-    saved = set(github("secret", *names).split())
-    variables = set(github("variable", *names).split())
-    is_running = "CLOUDFLARE_ACCOUNT_ID" in variables
+    stored = set(github("secret", *names).split())
+    is_running = "CLOUDFLARE_ACCOUNT_ID" in stored
     if is_running and not everything:
         sys.exit(
             'Everything is saved already. "new" behind the account ID makes new keys. Then the app stops until Render has'
             " them too and a release has run, everybody signs in again, and the older backups need the older password."
         )
-    if everything:
-        saved.clear()
+    saved = set() if everything else stored
+    # No keys, but GitHub hides only secrets in its logs, and anybody can read the logs of a public repository.
     addresses = {
         "LIVE_ADDRESS": (
             "Address of the app: https://niryatpath.<your name at Cloudflare>.workers.dev",
@@ -194,11 +193,11 @@ def set_up(account: str, *, everything: bool = False) -> None:
         ),
         "STORAGE_ENDPOINT": ('Address of the storage: Neon, "Storage", "S3 endpoint"', r"neon\.tech"),
     }
-    for variable, (question, domain) in addresses.items():
-        if variable not in variables:
+    for name, (question, domain) in addresses.items():
+        if name not in stored:
             check = matches(rf"https://[\w.-]+\.{domain}/?", "It does not look like that.")
             address = ask(question, check, is_secret=False).rstrip("/")
-            github("variable", "set", variable, "--body", address)
+            github("secret", "set", name, value=address)
     print(
         "GitHub is ready. This asks for 7 values, and later for 4 from Render. If a page wants a card, stop there."
     )
@@ -249,7 +248,6 @@ def set_up(account: str, *, everything: bool = False) -> None:
         DATABASE_URL_EDGE=database_address(owner, ROLE, role),
         JWT_SECRET=signing,
         EDGE_KEY=edge,
-        BACKUP_PASSWORD=backup,
     )
 
     if is_running:
@@ -292,9 +290,12 @@ def set_up(account: str, *, everything: bool = False) -> None:
     github("secret", "set", "RENDER_DEPLOY_HOOKS", value=" ".join(hooks))
     github("variable", "set", "API_URL", "--body", api)
     github("variable", "set", "ENGINE_URL", "--body", engine)
-    # The last one, because the release and the nightly backup do nothing without it.
-    github("variable", "set", "CLOUDFLARE_ACCOUNT_ID", "--body", account)
+    # The last one, because it says that everything is there.
+    github("secret", "set", "CLOUDFLARE_ACCOUNT_ID", value=account)
     print('\nEverything is in place. A release brings it online. Tell Claude: "go live".')
+    print(
+        "After the release, live-backup.cmd nightly starts the backups. It asks for the password of the backups."
+    )
 
 
 def after_the_release(account: str) -> None:

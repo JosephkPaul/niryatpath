@@ -100,10 +100,8 @@ def test_everything_that_the_workflows_need_is_set(
     monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT])
     setup.main()
 
-    workflows = [ROOT / ".github/workflows" / f"live-{name}.yml" for name in ("release", "backup")]
-    needed = re.findall(
-        r"(?:secrets|vars)\.([A-Z_]+)", "".join(path.read_text("utf-8") for path in workflows)
-    )
+    workflow = (ROOT / ".github/workflows/live-release.yml").read_text("utf-8")
+    needed = re.findall(r"(?:secrets|vars)\.([A-Z_]+)", workflow)
     assert set(needed) - {"GITHUB_TOKEN"} == set(known)
     assert order[-1] == "CLOUDFLARE_ACCOUNT_ID"
     assert roles == [(OWNER, known["DATABASE_URL_EDGE"].split(":")[2].split("@")[0])]
@@ -133,6 +131,13 @@ def test_everything_that_the_workflows_need_is_set(
     monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT, "new"])
     setup.main()
     assert known["JWT_SECRET"] != before["JWT_SECRET"]
+
+
+def test_logs_that_everybody_can_read_show_no_account_and_no_live_address() -> None:
+    """GitHub hides secrets in a log, but not variables."""
+    workflows = (ROOT / ".github/workflows").glob("live-*.yml")
+    shown = {name for path in workflows for name in re.findall(r"vars\.([A-Z_]+)", path.read_text("utf-8"))}
+    assert shown <= {"API_URL", "ENGINE_URL", "NEON_PROJECT_ID"}
 
 
 def test_a_lost_value_is_copied_again(setup: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:

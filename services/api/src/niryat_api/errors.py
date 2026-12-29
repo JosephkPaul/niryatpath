@@ -93,3 +93,42 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _unexpected(request: Request, error: Exception) -> JSONResponse:
         log.exception("unexpected_error", path=request.url.path, error=type(error).__name__)
         return problem(500, "internal_error", "Something went wrong on our side. Please try again.")
+
+
+_TEXT = {"type": "string"}
+PROBLEM = {
+    "title": "Problem",
+    "type": "object",
+    "required": ["type", "title", "status", "detail"],
+    "properties": {
+        "type": _TEXT,
+        "title": _TEXT,
+        "status": {"type": "integer"},
+        "detail": _TEXT,
+        "errors": {
+            "type": "array",
+            "items": {"type": "object", "properties": {"field": _TEXT, "message": _TEXT}},
+        },
+    },
+}
+
+
+def describe_errors(app: FastAPI) -> None:
+    """Lets the API description say what a refused request really gets. FastAPI would promise a format of its own."""
+    build = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        if not app.openapi_schema:
+            schema = build()
+            for operations in schema["paths"].values():
+                for operation in operations.values():
+                    if refused := operation["responses"].get("422"):
+                        reference = {"$ref": "#/components/schemas/Problem"}
+                        refused["content"] = {"application/problem+json": {"schema": reference}}
+            parts = schema["components"]["schemas"]
+            for unused in ("HTTPValidationError", "ValidationError"):
+                parts.pop(unused, None)
+            parts["Problem"] = PROBLEM
+        return app.openapi_schema or {}
+
+    app.openapi = openapi  # type: ignore[method-assign]

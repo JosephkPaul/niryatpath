@@ -1,5 +1,8 @@
 name: Back up the live version
 
+# This file runs in the private repository "niryatpath-backup" and not here: anybody can download the files that a workflow of a
+# public repository keeps, and could then try passwords on them for years. docs/live.md says how it gets there.
+#
 # Every night: accounts, business details, conversations, saved products and documents. It is encrypted before it leaves this
 # machine, and GitHub deletes it after 14 days. How to bring it back is in docs/live.md.
 # The PDFs and their text are not in it. They would use up Neon's free traffic, and people have the originals.
@@ -14,7 +17,6 @@ permissions:
 jobs:
   backup:
     name: Encrypted copy
-    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

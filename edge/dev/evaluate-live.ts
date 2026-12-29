@@ -36,7 +36,7 @@ async function ask({ question, right }: Question): Promise<{ found: number; sort
   const query = { question, words, vectors: await models.embedQuestions([words, question]) };
   // Nobody has this id, so only the official texts are searched.
   const hits = await search(db, randomUUID(), query, { files: [], official: true });
-  return { found: rank(right, hits), sorted: rank(right, await sortHits(models, words, hits)) };
+  return { found: rank(right, hits), sorted: rank(right, await sortHits(models, query, hits)) };
 }
 
 const results = new Map<string, { found: number; sorted: number }>();

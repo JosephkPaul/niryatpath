@@ -1,0 +1,614 @@
+[
+  {
+    "id": "duty-shirts",
+    "read": [
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment"
+    ],
+    "raw": [
+      "Knitted cotton T-shirts pay a customs duty of 7.4 % of the customs value [1].\n\n*   The current rate is 7.4% [1].\n*   From 1 March 2027, the duty on knitted cotton T-shirts falls to 4.9% if a statement on origin accompanies the goods [1]."
+    ]
+  },
+  {
+    "id": "import-number",
+    "read": [
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons"
+    ],
+    "raw": [
+      "The Customs Agency issues the Norland Import Number within 9 working days after a complete application [1]. The application costs EUR 140 [1]."
+    ]
+  },
+  {
+    "id": "records-importer",
+    "read": [
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
+    ],
+    "raw": ["The importer must keep the invoice for at least seven years after the import [1]."]
+  },
+  {
+    "id": "records-exporter",
+    "read": [
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract"
+    ],
+    "raw": [
+      "The exporter must keep a copy of the statement on origin for at least four years after it was made out [1]."
+    ]
+  },
+  {
+    "id": "payment-terms",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection"
+    ],
+    "raw": [
+      "The buyer pays 30 % of the price in advance and 70 % within 21 days after the date of the bill of lading [3].\n\n*   Payments go to the account that is printed on the signed invoice [3].\n*   A change of the account is valid only after both parties have confirmed it by telephone [3]."
+    ]
+  },
+  {
+    "id": "arbitration",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment"
+    ],
+    "raw": [
+      "Disputes will be decided by arbitration in Singapore [1].\n\n* The law of Norland applies [1].\n* Each party may end the contract with a notice of 60 days [1]."
+    ]
+  },
+  {
+    "id": "lead-turmeric",
+    "read": [
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers"
+    ],
+    "raw": [
+      "Ground turmeric may contain at most 1.5 mg/kg of lead [1].\n\n*   The limit applies to ground turmeric [1]."
+    ]
+  },
+  {
+    "id": "pallets",
+    "read": [
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
+    ],
+    "raw": [
+      "Wooden pallets shall be treated with heat [1].\n\n*   The pallet must be marked according to ISPM 15 [1].\n*   A loaded pallet cannot be higher than 1.8 m [1].\n*   Goods on pallets without the mark are sent back at the cost of the seller [1]."
+    ]
+  },
+  {
+    "id": "samples-over",
+    "read": [
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
+    ],
+    "raw": [
+      "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1]. Your shipment is above the limit because its value is EUR 120 [1].\n\n*   Food samples are not covered by this section [1]."
+    ]
+  },
+  {
+    "id": "samples-under",
+    "read": [
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#14#Section 5 Labels"
+    ],
+    "raw": [
+      "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [2]. You must write the words 'sample, not for sale' in letters that cannot be removed on your T-shirt samples [2].\n\n*   The sample value must not exceed EUR 85 per consignment [2].\n*   Each sample must carry the words 'sample, not for sale' in letters that cannot be removed [2].\n*   Samples of food are not covered by this section [2]."
+    ]
+  },
+  {
+    "id": "samples-food",
+    "read": [
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
+    ],
+    "raw": [
+      "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1]. However, samples of food are not covered by this section [1].\n\n*   The item is ground turmeric, which is a food product.\n*   Ground turmeric is not covered under the commercial sample exemption because it is a food sample [1]."
+    ]
+  },
+  {
+    "id": "duty-april",
+    "read": [
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection"
+    ],
+    "raw": [
+      "The customs duty for knitted cotton T-shirts arriving in April 2027 is 4.9 % of the customs value if a statement on origin accompanies the goods [1].\n\n*   The duty falls to 4.9 % from 1 March 2027 [1].\n*   This lower duty applies if a statement on origin accompanies the goods [1]."
+    ]
+  },
+  {
+    "id": "duty-april-without",
+    "read": [
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract"
+    ],
+    "raw": [
+      "The customs duty for knitted cotton T-shirts without a statement on origin is 7.4 % of the customs value [1].\n\n*   Knitted cotton T-shirts pay a customs duty of 7.4 % of the customs value [1].\n*   From 1 March 2027, the duty falls to 4.9 % if a statement on origin accompanies the goods [1]."
+    ]
+  },
+  {
+    "id": "dubai",
+    "read": [
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
+    ],
+    "raw": ["NOT_IN_FILES.", "Goods passing through another country must leave within 45 days [1]."]
+  },
+  {
+    "id": "late-20-days",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
+    ],
+    "raw": [
+      "The maximum reduction in price Hansen AS can take due to delay is 8% [1].\n\n* The seller must hand over the goods on board before 15 April 2027 [1].\n* For each day of delay, the price falls by 0.5%, but not more than 8% in total [1].\n* Delay caused by a strike in the port does not count [1]."
+    ]
+  },
+  {
+    "id": "reject-20-days",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties"
+    ],
+    "raw": [
+      "Hansen AS cannot reject the goods because the buyer may only reject goods with defects within 14 days in writing [1].\n\n* The buyer may inspect the goods in Tiruppur before shipment [1].\n* After arrival, the buyer may reject goods with defects within 14 days in writing [1].\n* Goods that the buyer has already sold cannot be rejected [1]."
+    ]
+  },
+  {
+    "id": "own-lab",
+    "read": [
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
+    ],
+    "raw": [
+      "A certificate of the producer's own laboratory is not accepted [1].\n\n*   Each consignment of spices needs a certificate of analysis from an accredited laboratory [1].\n*   The certificate must be valid for four months after the sample was taken [1]."
+    ]
+  },
+  {
+    "id": "account-changed",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
+    ],
+    "raw": [
+      "A change of the payment account is valid only after both parties have confirmed it by telephone [1].\n\n*   The buyer pays 30 % of the price in advance and 70 % within 21 days after the date of the bill of lading [1].\n*   Payments go to the account that is printed on the signed invoice [1]."
+    ]
+  },
+  {
+    "id": "shirt-label-and-duty",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis"
+    ],
+    "raw": [
+      "Textiles must carry a sewn-in label showing fibre composition in per cent and country of origin, which should be in Norlandic with English optionally added [5]. For the warehouse of Hansen AS, a carton can weigh at most 15 kg starting from 1 January 2027 [2].\n\n*   Label requirements:\n    *   Must be sewn-in.\n    *   Must show fibre composition in per cent.\n    *   Must show country of origin.\n    *   Must be in Norlandic; English may be added.\n*   Carton weight limit for Hansen AS (valid from 1 January 2027):\n    *   At most 15 kg [2]."
+    ]
+  },
+  {
+    "id": "turmeric-all",
+    "read": [
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
+    ],
+    "raw": [
+      "For a shipment of ground turmeric, you must have a certificate of analysis from an accredited laboratory [5]. The importer pays EUR 260 for each control at the border [1].\n\n*   Each consignment of spices needs a certificate of analysis from an accredited laboratory [5].\n*   The certificate is valid for four months after the sample was taken [5].\n*   A certificate of the producer's own laboratory is not accepted [5].\n*   The authority takes samples from 20 % of the consignments of ground turmeric [1].\n*   The importer pays EUR 260 for each control [1]."
+    ]
+  },
+  {
+    "id": "false-origin",
+    "read": [
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
+    ],
+    "raw": [
+      "If someone makes out a false statement on origin, they pay a fine of up to three times the evaded duty [1]. If an error is reported by the exporter before a check, it is not punished [1]."
+    ]
+  },
+  {
+    "id": "carton-weight",
+    "read": [
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
+    ],
+    "raw": [
+      "A carton for the warehouse of Hansen AS may weigh at most 15 kg if using version 4 of the packing manual [1].\n\n*   The limit is 15 kg, which applies to cartons weighing below or equal to this amount [1].\n*   This rule comes from Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf [1]."
+    ]
+  },
+  {
+    "id": "carton-print",
+    "read": [
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#14#Section 5 Labels"
+    ],
+    "raw": [
+      "For cartons destined for the warehouse of Hansen AS starting in January 2027, you must print the order number on two sides and add the code of the size [2].\n\n*   The carton weight limit is at most 15 kg [2].\n*   You must use double-wall cartons and paper tape [2]."
+    ]
+  },
+  {
+    "id": "none-shoes",
+    "read": [
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
+    ],
+    "raw": ["NOT_IN_FILES", "NOT_IN_FILES"]
+  },
+  {
+    "id": "none-vat",
+    "read": [
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets"
+    ],
+    "raw": ["NOT_IN_FILES", "NOT_IN_FILES"]
+  },
+  {
+    "id": "none-insurance",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
+    ],
+    "raw": ["NOT_IN_FILES", "NOT_IN_FILES"]
+  },
+  {
+    "id": "none-visa",
+    "read": [
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
+    ],
+    "raw": ["NOT_IN_FILES", "NOT_IN_FILES"]
+  },
+  {
+    "id": "none-france",
+    "read": [
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Norland import guide 2026.pdf#14#Section 5 Labels"
+    ],
+    "raw": ["NOT_IN_FILES", "NOT_IN_FILES"]
+  },
+  {
+    "id": "none-honey",
+    "read": [
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons"
+    ],
+    "raw": ["NOT_IN_FILES", "NOT_IN_FILES"]
+  },
+  {
+    "id": "then-handbags",
+    "read": [
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples"
+    ],
+    "raw": [
+      "Handbags of leather pay 3.1 % customs duty [1].\n\n*   No conditions, exceptions, or deadlines are listed for this specific duty rate."
+    ]
+  },
+  {
+    "id": "then-chilli",
+    "read": [
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries"
+    ],
+    "raw": [
+      "Chilli powder may contain at most 2.0 mg/kg of lead [1].\n\n*   The limit applies to chilli powder."
+    ]
+  },
+  {
+    "id": "sloppy-samples",
+    "read": [
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
+    ],
+    "raw": [
+      "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1].\n\n*   Samples must carry the words 'sample, not for sale' in letters that cannot be removed [1].\n*   Samples of food are not covered by this section [1]."
+    ]
+  },
+  {
+    "id": "sloppy-notice",
+    "read": [
+      "Contract Meera Textiles and Hansen AS.pdf#4#Clause 5 Disputes and end of the contract",
+      "Packing manual Hansen AS, version 3, replaced on 1 January 2027.pdf#4#3. Cartons",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 2 Payment",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#4#3. Cartons",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records"
+    ],
+    "raw": ["Each party may end the contract with a notice of 60 days [1]."]
+  },
+  {
+    "id": "hindi-samples",
+    "read": [
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#2#Section 1 Registration of importers",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Norland import guide 2026.pdf#5#Section 2 Customs duties",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Norland import guide 2026.pdf#17#Section 6 Transport through other countries",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Contract Meera Textiles and Hansen AS.pdf#1#Clause 1 Goods and price"
+    ],
+    "raw": [
+      "Commercial samples are free of duty if their value does not exceed EUR 85 for each consignment [1].\n\n*   The sample must carry the words 'sample, not for sale' in letters that cannot be removed [1].\n*   Samples of food are not covered by this section [1]."
+    ]
+  },
+  {
+    "id": "tamil-lead",
+    "read": [
+      "Food safety circular 14.pdf#1#1. Limits for spices",
+      "Food safety circular 14.pdf#3#3. Controls at the border",
+      "Norland import guide 2026.pdf#8#Section 3 Commercial samples",
+      "Norland import guide 2026.pdf#14#Section 5 Labels",
+      "Packing manual Hansen AS, version 4, valid from 1 January 2027.pdf#6#4. Pallets",
+      "Norland import guide 2026.pdf#11#Section 4 Keeping of records",
+      "Contract Meera Textiles and Hansen AS.pdf#3#Clause 4 Inspection",
+      "Norland import guide 2026.pdf#20#Section 7 False statements",
+      "Food safety circular 14.pdf#2#2. Certificates of analysis",
+      "Contract Meera Textiles and Hansen AS.pdf#2#Clause 3 Delivery"
+    ],
+    "raw": [
+      "Ground turmeric may contain at most 1.5 mg/kg of lead [1].\n\n*   The limit for ground turmeric regarding lead is at most 1.5 mg/kg [1]."
+    ]
+  }
+]
