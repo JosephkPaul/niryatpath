@@ -19,6 +19,29 @@ export const NOTHING_FOUND = "The texts that I searched do not answer this quest
 /** The same, if they say something that helps. */
 export const NOT_DIRECTLY = "The texts do not answer this directly, but they say:";
 
+/**
+ * This line divides an answer. Above it is what the texts say, with a source behind every statement. Below it is advice: what the
+ * person can do next, a question back, and up to three replies to tap. The advice has no source, and the page says so.
+ */
+export const DIVIDER = "---";
+/** A model sometimes writes on directly behind NOT_IN_FILES. */
+const DIVIDING = new RegExp(`(?:^|\\n|(?<=${NOT_IN_FILES}))[ \\t]*-{3,}[ \\t]*(?=\\n|$)`);
+
+/** What the texts say, and the advice. Either can be empty: a greeting needs no law. */
+export function divide(text: string): [facts: string, advice: string] {
+  const [facts = "", ...others] = text.split(DIVIDING);
+  return [facts.trim(), others.join("\n").trim()];
+}
+
+/** The advice without the replies to tap, and these replies. Each stands on a line of its own behind ">". */
+export function withReplies(advice: string): [advice: string, replies: string[]] {
+  const lines = advice.split("\n");
+  const isReply = (line: string) => line.trimStart().startsWith(">");
+  const replies = lines.filter(isReply).map((line) => line.replace(/^[\s>]+/, "").trim());
+  const others = lines.filter((line) => !isReply(line));
+  return [others.join("\n").trim(), replies.filter(Boolean)];
+}
+
 /** Left, top, width and height as parts of the page, so they fit every zoom. */
 export type Box = [left: number, top: number, width: number, height: number];
 
@@ -98,6 +121,8 @@ export type Outcome =
   | "answered"
   /** The files do not say it. */
   | "not_found"
+  /** Only advice or a question back, for example after a greeting or when the problem is not clear yet. */
+  | "talk"
   /** The free limit of the day is used up, so there are only the passages. */
   | "passages_only";
 
@@ -113,6 +138,14 @@ export interface FileAnswer {
   created_at: string;
 }
 
+/** The day of the present text on the privacy page. */
+export const PRIVACY_VERSION = "2026-12-30";
+
+/** May the operator read the chats of this person? Null: they have not seen the notice about it yet, which counts as no. */
+export interface ChatChoice {
+  may_read: boolean | null;
+}
+
 export interface FileConversation {
   id: string;
   title: string;
@@ -124,6 +157,48 @@ export interface Person {
   email: string;
   name: string;
   is_staff: boolean;
+}
+
+/** One free limit of a service, for the operator's page about the free services. */
+export interface Meter {
+  name:
+    | "ai_units"
+    | "requests"
+    | "compute"
+    | "database"
+    | "pdfs"
+    | "traffic"
+    | "actions"
+    | "artifacts"
+    | "server_hours"
+    | "server_traffic"
+    | "builds"
+    | "emails";
+  /** Null when nobody can read it. */
+  used: number | null;
+  limit: number;
+  /** The service itself, or only this app, which does not see everything. */
+  counted_by: "service" | "app" | null;
+  /** The time that the limit is for. Null for storage, which never starts again. */
+  since: string | null;
+  resets: string | null;
+}
+
+export type Reading =
+  | "read"
+  /** Its key was never entered. */
+  | "no_key"
+  /** The service does not accept the key, for example because it has run out. */
+  | "refused"
+  /** The service did not answer, or not with numbers. */
+  | "silent"
+  /** The service offers no way to read its numbers. */
+  | "not_offered";
+
+export interface FreeService {
+  name: "cloudflare" | "neon" | "github" | "render" | "gmail" | "databricks";
+  reading: Reading;
+  meters: Meter[];
 }
 
 /** The programs for duties and origin sleep when nobody uses them. */

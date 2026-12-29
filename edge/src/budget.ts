@@ -41,6 +41,8 @@ export const counters = {
   questions: (person: string): Counter => ({ name: `questions:${person}`, since: day(), limit: QUESTIONS }),
   /** Codes by email. Gmail sends 500 a day, and a stranger who knows an address must not use them up. */
   codes: (who: string): Counter => ({ name: `attempts:day:${who}`, since: day(), limit: 20 }),
+  /** All emails of the app. Nothing stops at this limit, Gmail does. The operator sees the number. */
+  mails: (): Counter => ({ name: "mails", since: day(), limit: 1e6 }),
   traffic: (): Counter => ({ name: "traffic", since: month(), limit: TRAFFIC }),
   /** Attempts to sign in within a quarter of an hour. `who` is a fingerprint and never an address. */
   attempts(who: string, limit: number): Counter {

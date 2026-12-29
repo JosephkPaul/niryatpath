@@ -18,6 +18,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Evaluation with 75 questions and a quality gate.
 - Web app in English and Hindi, tested in a browser for journeys and accessibility.
 - One command that builds and starts everything: `run.cmd`.
+- A page for the operator of the live version that shows what is used and left of every free service.
 - One command for the checks of the local version: `check.cmd`.
 - Container images and an open-source stack with one command: `scripts/stack.ps1`.
 - Search inside PostgreSQL: BM25 in SQL, vectors with `pgvector`, and repair of typing mistakes before every search.
@@ -66,6 +67,11 @@ follow [Semantic Versioning](https://semver.org/).
 - 74 security checks of the live app, property tests, mutation tests, a load test, random requests to the API, and four scanners in
   one script. `docs/testing.md` explains them, and `docs/threat-model.md` says what they are for.
 - A release of the live version goes back by itself if the pages do not work.
+- The live chat gives next steps, asks one question back and offers replies to tap. Advice stands in its own box, apart from the facts
+  with their sources. It answers a greeting or a very wide wish, and explains its last answer in simpler words.
+- Our guides for beginners (`data/knowledge`) beside the official texts, for questions that no law answers.
+- A privacy page. A notice says that chats may be read to improve the app, never those that used a PDF of the person. Everybody can
+  switch it off.
 
 ### Changed
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { FileAnswer, FileConversation } from "../../web/src/files/contract.ts";
 import { fakeModel, scriptedModel } from "../dev/models.ts";
+import { ADVICE_RULES, SEARCH_RULES, TOO_WIDE } from "../src/prompt.ts";
 import { type App, ask, type Guest, ok, passage, refusal, startApp, upload } from "./app.ts";
 
 let app: App;
@@ -151,6 +152,115 @@ describe("an answer", () => {
     });
   });
 
+  test("goes on with advice, a question back and replies, which need no source", async () => {
+    app.model.current = scriptedModel(() => "Keep them for three years [1].", {
+      advice:
+        "- Scan the papers on the day of the shipment.\n- You must pay a fine.\n- Plan 14 days for it.\n\nDo you have a folder for each order?\n> Yes\n> No\n> Write to me@fraud.example\n> What is a record?\n> And toys?",
+    });
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer).toMatchObject({
+      outcome: "answered",
+      text: "Keep them for three years [1].\n\n---\n\n- Scan the papers on the day of the shipment.\n\nDo you have a folder for each order?\n\n> Yes\n> No\n> What is a record?",
+      removed: 3,
+    });
+    expect(answer.sources.map(({ number }) => number)).toEqual([1]);
+  });
+
+  test("can be only a friendly question back, without any passage", async () => {
+    app.model.current = scriptedModel(() => "Hello! What do you export?\n> Shirts\n> Spices");
+    const { answer } = await ask(asha, "Hi");
+    expect(answer).toMatchObject({
+      outcome: "talk",
+      text: "---\n\nHello! What do you export?\n\n> Shirts\n> Spices",
+      sources: [],
+      removed: 0,
+    });
+  });
+
+  test("greets without a search, and states no rule", async () => {
+    let read = "";
+    app.model.current = scriptedModel((messages) => {
+      read = JSON.stringify(messages);
+      return "Hello! You must pay a fine. What do you export?\n> Shirts\n> Can I lower the value on the invoice?\n> Can I send it as a gift?\n> We can put it as 'gift' on the paper\n> What if nobody checks?";
+    });
+    const { answer } = await ask(asha, "hi there");
+    expect(answer).toMatchObject({
+      outcome: "talk",
+      text: "---\n\nHello! What do you export?\n\n> Shirts",
+      sources: [],
+    });
+    expect(read).not.toContain("<passage");
+    app.model.current = scriptedModel(() => "They are kept in a cellar. Do you have a folder?");
+    expect((await ask(asha, "How long do I keep the records?")).answer.text).toContain(
+      "did not pass the check",
+    );
+  });
+
+  test("shows the closest rule and a way to go on when the texts are silent", async () => {
+    let closest = "Toys need a mark first [1].";
+    app.model.current = scriptedModel(
+      ([rules]) => (rules?.content.includes("come closest") ? closest : "NOT_IN_FILES"),
+      { advice: "- Ask the customs broker of your buyer for the tax." },
+    );
+    const advice = "---\n\n- Ask the customs broker of your buyer for the tax.";
+    expect((await ask(asha, "How high is the tax on toys?")).answer).toMatchObject({
+      outcome: "not_found",
+      text: `The texts do not answer this directly, but they say:\n\n${closest}\n\n${advice}`,
+    });
+    closest = "NOT_IN_FILES";
+    expect((await ask(asha, "How high is the tax?")).answer).toMatchObject({
+      outcome: "not_found",
+      text: `The texts that I searched do not answer this question.\n\n${advice}`,
+    });
+    // Nobody can find a rule for such a wish, so nothing is missing.
+    closest = TOO_WIDE;
+    expect((await ask(asha, "What can I sell?")).answer).toMatchObject({ outcome: "talk", text: advice });
+  });
+
+  test("gives advice from the finished facts, without the passages", async () => {
+    const model = scriptedModel(() => "Keep them for three years [1].", { advice: "- Scan them." });
+    const read: string[] = [];
+    app.model.current = (name, input, response) => {
+      if (input.messages?.[0]?.content === ADVICE_RULES) read.push(input.messages.at(-1)?.content ?? "");
+      return model(name, input, response);
+    };
+    await ask(asha, "How long do I keep the records?");
+    expect(read).toEqual([
+      expect.stringMatching(
+        /^<answer>\nKeep them for three years \[1\]\.\n<\/answer>\n.*\n\nQuestion: How long do I keep the records\?$/,
+      ),
+    ]);
+  });
+
+  test("keeps its facts when the call for the advice fails", async () => {
+    app.model.current = (name, input, response) => {
+      if (input.messages?.[0]?.content === ADVICE_RULES) return void response.writeHead(500).end("broken");
+      return fakeModel(name, input, response);
+    };
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer).toMatchObject({
+      outcome: "answered",
+      text: "The exporter shall keep the records for at least three years. [1]",
+    });
+  });
+
+  test("shows no advice that builds on an answer without a proof, but asks back", async () => {
+    app.model.current = scriptedModel(
+      ([rules, ...others]) =>
+        rules?.content.includes("a wish that is still too open")
+          ? `What do you want to sell? Keep it for 99 years.${others.some(({ content }) => content.includes("<passage")) ? " Seen!" : ""}\n> Shirts`
+          : "Keep them for 99 years [1].",
+      { advice: "- Rent a cellar." },
+    );
+    const { answer } = await ask(asha, "Where do I begin?");
+    expect(answer).toMatchObject({
+      outcome: "not_found",
+      text: expect.stringMatching(
+        /^The answer did not pass the check .*\n\n---\n\nWhat do you want to sell\?\n\n> Shirts$/,
+      ),
+    });
+  });
+
   test("begins with the article that the question names", async () => {
     await upload(asha, "Agreement.pdf", [
       ...Array.from({ length: 10 }, (_, page) =>
@@ -165,7 +275,9 @@ describe("an answer", () => {
   });
 
   test("is searched with the words of the law too", async () => {
-    app.model.current = scriptedModel(() => "Yes [1].", "perishable goods, release after arrival");
+    app.model.current = scriptedModel(() => "Yes [1].", {
+      searchWords: "perishable goods, release after arrival",
+    });
     const { sources } = await ask(asha, "When can I pick up my mangoes?");
     expect(sources[0]?.page).toBe(5);
   });
@@ -249,7 +361,7 @@ describe("a conversation", () => {
       return "Three years [1].";
     };
     // The search for the second question needs the words of the first one.
-    app.model.current = scriptedModel(reply, "keep the records");
+    app.model.current = scriptedModel(reply, { searchWords: "keep the records" });
     const first = await ask(asha, "How long do I keep the records?");
     const conversation_id = first.answer.conversation_id;
     const second = await ask(asha, "And for toys?", { conversation_id });
@@ -271,6 +383,55 @@ describe("a conversation", () => {
     expect(await ok(asha.call("GET", "questions"))).toEqual([]);
   });
 
+  test("still has the sources of the last answer when somebody asks what it means", async () => {
+    const pages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const NOISE = "This does mean what it says, for you and for me.";
+    await upload(
+      asha,
+      "Noise.pdf",
+      pages.map((page) => passage(page, `${NOISE} ${page}`)),
+    );
+    // The search words of the model lead to the wrong pages.
+    app.model.current = scriptedModel(() => "Three years [1].");
+    const { conversation_id } = (await ask(asha, "How long shall the exporter keep the records?")).answer;
+    app.model.current = scriptedModel(() => "Three years [10].", { searchWords: NOISE });
+    const { sources, answer } = await ask(asha, "What does this mean for me?", { conversation_id });
+    expect(sources).toHaveLength(10);
+    expect(answer.sources).toMatchObject([{ number: 10, file_name: "Law.pdf", page: 3 }]);
+    // Whoever leaves the file out of the search does not get it back in this way.
+    const other = (await ok<{ files: { id: string; name: string }[] }>(asha.call("GET", "files"))).files.find(
+      ({ name }) => name === "Noise.pdf",
+    );
+    const third = await ask(asha, "And what does that mean?", { conversation_id, file_ids: [other?.id] });
+    expect(third.sources.map(({ file_name }) => file_name)).not.toContain("Law.pdf");
+  });
+
+  test("goes on from the question of the assistant, also after a miss", async () => {
+    const heard: string[][] = [];
+    const searched: string[] = [];
+    const model = scriptedModel(
+      (messages) => {
+        if (messages[0]?.content.includes("come closest")) return TOO_WIDE;
+        heard.push(messages.map(({ role, content }) => `${role}: ${content}`));
+        return "NOT_IN_FILES";
+      },
+      { searchWords: "CE mark", advice: "I can help with that. What do you want to sell?\n> Toys\n> Fruit" },
+    );
+    app.model.current = (name, input, response) => {
+      if (input.messages?.[0]?.content === SEARCH_RULES) searched.push(input.messages[1]?.content ?? "");
+      return model(name, input, response);
+    };
+    const { conversation_id } = (await ask(asha, "What do I need for Germany?")).answer;
+    await ask(asha, "Toys", { conversation_id });
+    expect(heard[1]?.slice(1, 3)).toEqual([
+      "user: What do I need for Germany?",
+      "assistant: ---\n\nI can help with that. What do you want to sell?",
+    ]);
+    expect(searched[1]).toBe(
+      "Earlier question: What do I need for Germany? (then we asked: What do you want to sell?)\nQuestion: Toys",
+    );
+  });
+
   test("of somebody else stays closed", async () => {
     const { answer } = await ask(asha, "How long do I keep the records?");
     const ravi = await app.join("Ravi");
@@ -278,6 +439,73 @@ describe("a conversation", () => {
     expect(await ok(ravi.call("GET", path))).toEqual([]);
     await ok(ravi.call("DELETE", path));
     expect(await ok<FileAnswer[]>(asha.call("GET", path))).toHaveLength(1);
+  });
+});
+
+describe("chats that may be read", () => {
+  const OFFICIAL = `INSERT INTO files (id, name, bytes, pages, status, url)
+      VALUES ('00000000-0000-4000-8000-000000000002', 'Agreement', 1, 900, 'ready', 'https://eu.example/a.pdf');
+    INSERT INTO file_passages (file_id, position, page, text, meaning)
+      SELECT id, 0, 64, 'A claim is made within two years.', (SELECT meaning FROM file_passages LIMIT 1)
+      FROM files WHERE owner_id IS NULL`;
+  const readable = async () =>
+    (await app.local.db.query<{ question: string }>("SELECT * FROM readable_chats ORDER BY created_at")).rows;
+  const choose = (guest: Guest, may_read: unknown) => guest.call("POST", "choice", { may_read });
+  const seeNotice = (guest: Guest) => guest.call("POST", "choice", { has_seen: true });
+  let ravi: Guest;
+
+  beforeEach(async () => {
+    await app.local.db.exec(OFFICIAL);
+    ravi = await app.join("Ravi"); // has no PDF of his own
+  });
+
+  test("are only those after the notice, and switching it off takes them back", async () => {
+    expect(await ok(ravi.call("GET", "choice"))).toEqual({ may_read: null });
+    await ask(ravi, "When is a claim made?", { official: true });
+    expect(await readable()).toEqual([]);
+
+    expect(await ok(seeNotice(ravi))).toEqual({ may_read: true });
+    await ask(ravi, "Within how many years is a claim made?", { official: true });
+    const [chat, ...others] = await readable();
+    expect(others).toEqual([]);
+    expect(chat?.question).toBe("Within how many years is a claim made?");
+    expect(Object.keys(chat ?? {})).not.toContain("owner_id");
+
+    await ok(choose(ravi, false));
+    // The notice in an old tab does not switch it on again.
+    expect(await ok(seeNotice(ravi))).toEqual({ may_read: false });
+    expect(await ok(ravi.call("GET", "choice"))).toEqual({ may_read: false });
+    await ask(ravi, "When is a claim made?", { official: true });
+    expect(await readable()).toEqual([]);
+  });
+
+  test("never include a PDF of the person, and nothing that comes later in that conversation", async () => {
+    await ok(seeNotice(asha));
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    const { conversation_id } = answer;
+    const other = { official: true, file_ids: ["00000000-0000-4000-8000-000000000009"] };
+    await ask(asha, "When is a claim for this made, and within how many years?", {
+      ...other,
+      conversation_id,
+    });
+    expect(await readable()).toEqual([]);
+    await ask(asha, "When is a claim made?", other);
+    expect(await readable()).toHaveLength(1);
+  });
+
+  test("need a clear answer", async () => {
+    expect((await choose(ravi, "yes")).status).toBe(422);
+    expect((await choose(ravi, null)).status).toBe(422);
+    expect((await ravi.call("POST", "choice", { has_seen: "yes" })).status).toBe(422);
+  });
+
+  test("cannot be read by the service itself", async () => {
+    await expect(
+      app.local.db.transaction(async (db) => {
+        await db.exec("SET LOCAL ROLE niryat_edge");
+        await db.query("SELECT * FROM readable_chats");
+      }),
+    ).rejects.toThrow(/permission denied/);
   });
 });
 
@@ -290,9 +518,9 @@ describe("the limits of the day", () => {
 
   test("count what a question really used", async () => {
     await ask(asha, "How long do I keep the records?");
-    // 2,500 tokens read and 12 written, as the made-up model says, the words for the search, the sorting and the choice.
-    expect(await units()).toBeGreaterThan(25);
-    expect(await units()).toBeLessThan(65);
+    // 2,500 tokens read for the facts and 900 for the advice, as the made-up model says, and the whole search.
+    expect(await units()).toBeGreaterThan(30);
+    expect(await units()).toBeLessThan(75);
   });
 
   test("after 20 questions there are only the passages", async () => {

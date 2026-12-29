@@ -3,6 +3,7 @@
 import { createBrowserRouter } from "react-router";
 import { ErrorPage } from "~/components/layout";
 import { FilesPage } from "~/files/page";
+import { PrivacyPage } from "~/files/privacy";
 import { toolRoutes } from "~/routes";
 import { LiveLayout, ToolsLayout } from "./layout";
 
@@ -14,6 +15,11 @@ export const routes = [
     children: [
       { index: true, Component: FilesPage },
       { path: "account", lazy: async () => ({ Component: (await import("~/files/account")).AccountPage }) },
+      { path: "privacy", Component: PrivacyPage },
+      {
+        path: "services",
+        lazy: async () => ({ Component: (await import("~/files/services-page")).ServicesPage }),
+      },
       {
         Component: ToolsLayout,
         children: [

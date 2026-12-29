@@ -2,11 +2,13 @@
 
 It asks for each value, hides what you paste, checks it at its provider, and sends it to the secrets of this repository at once.
 Nothing is written to a file. Started again, it leaves out what GitHub already has, and "new" asks for everything. "after" is for
-the time after the first release: your own account, and the texts for everybody.
+the time after the first release: your own account, and the texts for everybody. "usage" is for the page "Free services": three
+keys that can only read how much is used.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
@@ -14,9 +16,12 @@ import shutil
 import smtplib
 import subprocess
 import sys
+import unicodedata
+import webbrowser
 from collections.abc import Callable
+from datetime import UTC, datetime
 from getpass import getpass
-from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 import httpx
 import psycopg
@@ -60,14 +65,37 @@ def insist[T](action: Callable[[], T]) -> T:
             )
 
 
-def ask(question: str, check: Check, *, is_secret: bool = True) -> str:
+def clean(value: str) -> str:
+    """Takes away what nobody sees in a hidden field: arrow keys (Windows sends two signs), Ctrl+V as a sign, invisible letters."""
+    value = re.sub(r"[\x00\xe0].", "", value, flags=re.DOTALL)
+    return "".join(sign for sign in value if unicodedata.category(sign) not in {"Cc", "Cf"}).strip()
+
+
+def examine(value: str, check: Check, *, is_secret: bool) -> str | None:
+    """What is wrong with the value, in words that never repeat it."""
+    if not value:
+        return "Nothing arrived. Paste it with a right click."
+    if is_secret:
+        print(f"  {len(value)} characters arrived.")
+        if not value.isascii():
+            return 'Some of them cannot be part of a key, so something else was copied. Use the button "Copy" of the page.'
+    try:
+        return check(value)
+    except (httpx.HTTPError, psycopg.Error, OSError, smtplib.SMTPException) as error:
+        # Only the kind of the error, because its text can repeat the address with the password.
+        return f"The provider did not accept it ({type(error).__name__})."
+    except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError, httpx.InvalidURL) as error:
+        return f"The answer of the provider could not be read ({type(error).__name__})."
+
+
+def ask(question: str, check: Check, *, is_secret: bool = True, is_optional: bool = False) -> str:
     while True:
-        value = read(f"\n{question}\n> ", is_secret=is_secret).strip("'\"")
-        try:
-            problem = check(value) if value else "Nothing arrived. Paste it with Ctrl+V or a right click."
-        except (httpx.HTTPError, psycopg.Error, OSError, smtplib.SMTPException) as error:
-            # Only the kind of the error, because its text can repeat the address with the password.
-            problem = f"The provider did not accept it ({type(error).__name__})."
+        typed = read(f"\n{question}\n> ", is_secret=is_secret)
+        if is_optional and not typed:
+            print("  Left out.")
+            return ""
+        value = (clean(typed) if is_secret else typed).strip("'\"")
+        problem = examine(value, check, is_secret=is_secret)
         if not problem:
             print("  Fine.")
             return value
@@ -78,8 +106,8 @@ def matches(pattern: str, problem: str) -> Check:
     return lambda value: None if re.fullmatch(pattern, value) else problem
 
 
-def _status(response: httpx.Response) -> str | None:
-    return None if response.is_success else f"Cloudflare refuses it (status {response.status_code})."
+def _status(response: httpx.Response, service: str = "Cloudflare") -> str | None:
+    return None if response.is_success else f"{service} refuses it (status {response.status_code})."
 
 
 def check_deploy_token(account: str) -> Check:
@@ -115,6 +143,82 @@ def check_mail(user: str) -> Check:
     def check(password: str) -> str | None:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as mail:
             mail.login(user, password.replace(" ", ""))
+        return None
+
+    return check
+
+
+def _seen(text: str) -> None:
+    """The number that the key can read. It is the best proof that the right account and the right project are meant."""
+    print(f"  It works: {text}.")
+
+
+def check_usage_of_cloudflare(account: str) -> Check:
+    query = """query ($account: String!, $since: Time!) { viewer { accounts(filter: { accountTag: $account }) {
+        models: aiInferenceAdaptiveGroups(limit: 1000, filter: { datetime_geq: $since }) { sum { totalNeurons } }
+        requests: workersInvocationsAdaptive(limit: 1000, filter: { datetime_geq: $since }) { sum { requests } } } } }"""
+
+    def check(key: str) -> str | None:
+        variables = {"account": account, "since": f"{datetime.now(UTC):%Y-%m-%d}T00:00:00Z"}
+        response = httpx.post(
+            "https://api.cloudflare.com/client/v4/graphql",
+            headers={"Authorization": f"Bearer {key}"},
+            json={"query": query, "variables": variables},
+            timeout=30,
+        )
+        if not response.is_success:
+            return _status(response)
+        answer = response.json()
+        accounts = ((answer.get("data") or {}).get("viewer") or {}).get("accounts")
+        if answer.get("errors") or not accounts:
+            return 'It cannot read this account. It needs the permission "Account Analytics", "Read".'
+        units = sum(row["sum"]["totalNeurons"] for row in accounts[0]["models"])
+        _seen(f"{units:,.0f} of 10,000 AI units are used today")
+        return None
+
+    return check
+
+
+def check_usage_of_neon(project: str) -> Check:
+    def check(key: str) -> str | None:
+        response = httpx.get(
+            f"https://console.neon.tech/api/v2/projects/{project}",
+            headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
+            timeout=30,
+        )
+        if not response.is_success:
+            return _status(response, "Neon")
+        seconds = response.json().get("project", {}).get("compute_time_seconds")
+        if seconds is None:
+            return "Neon answers without the computing time."
+        _seen(f"{seconds / 3600:.1f} of 100 computing hours are used this month")
+        return None
+
+    return check
+
+
+def check_usage_of_github(user: str) -> Check:
+    def check(key: str) -> str | None:
+        if not key.startswith("github_pat_"):
+            return 'It starts with github_pat_. A "classic" token could do far more than read these numbers.'
+        now = datetime.now(UTC)
+        response = httpx.get(
+            f"https://api.github.com/users/{user}/settings/billing/usage",
+            params={"year": now.year, "month": now.month},
+            headers={"Authorization": f"Bearer {key}", "Accept": "application/vnd.github+json"},
+            timeout=30,
+        )
+        if not response.is_success:
+            return _status(response, "GitHub")
+        items = response.json().get("usageItems")
+        if items is None:
+            return "GitHub answers without a list of usage."
+        dollars = sum(
+            item["grossAmount"]
+            for item in items
+            if item["product"].lower() == "actions" and not item["unitType"].lower().endswith("hours")
+        )
+        _seen(f"{dollars / 0.006:,.0f} of 2,000 minutes are used this month")
         return None
 
     return check
@@ -323,12 +427,76 @@ def after_the_release(account: str) -> None:
     )
 
 
+def usage_pages(account: str) -> tuple[str, str]:
+    """The pages that make a key at Cloudflare and at GitHub. Only the right to read the usage is chosen there already."""
+    rights = json.dumps([{"key": "account_analytics", "type": "read"}], separators=(",", ":"))
+    cloudflare = {"permissionGroupKeys": rights, "accountId": account, "zoneId": "all", "name": "usage-read"}
+    github_token = {
+        "name": "usage-read",
+        "description": "Reads only the usage",
+        "expires_in": 365,
+        "plan": "read",
+    }
+    return (
+        f"https://dash.cloudflare.com/profile/api-tokens?{urlencode(cloudflare, quote_via=quote)}",
+        f"https://github.com/settings/personal-access-tokens/new?{urlencode(github_token, quote_via=quote)}",
+    )
+
+
+def connect_usage(account: str) -> None:
+    """Three keys for the page "Free services". Each can only read, and each can be left out."""
+    sign_in_to_github()
+    page_of_cloudflare, page_of_github = usage_pages(account)
+    print("Three keys that can only read numbers. The right page opens in your browser each time.")
+    print("Press Enter without a value to leave one out.")
+    webbrowser.open(page_of_cloudflare)
+    cloudflare = ask(
+        '1/3 Cloudflare: the page shows only "Account Analytics", "Read". Click "Continue to summary", "Create Token" and "Copy",'
+        " then paste it here.",
+        check_usage_of_cloudflare(account),
+        is_optional=True,
+    )
+    if cloudflare:
+        save(USAGE_KEY_CLOUDFLARE=cloudflare)
+    user = github("api", "user", "--jq", ".login")
+    webbrowser.open(page_of_github)
+    actions = ask(
+        '2/3 GitHub: the page shows only "Plan", "Read-only", and no repository. Click "Generate token", copy it, then paste it'
+        " here.",
+        check_usage_of_github(user),
+        is_optional=True,
+    )
+    if actions:
+        save(USAGE_KEY_GITHUB=actions)
+    project = ask(
+        "3/3 Neon takes longer, see docs/live.md, step 6. Press Enter to leave it out, or paste the ID of the project:"
+        ' "niryatpath", "Settings", "Project ID".',
+        matches(r"[a-z0-9]+(-[a-z0-9]+)+", "It looks like quiet-moon-12345678."),
+        is_secret=False,
+        is_optional=True,
+    )
+    neon = project and ask(
+        "    The key of the second person, who can only view the project.",
+        check_usage_of_neon(project),
+        is_optional=True,
+    )
+    if neon:
+        github("variable", "set", "NEON_PROJECT_ID", "--body", project)
+        save(USAGE_KEY_NEON=neon)
+    print("\nDone. The page shows the new numbers after the next release. You can close this window.")
+
+
 def main() -> None:
     account, *rest = sys.argv[1:] or [""]
-    if not re.fullmatch(r"[0-9a-f]{32}", account) or rest not in ([], ["after"], ["new"]):
-        sys.exit("Use: live-setup.cmd <account ID of Cloudflare> [after | new]")
+    if not re.fullmatch(r"[0-9a-f]{32}", account) or rest not in ([], ["after"], ["new"], ["usage"]):
+        sys.exit("Use: live-setup.cmd <account ID of Cloudflare> [after | new | usage]")
     try:
-        after_the_release(account) if rest == ["after"] else set_up(account, everything=rest == ["new"])
+        if rest == ["after"]:
+            after_the_release(account)
+        elif rest == ["usage"]:
+            connect_usage(account)
+        else:
+            set_up(account, everything=rest == ["new"])
     except KeyboardInterrupt:
         sys.exit("\nStopped.")
 

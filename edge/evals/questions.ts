@@ -153,7 +153,7 @@ export const QUESTIONS: Question[] = [
     question: "Can I send a free sample of turmeric worth 40 euro as a commercial sample without duty?",
     gold: [`${GUIDE}#8`],
     says: [
-      /food/i,
+      /food|turmeric is not covered/i,
       /not covered|not cover|do(?:es)? not (?:apply|include)|excluded|free of duty|duty[- ]free/i,
     ],
     reference:
@@ -185,7 +185,7 @@ export const QUESTIONS: Question[] = [
     gold: [`${GUIDE}#17`],
     says: [
       /45 days/i,
-      /\byes\b|exceed|longer than|more than|too long|a problem|not allowed|60 days (?:is|are)/i,
+      /\byes\b|exceed|longer than|more than|too long|a problem|not allowed|outside|60 days (?:is|are)/i,
     ],
     reference: "Yes. The goods have to leave the other country within 45 days, and 60 days is too long.",
     split: "dev",

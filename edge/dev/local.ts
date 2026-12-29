@@ -12,6 +12,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { Pool } from "pg";
 import { fakeModel, type Model } from "./models.ts";
+import { usageAnswer } from "./usage.ts";
 
 const SQL = "../../services/api/src/niryat_api/database/migrations/sql";
 
@@ -32,7 +33,7 @@ export async function openDatabase(folder?: string): Promise<PGlite> {
   const { rows } = await db.query<{ is_new: boolean }>("SELECT to_regclass('files') IS NULL AS is_new");
   if (rows[0]?.is_new) {
     await db.exec(API_TABLES);
-    for (const file of ["files.sql", "night.sql", "forget.sql"]) {
+    for (const file of ["files.sql", "night.sql", "forget.sql", "choice.sql"]) {
       await db.exec(await readFile(join(import.meta.dirname, SQL, file), "utf-8"));
     }
   }
@@ -119,8 +120,8 @@ async function listStored(response: ServerResponse, bucket: string): Promise<voi
   const entries = names
     .filter((name) => name.endsWith(".pdf"))
     .map(async (name) => {
-      const { mtime } = await stat(join(bucket, name));
-      return `<Contents><Key>${name.replaceAll("\\", "/")}</Key><LastModified>${mtime.toISOString()}</LastModified></Contents>`;
+      const { mtime, size } = await stat(join(bucket, name));
+      return `<Contents><Key>${name.replaceAll("\\", "/")}</Key><LastModified>${mtime.toISOString()}</LastModified><Size>${size}</Size></Contents>`;
     });
   response.end(`<ListBucketResult>${(await Promise.all(entries)).join("")}</ListBucketResult>`);
 }
@@ -228,6 +229,10 @@ async function startServices(
     const url = new URL(request.url ?? "/", "http://local");
     if (url.pathname.startsWith("/storage/")) return storage(request, response, folder, url);
     if (url.pathname === "/mail" && request.method === "GET") return sendJson(response, 200, mails);
+    if (url.pathname.startsWith("/usage/")) {
+      const { status, body } = usageAnswer(url, request.headers.authorization);
+      return sendJson(response, status, body);
+    }
     const body = JSON.parse((await bodyOf(request)).toString() || "{}");
     if (url.pathname === "/sql") {
       try {

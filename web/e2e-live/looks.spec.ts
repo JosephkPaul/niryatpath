@@ -37,4 +37,15 @@ test("every page can be used by everybody", async ({ page, browser }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await page.getByRole("link", { name: "Account" }).click();
   await look(page, "account");
+  await page.getByRole("link", { name: "What happens with my data?" }).click();
+  await expect(page.getByRole("heading", { name: "Your chats" })).toBeVisible();
+  await look(page, "privacy");
+});
+
+test("the operator finds the free services on every screen", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("link", { name: "See what is left" }).click();
+  await expect(page.getByRole("meter").first()).toBeVisible();
+  await look(page, "services");
 });

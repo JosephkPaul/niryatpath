@@ -3,8 +3,9 @@
  * itself, and passes the rest on to the Python API.
  */
 
-import type { NewFile, Passage, Person, Question } from "../../web/src/files/contract.ts";
+import type { ChatChoice, NewFile, Passage, Person, Question } from "../../web/src/files/contract.ts";
 import { ask, deleteConversation, listConversations, readConversation } from "./ask.ts";
+import { choose, readChoice } from "./choice.ts";
 import { Database, sql } from "./db.ts";
 import type { Env } from "./env.ts";
 import {
@@ -19,7 +20,17 @@ import {
 } from "./files.ts";
 import { done, json, Problem, readJson, uuid } from "./http.ts";
 import { Models } from "./models.ts";
-import { account, invite, listPeople, remove, sendCode, sendInvitation, signIn } from "./people.ts";
+import {
+  account,
+  invite,
+  listPeople,
+  onlyStaff,
+  remove,
+  sendCode,
+  sendInvitation,
+  signIn,
+} from "./people.ts";
+import { freeServices } from "./services.ts";
 import { currentPerson, refuseOtherSites, sessionCookie } from "./session.ts";
 import { Storage } from "./storage.ts";
 import "./warm.ts";
@@ -46,6 +57,10 @@ const ROUTES: Record<string, Handler> = {
     await remove(db, storage, person, person.id, later);
     return done(sessionCookie(request));
   },
+
+  "GET choice": async ({ db, person }) => json(await readChoice(db, person.id)),
+  "POST choice": async ({ request, db, person }) =>
+    json(await choose(db, person.id, await readJson<ChatChoice>(request))),
 
   "GET files": async ({ db, person }) => json(await listFiles(db, person.id)),
   "POST files": async ({ request, db, storage, person }) =>
@@ -84,6 +99,11 @@ const ROUTES: Record<string, Handler> = {
   "DELETE people/*": async ({ db, storage, person, id, later }) => {
     await remove(db, storage, person, id, later);
     return done();
+  },
+
+  "GET services": async ({ env, db, storage, person }) => {
+    onlyStaff(person);
+    return json(await freeServices(env, db, storage));
   },
 
   "GET tools": async ({ env }) => json(await toolState(env)),

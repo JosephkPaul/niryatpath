@@ -4,10 +4,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { readBlocks } from "~/api/blocks";
 import { send } from "~/api/client";
 import type {
+  ChatChoice,
   FileAnswer,
   FileConversation,
   FileList,
   FileSource,
+  FreeService,
   NewFile,
   OwnFile,
   Passage,
@@ -39,6 +41,9 @@ export const people = {
   sendCode: (email: string) => read<void>("post", "sign-in/code", { email }),
   signIn: (email: string, code: string) => read<void>("post", "sign-in", { email, code }),
   signOut: () => read<void>("post", "sign-out"),
+  /** Whether our chats may be read. */
+  choose: (may_read: boolean) => read<ChatChoice>("post", "choice", { may_read }),
+  sawNotice: () => read<ChatChoice>("post", "choice", { has_seen: true }),
   invite: (email: string, name: string) => read<Person>("post", "people", { email, name }),
   sendInvitation: (id: string) => read<void>("post", `people/${id}/invitation`),
   remove: (id: string) => read<void>("delete", `people/${id}`),
@@ -48,7 +53,16 @@ export const fileQueries = {
   files: () => queryOptions({ queryKey: ["files"], queryFn: () => read<FileList>("get", "files") }),
   conversations: () =>
     queryOptions({ queryKey: ["questions"], queryFn: () => read<FileConversation[]>("get", "questions") }),
+  choice: () => queryOptions({ queryKey: ["choice"], queryFn: () => read<ChatChoice>("get", "choice") }),
   people: () => queryOptions({ queryKey: ["people"], queryFn: () => read<Person[]>("get", "people") }),
+  /** Every reading asks three services, so it happens only when the operator wants it. */
+  services: () =>
+    queryOptions({
+      queryKey: ["services"],
+      queryFn: () => read<FreeService[]>("get", "services"),
+      staleTime: 5 * 60_000,
+      refetchOnWindowFocus: false,
+    }),
   /** Asking wakes the programs up. So ask again until they are ready. */
   tools: () =>
     queryOptions({

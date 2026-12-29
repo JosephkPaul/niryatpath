@@ -28,6 +28,12 @@ main:has(.desk) > div {
   color: var(--ink);
   box-shadow: inset 0 -2px 0 var(--brand);
 }
+/* Four links do not fit on a phone. The operator finds this one under "Account" too. */
+@media (max-width: 700px) {
+  .top-tools a.only-wide {
+    display: none;
+  }
+}
 
 /* The list of documents */
 .shelf {
@@ -140,6 +146,48 @@ button.cite {
   border: 0;
   color: var(--brand-ink);
   vertical-align: 0.1em;
+}
+.chat-notice h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.answer .advice {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: var(--radius);
+  background: var(--tint);
+}
+.advice .cite {
+  background: var(--surface);
+}
+.advice > * {
+  margin: 0;
+}
+.advice > ul:not(.replies) {
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.advice h2 {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.replies button {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--brand-ink);
+  text-align: start;
 }
 .sources .heading {
   display: block;

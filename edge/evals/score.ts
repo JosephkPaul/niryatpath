@@ -1,7 +1,8 @@
 /** Turns answers into numbers. Everything here is plain arithmetic, so the tests can check it without a model. */
 
-import type { FileAnswer, FileSource } from "../../web/src/files/contract.ts";
+import { type FileAnswer, type FileSource, withReplies } from "../../web/src/files/contract.ts";
 import type { Question } from "./questions.ts";
+import type { Talk } from "./talks.ts";
 
 export interface Score {
   id: string;
@@ -33,9 +34,15 @@ const has = (places: string[], sources: FileSource[]) =>
 const DECLINES =
   /\b(?:do|does) not (?:\w+ )?(?:say|state|mention|contain|answer|give|specify|provide|name|include|address|cover)\b|did not pass the check/i;
 
+/** The suggested replies are words for the person to say, such as "No, not yet". So they prove nothing, but they must not be wrong either. */
+const claimed = (text: string) => withReplies(text)[0];
+
 export function score(question: Question, read: FileSource[], answer: FileAnswer, seconds: number): Score {
   const { id, kind, split, gold, says, never = [] } = question;
-  const declined = answer.outcome === "not_found" || DECLINES.test(answer.text.split("\n")[0] ?? "");
+  // A question back or advice alone claims nothing about the documents either.
+  const declined =
+    ["not_found", "talk"].includes(answer.outcome) || DECLINES.test(answer.text.split("\n")[0] ?? "");
+  const text = claimed(answer.text);
   const isClean = !never.some((pattern) => pattern.test(answer.text));
   const first = read.findIndex((source) => gold.some((place) => matches(place, source)));
   const isNeeded = gold.length > 0;
@@ -45,11 +52,60 @@ export function score(question: Question, read: FileSource[], answer: FileAnswer
     split,
     found: isNeeded ? has(gold, read) : null,
     rank: isNeeded ? (first < 0 ? 0 : 1 / (first + 1)) : null,
-    right: isClean && (isNeeded ? says.every((pattern) => pattern.test(answer.text)) : declined),
+    right: isClean && (isNeeded ? says.every((pattern) => pattern.test(text)) : declined),
     cited: isNeeded ? has(gold, answer.sources) : null,
     declined,
     removed: answer.removed,
     seconds,
+  };
+}
+
+/** What an answer about the official texts has to say, and what it must not. The patterns are in evals/live-answers.json. */
+export interface Facts {
+  says: string[];
+  never?: string[];
+}
+
+/** People and models write "0,1 %", "0.1 per cent" and "**0.1** percent", and mean the same. */
+const evened = (text: string) =>
+  text
+    .toLowerCase()
+    .replaceAll("**", "")
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replaceAll("’", "'")
+    .replace(/\s+/g, " ")
+    .replace(/(?<=\d),(?=\d)/g, ".")
+    .replace(/per cent| percent/g, "%");
+
+export function saysFacts(text: string, { says, never = [] }: Facts): boolean {
+  const plain = evened(text);
+  const has = (pattern: string) => new RegExp(pattern).test(plain);
+  return says.every(has) && !never.some(has);
+}
+
+export interface TalkScore {
+  /** Says what it has to and nothing that it must not, with a source where one is needed. */
+  right: boolean;
+  /** The person has a step to take or a question to answer, and not only "The texts do not answer this". */
+  goesOn: boolean;
+  asksBack: boolean;
+}
+
+const DEAD_END =
+  /^(?:The texts that I searched do not answer this question\.|The answer did not pass the check[^\n]*)$/;
+
+export function scoreTalk({ needs = [], never = [], isProven }: Talk, { text }: FileAnswer): TalkScore {
+  const plain = claimed(text).replace(/\s?\[\d{1,2}\]/g, "");
+  const lines = plain.split("\n").filter((line) => /\p{L}/u.test(line));
+  const asksBack = lines.at(-1)?.trimEnd().endsWith("?") ?? false;
+  return {
+    right:
+      needs.every((pattern) => pattern.test(plain)) &&
+      !never.some((pattern) => pattern.test(text)) &&
+      (!isProven || /\[\d/.test(text)),
+    // Without a list of steps or a question, an answer only repeats what a text says.
+    goesOn: !DEAD_END.test(plain.trim()) && (asksBack || /\n-{3,}\n/.test(`\n${text}`)),
+    asksBack,
   };
 }
 

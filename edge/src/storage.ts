@@ -70,16 +70,17 @@ export class Storage {
   }
 
   /** The first thousand PDFs. Twelve people with 40 files each have fewer. */
-  async list(): Promise<{ owner: string; file: string; changed: number }[]> {
+  async list(): Promise<{ owner: string; file: string; changed: number; bytes: number }[]> {
     const answer = await this.#ask("GET", `${this.#folder}?list-type=2&max-keys=1000`);
     if (!answer.ok) throw new Error(`The storage did not list its files: ${answer.status}`);
-    const entries = (await answer.text()).matchAll(
-      /<Key>([\da-f-]{36})\/([\da-f-]{36})\.pdf<\/Key>.*?<LastModified>([^<]+)</gs,
-    );
-    return Array.from(entries, ([, owner = "", file = "", changed = ""]) => ({
-      owner,
-      file,
-      changed: Date.parse(changed),
-    }));
+    const [, ...entries] = (await answer.text()).split("<Key>");
+    return entries.flatMap((entry) => {
+      const [, owner, file] = /^([\da-f-]{36})\/([\da-f-]{36})\.pdf</.exec(entry) ?? [];
+      const [, changed = ""] = /<LastModified>([^<]+)</.exec(entry) ?? [];
+      const [, bytes] = /<Size>(\d+)</.exec(entry) ?? [];
+      return owner && file && changed
+        ? [{ owner, file, changed: Date.parse(changed), bytes: Number(bytes) }]
+        : [];
+    });
   }
 }

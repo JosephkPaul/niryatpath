@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api } from "~/api/client";
 import { queries } from "~/api/queries";
 import { ErrorNote, Field, Loaded } from "~/components/common";
 import { fileQueries, people } from "./api";
 import type { Person } from "./contract";
 import { Confirm } from "./dialog";
+import { ChatChoiceSection } from "./privacy";
 import { texts } from "./texts";
 
 /** Signing out, deleting the account, and for the operator the list of people. */
@@ -30,7 +31,16 @@ export function AccountPage() {
       <button type="button" onClick={() => signOut.mutate()}>
         {texts.account.signOut}
       </button>
+      <ChatChoiceSection />
       {account.is_staff && <People own={account.id} />}
+      {account.is_staff && (
+        <section>
+          <h2>{texts.nav.services}</h2>
+          <p>
+            <Link to="/services">{texts.account.services}</Link>
+          </p>
+        </section>
+      )}
       <section>
         <h2>{texts.account.delete}</h2>
         <p>{texts.account.deleteText}</p>

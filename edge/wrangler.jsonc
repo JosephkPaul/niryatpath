@@ -35,7 +35,13 @@
         "API_URL": "http://127.0.0.1:9",
         "ENGINE_URL": "http://127.0.0.1:9",
         "JWT_SECRET": "local-secret-that-protects-nothing-0123456789",
-        "EDGE_KEY": "local-edge-key"
+        "EDGE_KEY": "local-edge-key",
+        "CLOUDFLARE_ACCOUNT_ID": "local",
+        "USAGE_KEY_CLOUDFLARE": "local-usage-key",
+        "NEON_PROJECT_ID": "local-project-1",
+        "USAGE_KEY_NEON": "local-usage-key",
+        "REPOSITORY_OWNER": "local",
+        "USAGE_KEY_GITHUB": "local-usage-key"
       }
     }
   }

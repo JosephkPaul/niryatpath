@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { session } from "~/api/client";
 import { queries } from "~/api/queries";
 import { Loaded } from "~/components/common";
@@ -20,6 +20,8 @@ export function LiveLayout() {
   const client = useQueryClient();
   const account = useQuery(queries.account());
   const isSignedOut = account.data === null;
+  // Whoever is invited can read before the first sign-in what happens with their data.
+  const isOpenToAll = useLocation().pathname === "/privacy";
 
   useEffect(() => {
     const leave = () => client.setQueryData(queries.account().queryKey, null);
@@ -51,13 +53,18 @@ export function LiveLayout() {
                 {texts.nav.files}
               </NavLink>
               <NavLink to="/tools">{texts.nav.tools}</NavLink>
+              {account.data.is_staff && (
+                <NavLink to="/services" className="only-wide">
+                  {texts.nav.services}
+                </NavLink>
+              )}
               <NavLink to="/account">{texts.nav.account}</NavLink>
             </nav>
           )}
         </div>
       </header>
       <main id="content" className="wrap">
-        <Loaded query={account}>{(person) => (person ? <Outlet /> : <SignIn />)}</Loaded>
+        <Loaded query={account}>{(person) => (person || isOpenToAll ? <Outlet /> : <SignIn />)}</Loaded>
       </main>
       <ScrollRestoration />
     </>

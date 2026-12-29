@@ -35,6 +35,8 @@ beforeEach(async () => {
 const ACCESS: Record<string, { path?: () => string; body?: unknown; stranger: number }> = {
   "GET auth/me": { stranger: 200 },
   "DELETE auth/me": { stranger: 204 },
+  "GET choice": { stranger: 200 },
+  "POST choice": { body: { may_read: false }, stranger: 200 },
   "GET files": { stranger: 200 },
   "POST files": { body: { name: "A.pdf", bytes: 5, pages: 1 }, stranger: 201 },
   "POST files/*/upload": { path: () => `files/${file.id}/upload`, stranger: 404 },
@@ -55,6 +57,7 @@ const ACCESS: Record<string, { path?: () => string; body?: unknown; stranger: nu
   "POST people": { body: { email: "friend@example.com", name: "Friend" }, stranger: 403 },
   "POST people/*/invitation": { path: () => `people/${asha.id}/invitation`, stranger: 403 },
   "DELETE people/*": { path: () => `people/${asha.id}`, stranger: 403 },
+  "GET services": { stranger: 403 },
   "GET tools": { stranger: 200 },
 };
 const routes = Object.entries(ACCESS).map(([route, rule]) => {

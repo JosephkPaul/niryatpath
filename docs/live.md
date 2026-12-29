@@ -26,6 +26,8 @@ Why it is built like this: [decision 18](adr/0018-live-on-free-plans.md).
 | Codes by email | 5 in a quarter of an hour and 20 a day for one address | wait |
 | GitHub Actions | no limit in this public repository. 2,000 minutes a month for private ones, and a nightly backup takes 1 | backups wait until the next month |
 
+The operator sees what is used and what is left on the page "Free services", see [step 6](#6-the-page-free-services).
+
 ## Once: accounts and keys
 
 Do these steps yourself, because they need your passwords. If a page asks for a payment card, stop: nothing here needs one.
@@ -151,6 +153,44 @@ gh variable set ENGINE_URL
 gh secret set RENDER_DEPLOY_HOOKS
 ```
 
+### 6. The page "Free services"
+
+Only the operator sees it, in the menu and under "Account". It works without any key: then it shows what the app counts itself.
+Three more keys let it read the numbers of the services. **Each of them can only read**, and each can be left out. The command
+opens the right pages of Cloudflare and GitHub with only this right chosen, asks for the keys one after the other, shows the number that it
+could read, and saves them at GitHub. They work after the next release:
+
+```powershell
+.\live-setup.cmd <account ID of Cloudflare> usage
+```
+
+| Service | What the page reads | The only right of the key |
+|---|---|---|
+| Cloudflare | AI units and requests of today | "Account", "Account Analytics", "Read", for this account |
+| GitHub | minutes and storage of the month | "Account permissions", "Plan", "Read-only", without a repository. It ends after a year |
+| Neon | computing hours and traffic of the month | see below |
+
+**Neon has no key that can only read.** Even a key for a single project may change its database. But a key can never do more than the
+person who made it. So a second person, who may only look at the project, makes it:
+
+1. In Neon, open "People" of your organization, "Invite member". Take the Gmail address of the app and the role "Collaborator".
+2. Open a private window, sign in to Neon with that address, and accept the invitation.
+3. In your own window, open the project, "Settings", "Project permissions", "Grant permission": this person, "Viewer".
+4. In the private window, open the profile menu, "Settings", "API keys", and create one with the name `usage`.
+
+If Neon does not offer "Viewer", leave this key out. The page then shows only the size of the database and the PDFs.
+
+These numbers nobody can read from outside, so the page has a link and no guess:
+
+- **Render**: 750 running hours, 5 GB of traffic and 500 minutes for builds a month. Its interface has no numbers for them, and keeps
+  measurements for 7 days only. Render sends an email before a limit is reached.
+- **Gmail**: about 500 emails a day. The app counts its own.
+- **Databricks**: the daily limit of the free edition is not published, and the free account has no interface for it.
+
+The limits stand in `FREE` in [services.ts](../edge/src/services.ts), checked on 29 December 2026. GitHub gives 12 dollars of computing time
+a month, and a minute on Linux costs 0.006 dollars of it, so that is 2,000 minutes. One look at the page costs one request to each service, and
+no AI units.
+
 ## Every release
 
 ```powershell
@@ -171,8 +211,8 @@ After the first release:
    VALUES (gen_random_uuid(), 'you@example.com', 'Your name', '!', 'en', true, true, now());
    ```
 
-2. **The agreement and the EU laws.** Load them from this computer, because the documents are only here. It costs about 240 of
-   the 10,000 units of a day. Run it again when the texts change. It reads what `tradecore library build` made last:
+2. **The agreement, the EU laws and our guides** (`data/knowledge`). Load them from this computer, because the documents are only
+   here. It costs about 240 of the 10,000 units of a day. Run it again when the texts or the guides change. It reads what `tradecore library build` made last:
 
    ```powershell
    $env:NIRYAT_DATABASE_URL = Read-Host "Direct address"
@@ -184,6 +224,19 @@ After the first release:
 3. **Look at it yourself.** Sign in, upload a PDF, ask, and open a cited page. Then open "Duty and origin tools" and wait until
    they are awake.
 4. **Start the nightly backup**, see [below](#back-up-and-bring-back). Only then invite the first person.
+
+## Read chats to improve the answers
+
+The app tells each person once that we may read their chats, see [the privacy page](../web/src/files/privacy.tsx). It is on until they
+switch it off. Only read this view, in the SQL Editor of Neon. It holds the chats after the notice that used no PDF of the person,
+without names:
+
+```sql
+SELECT * FROM readable_chats ORDER BY conversation_id, created_at;
+```
+
+Never read `file_answers`, `files` or `file_passages` directly. When the privacy text changes in its meaning, change `PRIVACY_VERSION`
+in `web/src/files/contract.ts`, and show people the notice again.
 
 ## Go back
 
@@ -272,6 +325,7 @@ People add the same PDFs once more: the list shows them as "Not complete". Delet
 | No code or invitation arrives | first the spam folder, then the Worker's log in Cloudflare, `code_not_sent` or `invitation_not_sent`. Gmail stops an app password when the password of the account changes |
 | "The free answers for today are used up" | nothing is broken. It goes on at 05:30 Indian time |
 | The tools never wake up | the log of the service in Render, and the 750 hours of the month in "Billing" |
+| "Free services" says that a key is not accepted | it has run out or was deleted. Make a new one, see step 6 |
 | Every page says that something went wrong | Neon: its 100 computing hours or 5 GB of traffic may be used up until the next month |
 | `sorting_failed` in the log | the sorting model did not answer. Answers still come, with the order of the search. If it is in the log for every question, Cloudflare may have taken the model away: `node dev/check-models.ts` in `edge/` tells |
 
@@ -289,7 +343,8 @@ Open http://localhost:8787 and sign in as `owner@example.com`. The code is print
 The top of [edge/dev/start.ts](../edge/dev/start.ts) shows how to use open models, a real PostgreSQL and both tools.
 [edge/dev/evaluate.ts](../edge/dev/evaluate.ts) measures the search with real trade documents.
 "Measure the live search" (`gh workflow run live-evaluate.yml`) does it with the models and the texts of the live version. It takes
-about 1,700 units of the day.
+about 3,300 units of the day. With `-f answers=true` it lets the writer answer the 46 questions that were kept aside, and counts the right
+answers. That takes about 3,000.
 
 ### All three parts
 

@@ -5,7 +5,7 @@ import { counters, isTaken, PEOPLE } from "./budget.ts";
 import { type Database, sql } from "./db.ts";
 import type { Env } from "./env.ts";
 import { done, invalid, limitReached, notFound, Problem, text } from "./http.ts";
-import { sendMail } from "./mail.ts";
+import { type Mail, sendMail } from "./mail.ts";
 import { createToken, fingerprint, sessionCookie } from "./session.ts";
 import type { Storage } from "./storage.ts";
 
@@ -30,6 +30,14 @@ function randomCode(): string {
     const [value = highest] = crypto.getRandomValues(new Uint32Array(1));
     if (value < highest) return String(value % 1_000_000).padStart(6, "0");
   }
+}
+
+/** Sends an email and counts it. An email that was sent stays sent, also if the counting fails. */
+async function deliverMail(env: Env, db: Database, mail: Mail): Promise<void> {
+  await sendMail(env, mail);
+  await isTaken(db, counters.mails(), 1).catch((error) =>
+    console.error("mail_not_counted", String(error).slice(0, 200)),
+  );
 }
 
 async function brake(request: Request, env: Env, db: Database, kind: string, address: string): Promise<void> {
@@ -65,7 +73,7 @@ export async function sendCode(
         VALUES (${address}, ${hash}, now() + make_interval(mins => ${CODE_MINUTES}))
         ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, tries = 0`,
     );
-    await sendMail(env, {
+    await deliverMail(env, db, {
       to: address,
       subject: `${code} is your NiryatPath code`,
       text: `Your code to sign in to NiryatPath is ${code}.\n\nIt is valid for ${CODE_MINUTES} minutes. Nobody from NiryatPath will ever ask you for it. If you did not want to sign in, you can ignore this email.\n`,
@@ -112,7 +120,7 @@ export async function account(db: Database, person: Person) {
   return { ...person, locale: more?.locale ?? "en", is_guest: false, business: business ?? null };
 }
 
-function onlyStaff(person: Person): void {
+export function onlyStaff(person: Person): void {
   if (!person.is_staff) throw new Problem(403, "forbidden", "Only the operator of the app can do this.");
 }
 
@@ -157,7 +165,7 @@ export async function sendInvitation(
   );
   if (!guest) throw notFound("person");
   try {
-    await sendMail(env, {
+    await deliverMail(env, db, {
       to: guest.email,
       subject: `${person.name} invites you to NiryatPath`,
       text: `Hello ${guest.name},

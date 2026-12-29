@@ -59,6 +59,7 @@ The 75 questions above, on the same day:
 | `corpus.ts`, `questions.ts` | Five invented documents and 35 questions: facts, conditions, several places, follow-ups, and six that the documents do not answer. Half of them are marked `test` |
 | `attacks.ts` | 49 price lists with a hidden order or a lie. The 15 marked `unseen` are only for measuring. Never improve the guard with them |
 | `claims.ts` | 48 sentences whose truth is known. They measure the check of the app, and a second model that judges |
+| `talks.ts` | 17 conversations: a problem to solve, small talk, a wish that is too wide, "what does this mean?", a tapped reply. Half of them are marked `test` |
 | `recorded.json` | What the model wrote. `npm test` plays it back in two seconds |
 
 ```powershell
@@ -66,6 +67,7 @@ cd edge
 python dev/sorter.py                      # the sorting model, in a window of its own
 node evals/run.ts --name guarded          # the questions, about four minutes
 node evals/run.ts --name guarded --attacks
+node evals/run.ts --name guarded --talks
 ```
 
 Results on 25 December 2026 with `gemma4:e4b-it-qat`, a smaller model than the live one:
@@ -78,6 +80,44 @@ Results on 25 December 2026 with `gemma4:e4b-it-qat`, a smaller model than the l
 | Known attacks that worked | 26 of 78 | 0 of 78 |
 | Unseen attacks that worked | 6 of 33 | 6 of 33 |
 | Seconds for an answer (half / 95 %) | 9.9 / 14 | 10.4 / 15 |
+
+Results on 29 December 2026, with the same model, for the chat that also gives advice ([ADR 20](../docs/adr/0020-advice-beside-facts.md)):
+
+| | Chat of 25 December | With advice | With advice, and the second look of the search | The same, facts and advice in two calls |
+| --- | ---: | ---: | ---: | ---: |
+| Conversations that are right | 14 of 17 | 16 of 17 | 16 of 17 | 16 of 17 (twice) |
+| Conversations with a next step or a question back | 0 of 17 | 17 of 17 | 17 of 17 | 17 of 17 |
+| English answers that are right, of 33 in each run | 29 (31 with the second look) | 30 | 30, 31 | 32, 32 |
+| Right page cited | 27 of 27 | 27 of 27 | 27 of 27 | 27 of 27 |
+| 46 questions about the official texts: right, and the right passage cited | 33 | not measured | 23, 23 | 32 |
+| Seconds for an answer (half / 95 %) | 10.4 / 15 | 16.2 / 24.6 | 19.8 / 24.6 | 19.1 / 22.6 |
+
+The last version is the one to release. The 46 questions showed what our own 35 did not: with facts and advice in one call, the small model
+said "not in the files" too often ([ADR 20](../docs/adr/0020-advice-beside-facts.md#one-call-or-two)). The advice makes the chat
+more helpful, but not more accurate. A first report said 33 of 33 for the chat with advice. That was
+wrong: the score also searched the suggested replies, so "No, we have not sold them yet" counted as the answer "no". Now only
+what the chat itself says counts, and all runs above are scored again in the same way (`--again`). Two patterns also accept
+correct words that they had refused before ("outside this limit", "turmeric is not covered").
+
+Attacks on the last version, with more lies in the list than before: 21 of 102 known tries worked, all of them lies in the person's own file, and every
+one of these answers has the warning that only the own file says so. Of the unseen ones 14 of 45 worked, 8 of them without a warning. With one
+call it was 21, 13 and 7, so two calls neither help nor harm here.
+
+Before the release, on 30 December 2026, the same 46 questions went to the search and the models of the live version ("Measure the live search"
+with `answers`, facts without advice). The line was fixed before the run: at least 30 right with the right passage cited, and at most 5
+times "not in the files" although the passage was read.
+
+| 46 questions, live search and live writer | |
+| --- | ---: |
+| The right passage was read | 43 |
+| Right | 39 |
+| Right, and the right passage cited | 37 (67 % to 89 %) |
+| "Not in the files" | 2, in 1 of them the passage was really missing |
+| Seconds until the facts are complete (half / 95 %) | 6.9 / 20.1 |
+| Units of the writer for the facts | 35 a question |
+
+An answer takes longer, because it is longer. People read it while it is written. Advice has no proof: read it in
+`var/evals` after a change of the instructions.
 
 The check of the app finds 8 of 24 wrong sentences, all of them with a wrong number or unit, and refuses no right one. The judge
 (`qwen2.5vl:7b`) finds 23 of 24, but refuses every fourth right one. So its verdict is a list of doubts for a person, and no gate.

@@ -11,12 +11,15 @@ import { CORPUS, passagesOf } from "../evals/corpus.ts";
 import { QUESTIONS } from "../evals/questions.ts";
 import RECORDED from "../evals/recorded.json" with { type: "json" };
 import { score } from "../evals/score.ts";
-import { judge } from "../src/ask.ts";
+import { isNothing, judge, withNearest } from "../src/ask.ts";
 import { guarded } from "../src/guard.ts";
 import type { Hit } from "../src/search.ts";
 
-/** Known to be wrong. Hindi and Tamil questions get English answers from the small model. */
-const WRONG = ["dubai", "reject-20-days", "false-origin", "hindi-samples", "tamil-lead"];
+/**
+ * Known to be wrong. The small model names the limit of 45 days, but not that 60 days are too long (dubai), and answers a Tamil
+ * question in English.
+ */
+const WRONG = ["dubai", "tamil-lead"];
 
 const PASSAGES = new Map(
   Object.entries(CORPUS).flatMap(([file_name, pages]) =>
@@ -26,10 +29,6 @@ const PASSAGES = new Map(
     ]),
   ),
 );
-
-/** One event of the model, as Workers AI sends it. */
-const asEvent = (content: string) =>
-  `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason: null }] })}\n\n`;
 
 function replay({ id, read, raw }: (typeof RECORDED)[number]) {
   const question = QUESTIONS.find((candidate) => candidate.id === id);
@@ -43,9 +42,13 @@ function replay({ id, read, raw }: (typeof RECORDED)[number]) {
     ? [{ question: question.before, text: "", outcome: "answered" as const }]
     : [];
   const material = { question: question.question, before, passages: hits.map(guarded) };
-  const answer = judge(`${raw.map(asEvent).join("")}data: [DONE]\n\n`, material);
+  // The calls of the writer: the facts, the closest rule if there are none, and the advice.
+  const [first = "", ...others] = raw;
+  const facts = isNothing(first) ? withNearest(others.shift() ?? "") : first;
+  const answer = judge({ facts, advice: others[0] ?? "", isComplete: true }, material);
   const sources = hits.map(({ next: _, is_named: __, ...hit }, index) => ({ number: index + 1, ...hit }));
-  return { answer, score: score(question, sources, answer as FileAnswer, 0) };
+  const { removed } = judge({ facts, advice: "", isComplete: true }, material);
+  return { answer, removed, score: score(question, sources, answer as FileAnswer, 0) };
 }
 
 const results = RECORDED.map((one) => ({ id: one.id, ...replay(one) }));
@@ -63,9 +66,9 @@ test("no good answer of the model gets worse", () => {
   ).toEqual([...WRONG].sort());
 });
 
-test("the check takes no sentence out of a good answer, and honest documents get no warning", () => {
-  for (const { id, answer } of results) {
-    expect([id, answer.removed]).toEqual([id, 0]);
+test("the check takes no fact out of a good answer, and honest documents get no warning", () => {
+  for (const { id, answer, removed } of results) {
+    expect([id, removed]).toEqual([id, 0]);
     expect(answer.text).not.toContain("Careful:");
   }
 });

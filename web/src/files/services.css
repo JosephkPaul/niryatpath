@@ -1,0 +1,104 @@
+/* The operator's page about the free services. Colors and panels come from styles.css. */
+
+.services-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.services-read p {
+  margin: 0;
+}
+.services-fine {
+  margin-block: 1rem;
+  color: var(--good);
+  font-weight: 550;
+}
+.services-attention {
+  margin-block: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-inline-start: 4px solid var(--marigold);
+  border-radius: var(--radius);
+  background: var(--status);
+}
+.services-attention h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.services-attention ul {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.2rem;
+}
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.services-grid .panel {
+  margin: 0;
+}
+.services-grid h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.services-grid header p,
+.services-grid .panel > p:last-child {
+  margin: 0;
+}
+.services-note {
+  margin-block: 0.9rem;
+  font-size: 0.93rem;
+}
+
+/* The name and what is left in one line, the bar and the details below. */
+.limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+  margin-block: 0.9rem;
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--line);
+}
+.limit h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.limit > strong,
+.limit > .muted {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.limit small,
+.limit-bar {
+  grid-column: 1 / -1;
+}
+.limit-bar {
+  block-size: 0.6rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--tint);
+}
+.limit-bar span {
+  display: block;
+  block-size: 100%;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: var(--brand);
+}
+.limit-bar.close span {
+  background: var(--warning);
+}
+.limit-bar.used_up span {
+  background: var(--bad);
+}
+@media (forced-colors: active) {
+  .limit-bar {
+    border: 1px solid;
+  }
+  .limit-bar span {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

@@ -71,14 +71,14 @@ def prepare() -> None:
     from tradecore.library import load_documents
 
     from niryat_api.assistant.checkpoints import open_checkpointer
-    from niryat_api.search.official import name_official
+    from niryat_api.search.official import load_guides, name_official
 
     settings = _for_migrations(get_settings())
 
     async def run() -> None:
         async with _services(settings) as services, open_checkpointer(settings):
             if settings.is_postgres:
-                await name_official(services.database, load_documents())
+                await name_official(services.database, [*load_documents(), *load_guides()[0]])
             typer.echo("Database, data and search index are ready.")
 
     _wait(run())
@@ -112,11 +112,12 @@ def index_library() -> None:
 
 @app.command()
 def load_official() -> None:
-    """Load the agreement and the EU laws for the live version, where people ask them together with their own PDFs."""
+    """Load the agreement, the EU laws and our guides for the live version, where people ask them together with their PDFs."""
     from tradecore.library import load_document_passages, load_documents, why_not_searchable
 
     from niryat_api.database.session import Database
     from niryat_api.search.cloudflare import FILES_MODEL, CloudflareEmbedder
+    from niryat_api.search.official import load_guides
     from niryat_api.search.official import load_official as load
 
     settings = _for_migrations(get_settings())
@@ -129,15 +130,18 @@ def load_official() -> None:
     if missing := why_not_searchable(settings.shared):
         raise typer.BadParameter("\n".join(f"{document}: {reason}" for document, reason in missing.items()))
 
+    guides, their_passages = load_guides()
+    documents, everything = [*load_documents(), *guides], [*passages, *their_passages]
+
     async def run() -> bool:
         database = Database(settings)
         try:
-            return await load(database, CloudflareEmbedder(settings, FILES_MODEL), load_documents(), passages)
+            return await load(database, CloudflareEmbedder(settings, FILES_MODEL), documents, everything)
         finally:
             await database.close()
 
     is_new = _wait(run())
-    typer.echo(f"{len(passages):,} passages {'are loaded' if is_new else 'were already there'}.")
+    typer.echo(f"{len(everything):,} passages {'are loaded' if is_new else 'were already there'}.")
 
 
 @app.command()

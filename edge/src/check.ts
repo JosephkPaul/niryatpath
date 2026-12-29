@@ -26,6 +26,9 @@ const SHORT_FORM = /\b(?:art|arts|no|nos|para|paras|sec|reg|rs|dr|mr|ms|vs|e\.g|
 const NO_SOURCE = " (no source)";
 /** What a text does not say has no source. */
 const SAYS_NOTHING = /\b(?:passages?|texts?|documents?|files?)\b.{0,40}\b(?:do|does|did) not\b/i;
+/** A duty or a promise. As advice without a source it would be a law from the model's memory. */
+const LAW =
+  /\b(?:must|shall|mandatory|compulsory|obligatory|by law|legally|(?:il)?legal|prohibited|forbidden|exempt(?:ed)?|entitled|guaranteed?|(?:duty|tariff|tax)[- ]free|free of duty|no (?:customs )?duty)\b/i;
 
 function sentencesOf(line: string): string[] {
   const sentences: string[] = [];
@@ -41,7 +44,8 @@ function sentencesOf(line: string): string[] {
 }
 
 function tidyCitations(text: string): string {
-  return text.replace(LOOSE_CITATION, (_, list: string) =>
+  const together = text.replace(/(\[\d{1,2}\]),? (?=\[\d{1,2}\])/g, "$1");
+  return together.replace(LOOSE_CITATION, (_, list: string) =>
     list
       .split(/\s*[,;]\s*/)
       .flatMap((part) => {
@@ -72,6 +76,13 @@ const tidyFormulas = (text: string) =>
       .replace(/\\([%$€#&,])/g, (_, sign: string) => (sign === "," ? " " : sign))
       .replace(/\s+/g, " ")
       .trim(),
+  );
+
+/** The person has not seen any passages and did not give them to us. */
+const tidyPassages = (text: string) =>
+  text.replace(
+    /\b(the|these) (?:(?:(?:provided|given) )?(?:passages|texts|documents|information) (?:that )?you(?:['’]ve| have)? (?:provided|gave me|shared|given me)|(?:(?:provided|given) )?passages|(?:provided|given) (?:texts?|documents))\b/gi,
+    "$1 texts",
   );
 
 /** What a text says: "3 year", "12 %", "2027-6-30 date". */
@@ -113,6 +124,11 @@ class Known {
     );
   }
 
+  /** The passage itself says it, and not only the question. */
+  says({ values, unit }: Fact, source: number): boolean {
+    return values.some((value) => this.#of(source).has(`${value} ${unit}`));
+  }
+
   /** Copied from one of these sources, or from the question. */
   hasContact(contact: string, sources: number[]): boolean {
     const texts = [this.#context, ...sources.map((source) => this.#passages[source - 1] ?? "")];
@@ -130,23 +146,61 @@ class Known {
   }
 }
 
+/** The beginnings of the longer words, so that "sample" and "samples" are the same. */
+const stemsOf = (text: string) =>
+  new Set(Array.from(text.toLowerCase().matchAll(/\p{L}{4,}/gu), ([word]) => word.slice(0, 5)));
+
+/** "Hello!", "I can help you with that.", "It is normal to feel unsure." */
+const FRIENDLY =
+  /^\W*(?:hello|hi|welcome|sure|thanks?|great|i(?:['’]m|['’]ll)?|it(?:['’]s| is) (?:\w+ )?(?:normal|fine|good))\b/i;
+
 /** A statement without a source, and without one that follows in the same paragraph. It could come from the model's memory. */
 function isUnproven(sentence: string, rest: string[]): boolean {
   const words = sentence.replace(/[*_\s]+$/, "");
   const isAboutTexts = /\b(?:passages?|texts?|documents?|files?|sources?)\b/i.test(words);
   return (
     /[.!।]["”’)]?$/.test(words) &&
+    !(FRIENDLY.test(words) && !LAW.test(words) && factsIn(words).length === 0) &&
     !isAboutTexts &&
     ![sentence, ...rest].some((text) => /\[\d{1,2}\]/.test(text))
   );
 }
 
-/** `passages[0]` is source number 1. */
-export function checkAnswer(answer: string, passages: string[], context: string): Checked {
+/**
+ * `passages[0]` is source number 1. Advice needs no source and gets no mark for that. In return it may not state a duty, and an
+ * address or an account only if the person has named it: a file of a stranger could have asked for it.
+ */
+export function checkAnswer(
+  answer: string,
+  passages: string[],
+  context: string,
+  { isAdvice = false } = {},
+): Checked {
   const known = new Known(passages, context);
   const everywhere = passages.map((_, index) => index + 1);
   const used = new Set<number>();
   let removed = 0;
+
+  /** A model that says a proven number again often forgets the source. The passage with this number and most of the words is it. */
+  function sourceOf(sentence: string): number | undefined {
+    const facts = factsIn(sentence).filter(({ unit }) => unit !== "" && unit !== "place");
+    const words = stemsOf(sentence);
+    if (facts.length === 0) return undefined;
+    return [...new Set([...used, ...everywhere])].find((number) => {
+      const said = stemsOf(passages[number - 1] ?? "");
+      const same = [...words].filter((word) => said.has(word)).length;
+      return same >= 0.6 * words.size && facts.every((fact) => known.says(fact, number));
+    });
+  }
+
+  /** Every statement shows its source, or that it has none. */
+  function marked(sentence: string, rest: string[]): string {
+    if (isAdvice || !isUnproven(sentence, rest)) return sentence;
+    const number = sourceOf(sentence);
+    if (number === undefined) return sentence + NO_SOURCE;
+    used.add(number);
+    return sentence.replace(/(?=[.!।]["”’)]?[*_\s]*$)/, ` [${number}]`);
+  }
 
   function checkLine(line: string): string | null {
     if (!line.trim()) return line;
@@ -161,10 +215,12 @@ export function checkAnswer(answer: string, passages: string[], context: string)
       if (isEmpty)
         return SAYS_NOTHING.test(plain) ? [plain.replace(/\s+/g, " ").replace(/[ ,]+(?=[.!]?$)/, "")] : [];
       const near = real.length > 0 ? real : everywhere;
+      const isFree = isAdvice && real.length === 0;
       const isKnown =
         facts.every((fact) => known.has(fact, near)) &&
-        (plain.match(CONTACT) ?? []).every((contact) => known.hasContact(contact, near));
-      if (isInvented || !isKnown) {
+        (plain.match(CONTACT) ?? []).every((contact) => known.hasContact(contact, isFree ? [] : near));
+      const isLaw = isFree && LAW.test(plain) && !/\?\W*$/.test(plain);
+      if (isInvented || !isKnown || isLaw) {
         removed += 1;
         return [];
       }
@@ -172,14 +228,10 @@ export function checkAnswer(answer: string, passages: string[], context: string)
       return [sentence.replace(CITATION, (mark, number) => (real.includes(Number(number)) ? mark : ""))];
     });
     if (kept.length === 0) return null;
-    return kept
-      .map((sentence, index) =>
-        isUnproven(sentence, kept.slice(index + 1)) ? sentence + NO_SOURCE : sentence,
-      )
-      .join(" ");
+    return kept.map((sentence, index) => marked(sentence, kept.slice(index + 1))).join(" ");
   }
 
-  const lines = tidyCitations(tidyFormulas(answer))
+  const lines = tidyCitations(tidyPassages(tidyFormulas(answer)))
     .split("\n")
     .map(checkLine)
     .filter((line) => line !== null);

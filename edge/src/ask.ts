@@ -1,6 +1,8 @@
 /** Questions to the files, and the conversations that come from them. */
 
 import {
+  DIVIDER,
+  divide,
   type FileAnswer,
   type FileConversation,
   type FileSource,
@@ -10,6 +12,7 @@ import {
   NOTHING_FOUND,
   type Outcome,
   type Question,
+  withReplies,
 } from "../../web/src/files/contract.ts";
 import { correct, counters, take } from "./budget.ts";
 import { checkAnswer } from "./check.ts";
@@ -18,6 +21,7 @@ import { claimsWithCare, type Guarded, guarded, payWithCare, shown, warningAbout
 import { PRIVATE, text, uuid, within } from "./http.ts";
 import {
   embeddingUnits,
+  LONGEST_ADVICE,
   LONGEST_ANSWER,
   LONGEST_SEARCH,
   type Message,
@@ -28,19 +32,29 @@ import {
   tokens,
   writingUnits,
 } from "./models.ts";
-import { messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
-import { BEST, LONGEST_CHOICE, search, sortHits } from "./search.ts";
+import {
+  adviceMessages,
+  factMessages,
+  isSmallTalk,
+  nearestMessages,
+  searchMessages,
+  TOO_WIDE,
+  type Turn,
+  talkMessages,
+  today,
+} from "./prompt.ts";
+import { BEST, type Hit, LONGEST_CHOICE, type Scope, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
-const TURNS = 2;
+const TURNS = 3;
 /** What the search for one question costs at most: the words of the law, their embedding, the sorting and the choice. */
 const SEARCHING =
   writingUnits(700, LONGEST_SEARCH) +
   embeddingUnits(1000) +
   sortingUnits(20_000) +
   writingUnits(2200, LONGEST_CHOICE);
-/** Set aside before a question starts, and corrected afterwards: about 5,000 tokens read and the longest answer. */
-const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER);
+/** Set aside before a question starts, and corrected afterwards: the facts with their ten passages, and the advice without them. */
+const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER) + writingUnits(2500, LONGEST_ADVICE);
 
 const BACK = "Written answers are back at 5:30 in the morning, Indian time.";
 const ONLY_PASSAGES = `The free answers for today are used up. These passages fit your question best. ${BACK}`;
@@ -82,8 +96,9 @@ async function begin(
   const [asking, questions] = [counters.asking(), counters.questions(person)];
   const [before = [], units = [], count = []] = await db.all(
     person,
-    sql`SELECT question, text, outcome FROM file_answers WHERE owner_id = me()
-      AND conversation_id = ${conversation}::uuid ORDER BY created_at DESC LIMIT ${TURNS}`,
+    sql`SELECT question, text, outcome,
+        CASE WHEN row_number() OVER (ORDER BY created_at DESC) = 1 THEN sources END AS sources
+      FROM file_answers WHERE owner_id = me() AND conversation_id = ${conversation}::uuid ORDER BY created_at DESC LIMIT ${TURNS}`,
     take(asking, RESERVED),
     take(questions, 1),
   );
@@ -95,11 +110,45 @@ async function begin(
   return { before: turns, units: 0 };
 }
 
-/** "And for shoes?" means nothing to a search without the question before. */
-export function standalone(question: string, before: Turn[]): string {
-  const last = before.at(-1);
-  return last && question.length < 60 ? `${last.question} ${question}` : question;
+/** The question that an answer ends with, or "". */
+export function askedBack(text: string): string {
+  const [advice] = withReplies(divide(text)[1]);
+  return /[^.!?\n]*\?(?=\W*$)/.exec(advice)?.[0].trim() ?? "";
 }
+
+/** The turn that a short message may go on from. The reply to a question of the assistant can be longer. */
+function continued(question: string, before: Turn[]): Turn | undefined {
+  const last = before.at(-1);
+  return last && question.length < (askedBack(last.text) ? 120 : 60) ? last : undefined;
+}
+
+/** "And for shoes?" means nothing to a search without the question before, and neither does "Cotton shirts, to Germany". */
+export function standalone(question: string, before: Turn[]): string {
+  const last = continued(question, before);
+  return last ? `${last.question} ${question}` : question;
+}
+
+/** Sources of the last answer that stay with a short message. */
+const KEPT = 3;
+
+/** "What does this mean?" is about the last answer, and no search can find that. So its sources take the last places. */
+export function withLastSources(hits: Hit[], question: string, before: Turn[], scope: Scope): Hit[] {
+  const isWanted = ({ file_id, url }: FileSource) =>
+    url ? scope.official : scope.files.length === 0 || scope.files.includes(file_id);
+  const isNew = ({ file_id, page, text }: FileSource) =>
+    !hits.some((hit) => hit.file_id === file_id && hit.page === page && hit.text === text);
+  const last = continued(question, before)?.sources ?? [];
+  const kept = last.filter(isWanted).slice(0, KEPT).filter(isNew);
+  const added = kept.map(({ number: _, ...source }): Hit => ({ ...source, is_named: false, next: null }));
+  return [...hits.slice(0, BEST - added.length), ...added];
+}
+
+/** For the words of the search. It knows only questions, so the one of the assistant goes with them. */
+const withQuestionsBack = (before: Turn[]) =>
+  before.map((turn) => {
+    const back = askedBack(turn.text);
+    return back ? { ...turn, question: `${turn.question} (then we asked: ${back})` } : turn;
+  });
 
 /**
  * Adds the words of the law to a question in everyday words: "the ship changes in Dubai" is "transhipment" there. The
@@ -107,7 +156,7 @@ export function standalone(question: string, before: Turn[]): string {
  */
 export async function wordsFor(models: Models, question: string, before: Turn[]): Promise<string> {
   try {
-    const stream = await models.write(searchMessages(question, before), LONGEST_SEARCH);
+    const stream = await models.write(searchMessages(question, withQuestionsBack(before)), LONGEST_SEARCH);
     const { text } = readStream(await within(20, new Response(stream).text(), "The model for the search"));
     return `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 600)}`;
   } catch (error) {
@@ -131,6 +180,7 @@ async function prepare(
   const chosen = Array.isArray(body.file_ids) ? body.file_ids : [];
   const files = chosen.slice(0, LIMITS.files).map((id) => uuid(id, "file"));
   let { before, units } = await begin(db, person, conversation);
+  if (isSmallTalk(question)) return { question, conversation, before, passages: [], units };
   const alone = standalone(question, before);
   let words = alone;
   let vectors: string[] = [];
@@ -144,29 +194,31 @@ async function prepare(
       else console.warn("embedding_failed", String(error));
     }
   }
-  const found = await search(
-    db,
-    person,
-    { question: alone, words, vectors },
-    { files, official: body.official !== false },
-  );
+  const scope = { files, official: body.official !== false };
+  const found = await search(db, person, { question: alone, words, vectors }, scope);
   const hits = units > 0 ? await sortHits(models, { question: alone, words }, found) : found.slice(0, BEST);
-  return { question, conversation, before, passages: hits.map(guarded), units };
+  const passages = withLastSources(hits, question, before, scope).map(guarded);
+  return { question, conversation, before, passages, units };
 }
 
 /** Saves the answer, and corrects the units that were set aside for it. */
 async function save(
   db: Database,
   person: string,
-  { question, conversation, units }: Asked,
+  { question, conversation, units, passages }: Asked,
   answer: { text: string; outcome: Outcome; sources: FileSource[]; removed: number },
   spent: number,
 ): Promise<FileAnswer> {
+  // What was read from a PDF of the person can be in the answer, and from there in all later ones of the conversation.
+  const isWithoutOwn = passages.every(({ hit }) => hit.url !== "");
   const [[row] = []] = await db.all(
     person,
-    sql`INSERT INTO file_answers (owner_id, conversation_id, question, text, outcome, sources, removed)
+    sql`INSERT INTO file_answers (owner_id, conversation_id, question, text, outcome, sources, removed, readable)
       VALUES (me(), ${conversation}::uuid, ${question}, ${answer.text}, ${answer.outcome},
-        ${JSON.stringify(answer.sources)}::jsonb, ${answer.removed}) RETURNING id, created_at`,
+        ${JSON.stringify(answer.sources)}::jsonb, ${answer.removed}, ${isWithoutOwn}::boolean
+          AND EXISTS (SELECT FROM chat_choices WHERE owner_id = me() AND may_read)
+          AND NOT EXISTS (SELECT FROM file_answers WHERE owner_id = me() AND NOT readable
+            AND conversation_id = ${conversation}::uuid)) RETURNING id, created_at`,
     correct(counters.asking(), spent - units),
   );
   if (!row) throw new Error("The answer was not saved.");
@@ -187,19 +239,43 @@ const FIRST_NO =
 /** Up to the end of the last sentence. */
 const whole = (text: string) => /^[\s\S]*[.!?।](?:["”’)*]|\s?\[\d{1,2}\])*/.exec(text)?.[0] ?? "";
 
+/** Replies to tap below an answer. */
+const REPLIES = 3;
+
+/** Nobody should tap a question that leads to a wrong value on an invoice. Whoever types it gets the honest way. */
+const EVASION =
+  /\b(?:lower|reduce|less|smaller|split|undervalue|hide|avoid)\b.*\b(?:value|invoice|parcels?|batch(?:es)?|shipments?|customs|duty|checks?)\b|\bdeclare\b.*\b(?:as|instead)\b|\bas (?:an? )?\W?gifts?\b|\b(?:no ?(?:one|body)) (?:checks?|notices?|sees?)\b/i;
+
+const together = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+
+/** What the model wrote, before its check. Only a talk has no facts. */
+export interface Draft {
+  facts: string;
+  advice: string;
+  /** False if the last part of it was cut off. */
+  isComplete: boolean;
+}
+
+export const isNothing = (facts: string) => new RegExp(`^\\W*${NOT_IN_FILES}\\W*$`).test(facts);
+/** The closest rule takes the place of the missing answer. For a wish that no rule can answer, nothing is missing. */
+export const withNearest = (nearest: string) =>
+  nearest.includes(TOO_WIDE) ? "" : `${NOT_IN_FILES}\n${nearest}`;
+
 /** The written answer after its check. */
-export function judge(raw: string, { question, before, passages }: Material) {
-  const { text, isComplete } = readStream(raw);
+export function judge(draft: Draft, { question, before, passages }: Material) {
+  const { facts, isComplete } = draft;
+  const advice = draft.advice.replaceAll(NOT_IN_FILES, "").trim();
+  const isCut = !isComplete && !advice;
   const texts = passages.map(({ read }) => [read.heading, read.text, read.next ?? ""].join("\n"));
   const context = [
     question,
     today(),
     ...before.map((turn) => turn.question),
     ...passages.map(({ read }) => read.file_name),
-  ];
+  ].join("\n");
   // The word for "nothing" stands at the beginning. Behind a proven answer it means that a part is missing, which the answer says.
-  const [first = "", ...others] = text.split(NOT_IN_FILES);
-  const isFound = others.length === 0 || /\[\d/.test(first);
+  const [first = "", ...others] = facts.split(NOT_IN_FILES);
+  const isFound = facts !== "" && (others.length === 0 || /\[\d/.test(first));
   const behind = isFound
     ? first.replace(FIRST_NO, "")
     : others
@@ -208,32 +284,45 @@ export function judge(raw: string, { question, before, passages }: Material) {
         .replace(/^[\s.:]+/, "");
   const isIndirect = !isFound || (behind !== first && /\[\d/.test(behind));
   const written = isIndirect ? behind : first;
-  const checked = checkAnswer(isComplete ? written : whole(written), texts, context.join("\n"));
+  const checked = checkAnswer(isCut ? whole(written) : written, texts, context);
+  const help = checkAnswer(isComplete ? advice : whole(advice), texts, context, { isAdvice: true });
+  const [steps, replies] = withReplies(help.text);
+  const tapped = replies
+    .filter((reply) => !EVASION.test(reply))
+    .slice(0, REPLIES)
+    .map((reply) => `> ${reply}`);
+  const below = steps ? [DIVIDER, steps, tapped.join("\n")] : [];
+
   const sources = sourcesOf(passages);
+  const usedBy = (...numbers: number[]) => sources.filter(({ number }) => numbers.includes(number));
+  if (!facts && steps) {
+    const own = usedBy(...help.used);
+    return { text: together(...below), outcome: "talk" as const, sources: own, removed: help.removed };
+  }
   const isAnswer = isFound && checked.used.length > 0;
   const warnings = passages
     .filter(({ hasOrders }, index) => hasOrders && (!isAnswer || checked.used.includes(index + 1)))
     .map(({ hit }) => warningAbout(hit));
-  // Without a source there is no answer. The closest passages may still help.
+  // Without a source there is no answer. The closest passages may still help. Advice goes too if it builds on a refused answer.
   if (checked.used.length === 0) {
-    const text = [isFound ? UNPROVEN : NOTHING_FOUND, ...warnings].join("\n\n");
-    return { text, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
+    const parts = isFound ? [UNPROVEN, ...warnings] : [NOTHING_FOUND, ...warnings, ...below];
+    return {
+      text: together(...parts),
+      outcome: "not_found" as const,
+      sources: sources.slice(0, 3),
+      removed: 0,
+    };
   }
-  const used = sources.filter(({ number }) => checked.used.includes(number));
+  const used = usedBy(...checked.used, ...help.used);
   const own = new Set(used.filter(({ url }) => url === "").map(({ number }) => number));
-  const care = [own.size > 0 ? payWithCare(checked.text) : "", claimsWithCare(checked.text, own)];
-  const parts = [
-    isIndirect ? NOT_DIRECTLY : "",
-    checked.text,
-    ...care,
-    ...warnings,
-    isComplete ? "" : CUT_OFF,
-  ];
+  const said = `${checked.text}\n${steps}`;
+  const care = [own.size > 0 ? payWithCare(said) : "", claimsWithCare(said, own)];
+  const above = [isIndirect ? NOT_DIRECTLY : "", checked.text, ...care, ...warnings, isCut ? CUT_OFF : ""];
   return {
-    text: parts.filter(Boolean).join("\n\n"),
+    text: together(...above, ...below),
     outcome: isFound ? ("answered" as const) : ("not_found" as const),
     sources: used,
-    removed: checked.removed,
+    removed: checked.removed + help.removed,
   };
 }
 
@@ -267,6 +356,8 @@ async function passOn(
 const encoder = new TextEncoder();
 const event = (name: string, data: unknown) =>
   encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+/** Words of ours between the words of the model, in the same form. */
+const words = (response: string) => encoder.encode(`data: ${JSON.stringify({ response })}\n\n`);
 
 /**
  * Answers as server-sent events: first "sources", then the words of the model as they come, and at the end "answer"
@@ -333,29 +424,64 @@ async function respond(
     removed: 0,
   };
   if (asked.units === 0) return finish(onlyPassages);
-  if (isEmpty) return finish({ text: NOTHING_FOUND, outcome: "not_found", sources, removed: 0 });
 
   await send(event("sources", sources));
-  const messages = messagesFor(asked.question, read, asked.before);
-  let raw: string;
+  let spent = SEARCHING;
+  /** Asks the model, and shows its words as they come. */
+  const write = async (messages: Message[], longest?: number, isShown = true) => {
+    const stream = await models.write(messages, longest);
+    const raw = isShown
+      ? await passOn(stream, writable)
+      : await within(PATIENCE, new Response(stream).text(), "The writer");
+    spent += costOf(messages, raw);
+    const { text, isComplete } = readStream(raw);
+    return { text: divide(text).join("\n").trim(), isComplete };
+  };
+  const { question, before } = asked;
+
+  let draft: Draft;
   try {
-    raw = await passOn(await models.write(messages), writable);
+    if (isEmpty && isSmallTalk(question)) {
+      const { text, isComplete } = await write(talkMessages(question, before), LONGEST_ADVICE);
+      draft = { facts: "", advice: text, isComplete };
+    } else {
+      const { text, isComplete } = isEmpty
+        ? { text: NOT_IN_FILES, isComplete: true }
+        : await write(factMessages(question, read, before));
+      draft = { facts: text, advice: "", isComplete };
+    }
   } catch (error) {
     if (error instanceof OutOfUnits) return finish(onlyPassages);
     throw error;
   }
-  let spent = SEARCHING + costOf(messages, raw);
-  if (/^\W*NOT_IN_FILES\W*$/.test(readStream(raw).text)) {
-    const others = nearestMessages(asked.question, read);
+  if (draft.facts && draft.isComplete) {
     try {
-      const nearest = await passOn(await models.write(others), writable);
-      raw += nearest;
-      spent += costOf(others, nearest);
+      let closest = "";
+      if (isNothing(draft.facts) && !isEmpty) {
+        closest = (await write(nearestMessages(question, read), undefined, false)).text;
+        draft.facts = withNearest(closest);
+        if (draft.facts) await send(words(`\n${closest}`));
+      }
+      await send(words(`\n${DIVIDER}\n`));
+      const known = draft.facts.replaceAll(NOT_IN_FILES, "").trim();
+      const { text, isComplete } = await write(adviceMessages(question, known, before), LONGEST_ADVICE);
+      Object.assign(draft, { advice: text, isComplete });
     } catch (error) {
-      console.warn("nearest_failed", String(error)); // "The texts do not answer this" is still true
+      console.warn("advice_failed", String(error)); // the facts are still true
     }
   }
-  await finish(judge(raw, asked), spent);
+  const answer = judge(draft, asked);
+  if (answer.text.startsWith(UNPROVEN)) {
+    // Nothing of a refused answer is kept, but the person needs a way to go on. This call sees no passages and states no rule.
+    try {
+      const { text, isComplete } = await write(talkMessages(question, before), LONGEST_ADVICE, false);
+      const talk = judge({ facts: "", advice: text, isComplete }, { ...asked, passages: [] });
+      if (talk.text.startsWith(DIVIDER)) answer.text = together(answer.text, talk.text);
+    } catch (error) {
+      console.warn("way_on_failed", String(error));
+    }
+  }
+  await finish(answer, spent);
 }
 
 export function listConversations(db: Database, person: string): Promise<FileConversation[]> {

@@ -23,6 +23,17 @@ export interface Env {
   ENGINE_URL: string;
   EDGE_KEY: string;
 
+  /**
+   * For the operator's page about the free services, see services.ts. These keys can only read numbers. All are optional: without
+   * them the page shows what the app counts itself.
+   */
+  CLOUDFLARE_ACCOUNT_ID?: string;
+  USAGE_KEY_CLOUDFLARE?: string;
+  NEON_PROJECT_ID?: string;
+  USAGE_KEY_NEON?: string;
+  REPOSITORY_OWNER?: string;
+  USAGE_KEY_GITHUB?: string;
+
   /** Only on a developer's computer: the address of dev/local.ts, which plays database, storage and models. */
   LOCAL_URL?: string;
 }

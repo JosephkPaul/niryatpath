@@ -1,15 +1,19 @@
-"""Puts the agreement and the EU laws beside the PDFs of the users, so that one question can search both (edge/)."""
+"""Puts the agreement, the EU laws and our own guides beside the PDFs of the users, so that one question can search all of
+them (edge/).
+"""
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
+import re
 from collections.abc import Sequence
 from datetime import date
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 import structlog
 from sqlalchemy import func, select, text
+from tradecore.knowledge import load_notes, split_note
 from tradecore.library import Document, DocumentPassage
 
 from niryat_api.database.models import DataRelease
@@ -19,6 +23,43 @@ from niryat_api.search.postgres import _copy, _literal
 
 log = structlog.get_logger()
 RELEASE = "official-texts"
+#: Sentences in which the assistant on the laptop speaks about itself. In a text that somebody cites they make no sense.
+_ABOUT_ITSELF = re.compile(r"(?:^|(?<=[.!?] ))(?:I|Tell me)\b[^.!?]*[.!?] ?")
+
+
+def load_guides() -> tuple[list[Document], list[DocumentPassage]]:
+    """Our notes in ``data/knowledge``, for questions that no law answers, such as how to begin or how to find a buyer.
+
+    The laws answer in the words of lawyers and only what is a rule. The name says that a guide is ours and when we checked
+    it, and its address is the page that it was checked against.
+    """
+    documents, passages = [], []
+    for note in load_notes():
+        guide = Document(
+            id=f"guide-{note.id}",
+            kind="guidance",
+            title=note.title,
+            short_title=f"NiryatPath guide: {note.title}",
+            publisher="NiryatPath",
+            url=note.sources[0].url,
+            version=note.verified_on.isoformat(),
+            licence="our own words",
+            state=f"checked on {note.verified_on.day} {note.verified_on:%B %Y}",
+        )
+        documents.append(guide)
+        passages += [
+            DocumentPassage(
+                id=f"{guide.id}/{number}",
+                document_id=guide.id,
+                place="",
+                heading=part.heading,
+                text=_ABOUT_ITSELF.sub("", part.text).strip(),
+                topics=part.topics,
+                hs=part.hs,
+            )
+            for number, part in enumerate(split_note(note), start=1)
+        ]
+    return documents, passages
 
 
 def _id(document: Document) -> UUID:
