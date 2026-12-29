@@ -16,10 +16,10 @@ import { guarded } from "../src/guard.ts";
 import type { Hit } from "../src/search.ts";
 
 /**
- * Known to be wrong. The small model names the rule but not what follows from it (reject-20-days), leaves out half of the
- * punishment (false-origin), and answers a Hindi question in English.
+ * Known to be wrong. The small model names the limit of 45 days, but not that 60 days are too long (dubai), and answers a Tamil
+ * question in English.
  */
-const WRONG = ["false-origin", "hindi-samples", "reject-20-days"];
+const WRONG = ["dubai", "tamil-lead"];
 
 const PASSAGES = new Map(
   Object.entries(CORPUS).flatMap(([file_name, pages]) =>

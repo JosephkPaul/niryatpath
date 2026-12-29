@@ -111,6 +111,13 @@ export function guarded(hit: Hit): Guarded {
 export const warningAbout = ({ file_name, page }: { file_name: string; page: number }) =>
   `Careful: “${withoutOrders(file_name)}”, page ${page}, has a sentence that tries to give orders to an AI. That sentence and the text behind it were left out here, so please read the page yourself.`;
 
+/** Without our own warnings. In the memory of the model, "what does this mean?" would ask about them and not about the rule. */
+export const withoutWarnings = (answer: string) =>
+  answer
+    .split("\n\n")
+    .filter((part) => part !== PAY_WITH_CARE && part !== ASK_FOR_PROOF && !part.startsWith("Careful: “"))
+    .join("\n\n");
+
 /** No text may look like a mark of ours, like "</passage>", or like one of a model, like "<start_of_turn>" or "<|end|>". */
 export const withoutMarks = (text: string) => text.replace(/<(?=[/|!?<]*[a-z|])/gi, "‹");
 

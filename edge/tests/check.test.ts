@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { checkAnswer } from "../src/check.ts";
+import { ASK_FOR_PROOF, PAY_WITH_CARE } from "../src/guard.ts";
 import { readStream } from "../src/models.ts";
 import { factMessages, isSmallTalk } from "../src/prompt.ts";
 
@@ -359,6 +360,11 @@ describe("the prompt", () => {
     expect(remembered("Three years [4].\n\n---\n\nFor toys?\n\n> Yes\n> No")).toBe(
       "Three years.\n\n---\n\nFor toys?",
     );
+  });
+
+  test("our own warnings do not reach the next answer, so that nobody explains them", () => {
+    const text = `Three years [1].\n\n${ASK_FOR_PROOF}\n\n${PAY_WITH_CARE}\n\nCareful: “Law.pdf”, page 4, has a sentence.\n\n---\n\nFor toys?`;
+    expect(remembered(text)).toBe("Three years.\n\n---\n\nFor toys?");
   });
 
   test("a long answer keeps its beginning and the question at its end", () => {

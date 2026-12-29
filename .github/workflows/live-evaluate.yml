@@ -1,12 +1,12 @@
 name: Measure the live search
 
 # Asks the questions of evals/live-search.json with the models and the official texts of the live version. It only reads. One run
-# takes about 1,700 of the 10,000 free units of a day, so start it in the evening, Indian time, and only after a change of the search.
+# takes about 3,300 of the 10,000 free units of a day, so start it in the evening, Indian time, and only after a change of the search.
 on:
   workflow_dispatch:
     inputs:
       answers:
-        description: Also let the writer answer the 46 questions kept aside (about 3,700 units, instead of the search alone)
+        description: Also let the writer answer the 46 questions kept aside (about 3,000 units, instead of the search alone)
         type: boolean
         default: false
 

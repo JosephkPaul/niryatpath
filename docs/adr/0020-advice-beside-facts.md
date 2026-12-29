@@ -27,8 +27,11 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
 - **A new outcome, `talk`,** is a reply without facts: to a greeting, to a thank-you, or to a wish that is too wide for one rule.
   Greetings are found by their words. They need no search and have instructions of their own, because with ten passages in front
   of it a small model answers "hi" with ten rules.
-- **When the texts are silent, a second call names only the closest rule.** The advice comes from the first call. When one call had
-  to do both, the small model wrote advice and left out the rule that decides the case, such as "within 14 days".
+- **Facts and advice are two calls of the model.** The first one reads the passages and writes only facts. The second one reads the
+  question and the finished facts, but no passage, and writes the advice. At first one call did both, see "One call or two" below.
+  It also means that a file cannot whisper anything to the advice, and that an answer keeps its facts when the advice fails.
+- **When the texts are silent, one more call names the closest rule** before the advice. It also says when a wish is too wide for any
+  rule, such as "what can I sell abroad?". Then nobody has to read that the texts are silent.
 - **The check finds a forgotten source.** If a statement repeats a number, the passage with this number and most of its words becomes
   its source. Before, it got the mark "(no source)".
 - **A refused answer still has a way on.** If no sentence passes the check, nothing of the answer is kept, not even its advice. A
@@ -44,12 +47,28 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
   is saved: after the notice, while reading is on, and only if no PDF of the person had a part in the conversation. Whoever
   improves the app reads the view `readable_chats`, which has no names. Switching it off takes all marks back.
 
+## One call or two
+
+One call for both was the first version. On our own 35 questions it looked fine. On the 46 questions about the official texts that were kept
+aside, it wrote "not in the files" much too often: a small model that may give advice instead gives up on the facts too early. Same ten
+passages for each version, writer `gemma4:e4b-it-qat`, 29 December 2026:
+
+| 46 questions | Rules of the live version | Facts and advice in one call | In two calls |
+| --- | ---: | ---: | ---: |
+| Right, and cites the right passage | 33 | 23 (again 23 with another seed) | 32 |
+| "Not in the files" | 5 | 19 (18) | 7, and in 3 of them the passage was really missing |
+| Tokens read and written | 2,823 and 152 | 3,927 and 195 | 4,063 and 226 |
+| Seconds, half of the answers | 5.5 | 6.8 | 8.9 |
+
+Larger open models (120B and 12B) hardly showed the drop. These 46 questions chose between one call and two, so they are no longer
+untouched, and the next change needs new ones. "Measure the live search" with `answers` asks them with the writer of the live version.
+
 ## Consequences
 
 - One answer costs more units, for the advice and for one more turn of memory. Together with the second look of the search
-  ([ADR 18](0018-live-on-free-plans.md)), the free units are enough for about 95 questions a day from all people together. This is
-  an estimate with 5,500 tokens read and 250 written. The page "Free services" shows what is really used.
-- An answer takes longer: on a laptop 18 to 20 seconds instead of 10. The live models are not measured yet.
+  ([ADR 18](0018-live-on-free-plans.md)), the free units are enough for about 100 questions a day from all people together. This is
+  an estimate from the tokens of the table above. The page "Free services" shows what is really used.
+- An answer takes longer: on a laptop about 19 seconds with the whole search instead of 10. The facts come first. The live models are not measured yet.
 - The advice makes the chat more helpful, not more accurate: see the results in [evals](../../evals/README.md).
 - Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
   `evals/talks.ts` are the protection.

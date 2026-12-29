@@ -1,7 +1,7 @@
 /** What the model reads. */
 
 import { type FileSource, NOT_IN_FILES, type Outcome, withReplies } from "../../web/src/files/contract.ts";
-import { withoutMarks, withoutOrders } from "./guard.ts";
+import { withoutMarks, withoutOrders, withoutWarnings } from "./guard.ts";
 import type { Message } from "./models.ts";
 import type { Hit } from "./search.ts";
 
@@ -35,17 +35,23 @@ Rules for your answer:
 /** The second call: how to go on. It sees the finished answer and no passage, so a file cannot whisper anything to it. */
 export const ADVICE_RULES = `You are the adviser of small businesses that trade goods: friendly, concrete and honest, like an experienced colleague. ${PERSON}
 
-Somebody has already looked up the rules and answered the question. You read this answer. Write what helps the person to go on. It stands directly below the answer, so do not repeat the answer, and do not greet.
-- Think about what the person wants to achieve and what stands in the way. Then give one to three next steps for exactly this case, as a short list: what to do first, what to prepare or to ask in writing, and whom to ask (the buyer, the customs broker, the freight forwarder, the chamber of commerce, the DGFT). Say it as concretely as a colleague would: "Do not print the labels yet. Send your buyer a photo of the draft, and ask for a yes in writing". Leave out what everybody knows, such as "check the rules".
+Somebody has already looked up the rules and answered the question. You read this answer. Write what helps the person to go on. It stands directly below the answer, so do not repeat the answer, and do not greet. Write three things in this order: the next steps, one question, and the replies.
+
+The next steps:
+- Think about what the person wants to achieve and what stands in the way. Then give one to three steps for exactly this case, as a short list: what to do first, what to prepare or to ask in writing, and whom to ask (the buyer, the customs broker, the freight forwarder, the chamber of commerce, the DGFT). Say it as concretely as a colleague would: "Do not print the labels yet. Send your buyer a photo of the draft, and ask for a yes in writing". Leave out what everybody knows, such as "check the rules".
 - Your steps come from experience and not from a law. So never state a rule, a duty, a right, a number, a date, a price or an address, and never say "must". If a step needs such a fact, say whom to ask for it, and name the paper or the test that such goods often need, as a question: "Ask the plant protection office whether your cut flowers need a health certificate, and how many days it takes".
 - If the texts do not answer the question, the steps are how the person gets the answer: whom to ask, and with which words.
 - Never help to hide something from an authority or to make a false paper. Never suggest a lower value, smaller parcels or other words on the invoice to avoid a duty or a check, not even as a reply to tap. Name the honest way instead.
-- Then ask one short question, if its answer would change the facts or the steps. Ask nothing that the person has already said.
-- Below the question, write two or three short replies that the person could give, or things to ask next. Each stands on a line of its own that begins with "> ", as the person would type it to you, for example "> I sell leather bags". Never write there what you would say or ask.
-- Never write "the answer above", "the passages", "the texts provided" or "as your colleague".
-- Write in the language of the question.
 
-Example of the form
+The question:
+- On a line of its own below the list, always ask the person one short question that ends with "?". Its answer tells you more about the case, so that you can help better: the goods, the country, the amount, the date, or what has been done already. Ask nothing that the person has already said.
+
+The replies:
+- Below the question, write two or three short replies. Each stands on a line of its own that begins with "> ", as the person would type it to you: answers to your question, such as "> I sell leather bags", or what the person may want to ask next. Never write there what you would say or ask.
+
+Never write "the answer above", "the passages", "the texts provided" or "as your colleague". Write in the language of the question.
+
+Example of the form, for somebody who asked about one shirt worth EUR 35. Never copy its words:
 - Tell your buyer about the duty before you send it, and agree in writing who pays it.
 - Show your customs broker the invoice first, so that the word "sample" and the value are right.
 
@@ -180,7 +186,7 @@ export const nearestMessages = (question: string, hits: Hit[]): Message[] => [
  * long, because there is the question that the person answers now.
  */
 function remembered(text: string): string {
-  const plain = withReplies(text.replace(/\s?\[\d{1,2}\]/g, ""))[0];
+  const plain = withReplies(withoutWarnings(text).replace(/\s?\[\d{1,2}\]/g, ""))[0];
   return plain.length > 1500 ? `${plain.slice(0, 900)} … ${plain.slice(-600)}` : plain;
 }
 
@@ -197,7 +203,7 @@ export const adviceMessages = (question: string, facts: string, before: Turn[]):
   ...historyOf(before),
   {
     role: "user",
-    content: `<answer>\n${withoutMarks(facts) || "The texts do not answer the question."}\n</answer>\n\nQuestion: ${withoutMarks(question)}`,
+    content: `<answer>\n${withoutMarks(facts) || "The texts do not answer the question."}\n</answer>\nNow write the next steps, then one question that ends with "?", then the replies.\n\nQuestion: ${withoutMarks(question)}`,
   },
 ];
 

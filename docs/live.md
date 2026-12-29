@@ -325,7 +325,8 @@ Open http://localhost:8787 and sign in as `owner@example.com`. The code is print
 The top of [edge/dev/start.ts](../edge/dev/start.ts) shows how to use open models, a real PostgreSQL and both tools.
 [edge/dev/evaluate.ts](../edge/dev/evaluate.ts) measures the search with real trade documents.
 "Measure the live search" (`gh workflow run live-evaluate.yml`) does it with the models and the texts of the live version. It takes
-about 1,700 units of the day.
+about 3,300 units of the day. With `-f answers=true` it lets the writer answer the 46 questions that were kept aside, and counts the right
+answers. That takes about 3,000.
 
 ### All three parts
 

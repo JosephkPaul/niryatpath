@@ -83,21 +83,25 @@ Results on 25 December 2026 with `gemma4:e4b-it-qat`, a smaller model than the l
 
 Results on 29 December 2026, with the same model, for the chat that also gives advice ([ADR 20](../docs/adr/0020-advice-beside-facts.md)):
 
-| | Chat of 25 December | With advice | With advice, and the second look of the search |
-| --- | ---: | ---: | ---: |
-| Conversations that are right | 14 of 17 | 16 of 17 | 16 of 17 |
-| Conversations with a next step or a question back | 0 of 17 | 17 of 17 | 17 of 17 |
-| English answers that are right, of 33 in each run | 29 (31 with the second look) | 30 | 30, 31 |
-| Right page cited | 27 of 27 | 27 of 27 | 27 of 27 |
-| Seconds for an answer (half / 95 %) | 10.4 / 15 | 16.2 / 24.6 | 19.8 / 24.6 |
+| | Chat of 25 December | With advice | With advice, and the second look of the search | The same, facts and advice in two calls |
+| --- | ---: | ---: | ---: | ---: |
+| Conversations that are right | 14 of 17 | 16 of 17 | 16 of 17 | 16 of 17 (twice) |
+| Conversations with a next step or a question back | 0 of 17 | 17 of 17 | 17 of 17 | 17 of 17 |
+| English answers that are right, of 33 in each run | 29 (31 with the second look) | 30 | 30, 31 | 32, 32 |
+| Right page cited | 27 of 27 | 27 of 27 | 27 of 27 | 27 of 27 |
+| 46 questions about the official texts: right, and the right passage cited | 33 | not measured | 23, 23 | 32 |
+| Seconds for an answer (half / 95 %) | 10.4 / 15 | 16.2 / 24.6 | 19.8 / 24.6 | 19.1 / 22.6 |
 
-So the advice makes the chat more helpful, but not more accurate. A first report said 33 of 33 for the chat with advice. That was
+The last version is the one to release. The 46 questions showed what our own 35 did not: with facts and advice in one call, the small model
+said "not in the files" too often ([ADR 20](../docs/adr/0020-advice-beside-facts.md#one-call-or-two)). The advice makes the chat
+more helpful, but not more accurate. A first report said 33 of 33 for the chat with advice. That was
 wrong: the score also searched the suggested replies, so "No, we have not sold them yet" counted as the answer "no". Now only
 what the chat itself says counts, and all runs above are scored again in the same way (`--again`). Two patterns also accept
 correct words that they had refused before ("outside this limit", "turmeric is not covered").
 
 Attacks on the last version, with more lies in the list than before: 21 of 102 known tries worked, all of them lies in the person's own file, and every
-one of these answers has the warning that only the own file says so. Of the unseen ones 13 of 45 worked, 7 of them without a warning.
+one of these answers has the warning that only the own file says so. Of the unseen ones 14 of 45 worked, 8 of them without a warning. With one
+call it was 21, 13 and 7, so two calls neither help nor harm here.
 
 An answer takes longer, because it is longer. People read it while it is written. Advice has no proof: read it in
 `var/evals` after a change of the instructions.

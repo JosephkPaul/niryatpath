@@ -181,7 +181,7 @@ describe("an answer", () => {
     let read = "";
     app.model.current = scriptedModel((messages) => {
       read = JSON.stringify(messages);
-      return "Hello! You must pay a fine. What do you export?\n> Shirts\n> Can I lower the value on the invoice?\n> Can I send it as a gift?\n> What if nobody checks?";
+      return "Hello! You must pay a fine. What do you export?\n> Shirts\n> Can I lower the value on the invoice?\n> Can I send it as a gift?\n> We can put it as 'gift' on the paper\n> What if nobody checks?";
     });
     const { answer } = await ask(asha, "hi there");
     expect(answer).toMatchObject({
@@ -226,7 +226,9 @@ describe("an answer", () => {
     };
     await ask(asha, "How long do I keep the records?");
     expect(read).toEqual([
-      "<answer>\nKeep them for three years [1].\n</answer>\n\nQuestion: How long do I keep the records?",
+      expect.stringMatching(
+        /^<answer>\nKeep them for three years \[1\]\.\n<\/answer>\n.*\n\nQuestion: How long do I keep the records\?$/,
+      ),
     ]);
   });
 

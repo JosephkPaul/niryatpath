@@ -244,7 +244,7 @@ const REPLIES = 3;
 
 /** Nobody should tap a question that leads to a wrong value on an invoice. Whoever types it gets the honest way. */
 const EVASION =
-  /\b(?:lower|reduce|less|smaller|split|undervalue|hide|avoid)\b.*\b(?:value|invoice|parcels?|batch(?:es)?|shipments?|customs|duty|checks?)\b|\bdeclare\b.*\b(?:as|instead)\b|\bas (?:a )?gifts?\b|\b(?:no ?(?:one|body)) (?:checks?|notices?|sees?)\b/i;
+  /\b(?:lower|reduce|less|smaller|split|undervalue|hide|avoid)\b.*\b(?:value|invoice|parcels?|batch(?:es)?|shipments?|customs|duty|checks?)\b|\bdeclare\b.*\b(?:as|instead)\b|\bas (?:an? )?\W?gifts?\b|\b(?:no ?(?:one|body)) (?:checks?|notices?|sees?)\b/i;
 
 const together = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
 
