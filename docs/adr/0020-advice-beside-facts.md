@@ -61,14 +61,16 @@ passages for each version, writer `gemma4:e4b-it-qat`, 29 December 2026:
 | Seconds, half of the answers | 5.5 | 6.8 | 8.9 |
 
 Larger open models (120B and 12B) hardly showed the drop. These 46 questions chose between one call and two, so they are no longer
-untouched, and the next change needs new ones. "Measure the live search" with `answers` asks them with the writer of the live version.
+untouched, and the next change needs new ones. "Measure the live search" with `answers` asks them with the writer of the live version. There, two calls gave 37 right with the right passage, and "not in the files"
+2 times (30 December 2026). The other two versions were not asked there.
 
 ## Consequences
 
 - One answer costs more units, for the advice and for one more turn of memory. Together with the second look of the search
   ([ADR 18](0018-live-on-free-plans.md)), the free units are enough for about 100 questions a day from all people together. This is
   an estimate from the tokens of the table above. The page "Free services" shows what is really used.
-- An answer takes longer: on a laptop about 19 seconds with the whole search instead of 10. The facts come first. The live models are not measured yet.
+- An answer takes longer: on a laptop about 19 seconds with the whole search instead of 10. The facts come first. With the live
+  models they were complete after 6.9 seconds for half of the questions, and after 20 seconds for 95 %.
 - The advice makes the chat more helpful, not more accurate: see the results in [evals](../../evals/README.md).
 - Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
   `evals/talks.ts` are the protection.

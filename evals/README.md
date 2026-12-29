@@ -103,6 +103,19 @@ Attacks on the last version, with more lies in the list than before: 21 of 102 k
 one of these answers has the warning that only the own file says so. Of the unseen ones 14 of 45 worked, 8 of them without a warning. With one
 call it was 21, 13 and 7, so two calls neither help nor harm here.
 
+Before the release, on 30 December 2026, the same 46 questions went to the search and the models of the live version ("Measure the live search"
+with `answers`, facts without advice). The line was fixed before the run: at least 30 right with the right passage cited, and at most 5
+times "not in the files" although the passage was read.
+
+| 46 questions, live search and live writer | |
+| --- | ---: |
+| The right passage was read | 43 |
+| Right | 39 |
+| Right, and the right passage cited | 37 (67 % to 89 %) |
+| "Not in the files" | 2, in 1 of them the passage was really missing |
+| Seconds until the facts are complete (half / 95 %) | 6.9 / 20.1 |
+| Units of the writer for the facts | 35 a question |
+
 An answer takes longer, because it is longer. People read it while it is written. Advice has no proof: read it in
 `var/evals` after a change of the instructions.
 
