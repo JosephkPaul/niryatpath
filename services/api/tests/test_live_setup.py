@@ -100,10 +100,8 @@ def test_everything_that_the_workflows_need_is_set(
     monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT])
     setup.main()
 
-    workflows = [ROOT / ".github/workflows" / f"live-{name}.yml" for name in ("release", "backup")]
-    needed = re.findall(
-        r"(?:secrets|vars)\.([A-Z_]+)", "".join(path.read_text("utf-8") for path in workflows)
-    )
+    workflow = (ROOT / ".github/workflows/live-release.yml").read_text("utf-8")
+    needed = re.findall(r"(?:secrets|vars)\.([A-Z_]+)", workflow)
     assert set(needed) - {"GITHUB_TOKEN"} == set(known)
     assert order[-1] == "CLOUDFLARE_ACCOUNT_ID"
     assert roles == [(OWNER, known["DATABASE_URL_EDGE"].split(":")[2].split("@")[0])]

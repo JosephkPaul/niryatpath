@@ -1,8 +1,7 @@
 name: CI
 
-# A pull request is tested together with the newest main, so the same code is not tested again after the merge. A full run costs
-# about 50 of the 2,000 free minutes a month, and without minutes the nightly backup would stop too. "workflow_dispatch" tests
-# main by hand.
+# A pull request is tested together with the newest main, so the same code is not tested again after the merge. Computing time
+# is free as long as this repository is public. "workflow_dispatch" tests main by hand.
 on:
   pull_request:
   workflow_dispatch:
