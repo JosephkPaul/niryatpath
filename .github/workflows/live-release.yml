@@ -79,11 +79,20 @@ jobs:
           EDGE_KEY: ${{ secrets.EDGE_KEY }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          # For the page "Free services". They can only read numbers, and each of them may be missing.
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+          USAGE_KEY_CLOUDFLARE: ${{ secrets.USAGE_KEY_CLOUDFLARE }}
+          USAGE_KEY_NEON: ${{ secrets.USAGE_KEY_NEON }}
+          USAGE_KEY_GITHUB: ${{ secrets.USAGE_KEY_GITHUB }}
         run: |
           trap 'rm -f "$RUNNER_TEMP/secrets.json"' EXIT
           jq -n '[$ENV | to_entries[] | select(.key | IN("API_URL", "ENGINE_URL", "STORAGE_ENDPOINT", "STORAGE_KEY_ID",
             "STORAGE_SECRET", "DATABASE_URL", "JWT_SECRET", "EDGE_KEY", "MAIL_USER", "MAIL_PASSWORD"))]
-            | if any(.value == "") then error("A value is missing, see docs/live.md") else from_entries end' \
+            | if any(.value == "") then error("A value is missing, see docs/live.md") else . end
+            + [$ENV | to_entries[] | select(.value != "") | select(.key | IN("CLOUDFLARE_ACCOUNT_ID", "NEON_PROJECT_ID",
+            "REPOSITORY_OWNER", "USAGE_KEY_CLOUDFLARE", "USAGE_KEY_NEON", "USAGE_KEY_GITHUB"))]
+            | from_entries' \
             > "$RUNNER_TEMP/secrets.json"
           npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
       - name: Smoke test of the pages

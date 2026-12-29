@@ -15,6 +15,10 @@ export const routes = [
       { index: true, Component: FilesPage },
       { path: "account", lazy: async () => ({ Component: (await import("~/files/account")).AccountPage }) },
       {
+        path: "services",
+        lazy: async () => ({ Component: (await import("~/files/services-page")).ServicesPage }),
+      },
+      {
         Component: ToolsLayout,
         children: [
           {

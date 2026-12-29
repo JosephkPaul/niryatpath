@@ -7,7 +7,12 @@ const megabytes = (bytes: number) => `${Math.max(1, Math.round(bytes / MB))} MB`
 const pages = (count: number) => `${count.toLocaleString("en-IN")} ${count === 1 ? "page" : "pages"}`;
 
 export const texts = {
-  nav: { files: "My documents", tools: "Duty and origin tools", account: "Account" },
+  nav: {
+    files: "My documents",
+    tools: "Duty and origin tools",
+    account: "Account",
+    services: "Free services",
+  },
   title: "Ask your trade documents",
   lead: "Add your PDFs of rules, laws and handbooks. Every answer names the page that it comes from.",
   loading: "Loading…",
@@ -128,6 +133,7 @@ export const texts = {
   account: {
     title: "Account",
     signOut: "Sign out",
+    services: "See what is left of each free plan",
     people: "People who can use NiryatPath",
     peopleLead:
       "Everybody you invite gets an email with the address of NiryatPath. They sign in with a code by email, so nobody needs a password.",

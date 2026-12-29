@@ -18,6 +18,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Evaluation with 75 questions and a quality gate.
 - Web app in English and Hindi, tested in a browser for journeys and accessibility.
 - One command that builds and starts everything: `run.cmd`.
+- A page for the operator of the live version that shows what is used and left of every free service.
 - One command for the checks of the local version: `check.cmd`.
 - Container images and an open-source stack with one command: `scripts/stack.ps1`.
 - Search inside PostgreSQL: BM25 in SQL, vectors with `pgvector`, and repair of typing mistakes before every search.

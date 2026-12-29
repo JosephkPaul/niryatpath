@@ -55,6 +55,7 @@ const ACCESS: Record<string, { path?: () => string; body?: unknown; stranger: nu
   "POST people": { body: { email: "friend@example.com", name: "Friend" }, stranger: 403 },
   "POST people/*/invitation": { path: () => `people/${asha.id}/invitation`, stranger: 403 },
   "DELETE people/*": { path: () => `people/${asha.id}`, stranger: 403 },
+  "GET services": { stranger: 403 },
   "GET tools": { stranger: 200 },
 };
 const routes = Object.entries(ACCESS).map(([route, rule]) => {

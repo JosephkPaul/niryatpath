@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api } from "~/api/client";
 import { queries } from "~/api/queries";
 import { ErrorNote, Field, Loaded } from "~/components/common";
@@ -31,6 +31,14 @@ export function AccountPage() {
         {texts.account.signOut}
       </button>
       {account.is_staff && <People own={account.id} />}
+      {account.is_staff && (
+        <section>
+          <h2>{texts.nav.services}</h2>
+          <p>
+            <Link to="/services">{texts.account.services}</Link>
+          </p>
+        </section>
+      )}
       <section>
         <h2>{texts.account.delete}</h2>
         <p>{texts.account.deleteText}</p>

@@ -10,6 +10,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import httpx
 import pytest
 
 pytest.importorskip("psycopg")
@@ -104,7 +105,9 @@ def test_everything_that_the_workflows_need_is_set(
     needed = re.findall(
         r"(?:secrets|vars)\.([A-Z_]+)", "".join(path.read_text("utf-8") for path in workflows)
     )
-    assert set(needed) - {"GITHUB_TOKEN"} == set(known)
+    optional = {"NEON_PROJECT_ID", "USAGE_KEY_CLOUDFLARE", "USAGE_KEY_NEON", "USAGE_KEY_GITHUB"}
+    assert optional < set(needed)
+    assert set(needed) - {"GITHUB_TOKEN"} - optional == set(known)
     assert order[-1] == "CLOUDFLARE_ACCOUNT_ID"
     assert roles == [(OWNER, known["DATABASE_URL_EDGE"].split(":")[2].split("@")[0])]
     assert copied[:2] == [known["EDGE_KEY"]] * 2
@@ -133,6 +136,64 @@ def test_everything_that_the_workflows_need_is_set(
     monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT, "new"])
     setup.main()
     assert known["JWT_SECRET"] != before["JWT_SECRET"]
+
+
+def test_the_keys_for_the_free_services_are_checked_and_optional(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers = {
+        "api.cloudflare.com": {
+            "data": {"viewer": {"accounts": [{"models": [{"sum": {"totalNeurons": 1240}}]}]}}
+        },
+        "console.neon.tech": {"project": {"compute_time_seconds": 72_000}},
+        "api.github.com": {
+            "usageItems": [
+                {"product": "actions", "unitType": "Minutes", "grossAmount": 6.0},
+                {"product": "actions", "unitType": "GigabyteHours", "grossAmount": 1.0},
+                {"product": "copilot", "unitType": "Requests", "grossAmount": 9.0},
+            ]
+        },
+    }
+
+    def reply(url: str, **_: Any) -> httpx.Response:
+        return httpx.Response(200, json=answers[httpx.URL(url).host])
+
+    saved: dict[str, str | None] = {}
+
+    def github(kind: str, action: str, name: str = "", *body: str, value: str | None = None) -> str:
+        if kind == "api":
+            return "somebody"
+        assert (kind == "secret") == (value is not None), "a secret never stands in the command itself"
+        assert not name.startswith("GITHUB_"), "GitHub refuses such names"
+        saved[name] = value if value is not None else body[1]
+        return ""
+
+    typed: list[str] = []
+    monkeypatch.setattr(setup.httpx, "get", reply)
+    monkeypatch.setattr(setup.httpx, "post", reply)
+    monkeypatch.setattr(setup, "github", github)
+    monkeypatch.setattr(setup, "sign_in_to_github", lambda: None)
+    monkeypatch.setattr(setup, "getpass", lambda _: typed.pop(0))
+    monkeypatch.setattr("builtins.input", lambda _: typed.pop(0))
+    monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT, "usage"])
+
+    typed[:] = ["", "", ""]
+    setup.main()
+    assert saved == {}
+
+    # A classic token could change the repositories, so it is refused.
+    typed[:] = ["cloudflare-key", "quiet-moon-12345678", "napi_key", "ghp_classic", "github_pat_key"]
+    setup.main()
+    assert saved == {
+        "USAGE_KEY_CLOUDFLARE": "cloudflare-key",
+        "NEON_PROJECT_ID": "quiet-moon-12345678",
+        "USAGE_KEY_NEON": "napi_key",
+        "USAGE_KEY_GITHUB": "github_pat_key",
+    }
+    printed = capsys.readouterr().out
+    for number in ("1,240 of 10,000", "20.0 of 100", "1,000 of 2,000", "classic"):
+        assert number in printed
+    assert not [key for key in ("cloudflare-key", "napi_key", "github_pat_key") if key in printed]
 
 
 def test_a_lost_value_is_copied_again(setup: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:

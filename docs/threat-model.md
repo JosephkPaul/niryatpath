@@ -52,6 +52,7 @@ STRIDE is a list of six questions from Microsoft, so that nobody only thinks of 
 | | Use up the free limits | 20 questions a day for each person, counters in the database that two requests at once cannot pass | `ask.test.ts` |
 | | A text that makes a pattern slow (ReDoS) | Random long texts with a time limit | `properties.test.ts`, `guard.test.ts` |
 | **E**levation of privilege | A person invites or removes others | `is_staff` comes from the database with every request, not from the cookie | `security.test.ts` |
+| | The keys for the page "Free services" are stolen | They can only read numbers of usage. The one of Neon belongs to a person who may only look | [live.md](live.md), step 6 |
 | | The Worker is taken over | Its database role is not the owner, sees only rows of the signed-in person and cannot change the structure | `files.sql` |
 
 ## 4. The model, with the OWASP list for LLM applications (2026)

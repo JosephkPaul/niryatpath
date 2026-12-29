@@ -19,7 +19,17 @@ import {
 } from "./files.ts";
 import { done, json, Problem, readJson, uuid } from "./http.ts";
 import { Models } from "./models.ts";
-import { account, invite, listPeople, remove, sendCode, sendInvitation, signIn } from "./people.ts";
+import {
+  account,
+  invite,
+  listPeople,
+  onlyStaff,
+  remove,
+  sendCode,
+  sendInvitation,
+  signIn,
+} from "./people.ts";
+import { freeServices } from "./services.ts";
 import { currentPerson, refuseOtherSites, sessionCookie } from "./session.ts";
 import { Storage } from "./storage.ts";
 import "./warm.ts";
@@ -84,6 +94,11 @@ const ROUTES: Record<string, Handler> = {
   "DELETE people/*": async ({ db, storage, person, id, later }) => {
     await remove(db, storage, person, id, later);
     return done();
+  },
+
+  "GET services": async ({ env, db, storage, person }) => {
+    onlyStaff(person);
+    return json(await freeServices(env, db, storage));
   },
 
   "GET tools": async ({ env }) => json(await toolState(env)),
