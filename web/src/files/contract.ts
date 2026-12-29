@@ -19,6 +19,29 @@ export const NOTHING_FOUND = "The texts that I searched do not answer this quest
 /** The same, if they say something that helps. */
 export const NOT_DIRECTLY = "The texts do not answer this directly, but they say:";
 
+/**
+ * This line divides an answer. Above it is what the texts say, with a source behind every statement. Below it is advice: what the
+ * person can do next, a question back, and up to three replies to tap. The advice has no source, and the page says so.
+ */
+export const DIVIDER = "---";
+/** The second call of the model writes on directly behind NOT_IN_FILES. */
+const DIVIDING = new RegExp(`(?:^|\\n|(?<=${NOT_IN_FILES}))[ \\t]*-{3,}[ \\t]*(?=\\n|$)`);
+
+/** What the texts say, and the advice. Either can be empty: a greeting needs no law. */
+export function divide(text: string): [facts: string, advice: string] {
+  const [facts = "", ...others] = text.split(DIVIDING);
+  return [facts.trim(), others.join("\n").trim()];
+}
+
+/** The advice without the replies to tap, and these replies. Each stands on a line of its own behind ">". */
+export function withReplies(advice: string): [advice: string, replies: string[]] {
+  const lines = advice.split("\n");
+  const isReply = (line: string) => line.trimStart().startsWith(">");
+  const replies = lines.filter(isReply).map((line) => line.replace(/^[\s>]+/, "").trim());
+  const others = lines.filter((line) => !isReply(line));
+  return [others.join("\n").trim(), replies.filter(Boolean)];
+}
+
 /** Left, top, width and height as parts of the page, so they fit every zoom. */
 export type Box = [left: number, top: number, width: number, height: number];
 
@@ -98,6 +121,8 @@ export type Outcome =
   | "answered"
   /** The files do not say it. */
   | "not_found"
+  /** Only advice or a question back, for example after a greeting or when the problem is not clear yet. */
+  | "talk"
   /** The free limit of the day is used up, so there are only the passages. */
   | "passages_only";
 

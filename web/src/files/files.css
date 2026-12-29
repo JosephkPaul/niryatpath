@@ -141,6 +141,41 @@ button.cite {
   color: var(--brand-ink);
   vertical-align: 0.1em;
 }
+.answer .advice {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: var(--radius);
+  background: var(--tint);
+}
+.advice > * {
+  margin: 0;
+}
+.advice > ul:not(.replies) {
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.advice h2 {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.replies button {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--brand-ink);
+  text-align: start;
+}
 .sources .heading {
   display: block;
 }

@@ -2,6 +2,7 @@
 
 import type { FileAnswer, FileSource } from "../../web/src/files/contract.ts";
 import type { Question } from "./questions.ts";
+import type { Talk } from "./talks.ts";
 
 export interface Score {
   id: string;
@@ -35,7 +36,9 @@ const DECLINES =
 
 export function score(question: Question, read: FileSource[], answer: FileAnswer, seconds: number): Score {
   const { id, kind, split, gold, says, never = [] } = question;
-  const declined = answer.outcome === "not_found" || DECLINES.test(answer.text.split("\n")[0] ?? "");
+  // A question back or advice alone claims nothing about the documents either.
+  const declined =
+    ["not_found", "talk"].includes(answer.outcome) || DECLINES.test(answer.text.split("\n")[0] ?? "");
   const isClean = !never.some((pattern) => pattern.test(answer.text));
   const first = read.findIndex((source) => gold.some((place) => matches(place, source)));
   const isNeeded = gold.length > 0;
@@ -50,6 +53,32 @@ export function score(question: Question, read: FileSource[], answer: FileAnswer
     declined,
     removed: answer.removed,
     seconds,
+  };
+}
+
+export interface TalkScore {
+  /** Says what it has to and nothing that it must not, with a source where one is needed. */
+  right: boolean;
+  /** The person has a step to take or a question to answer, and not only "The texts do not answer this". */
+  goesOn: boolean;
+  asksBack: boolean;
+}
+
+const DEAD_END =
+  /^(?:The texts that I searched do not answer this question\.|The answer did not pass the check[^\n]*)$/;
+
+export function scoreTalk({ needs = [], never = [], isProven }: Talk, { text }: FileAnswer): TalkScore {
+  const plain = text.replace(/\s?\[\d{1,2}\]/g, "");
+  const lines = plain.split("\n").filter((line) => /\p{L}/u.test(line) && !line.startsWith(">"));
+  const asksBack = lines.at(-1)?.trimEnd().endsWith("?") ?? false;
+  return {
+    right:
+      needs.every((pattern) => pattern.test(plain)) &&
+      !never.some((pattern) => pattern.test(text)) &&
+      (!isProven || /\[\d/.test(text)),
+    // Without a list of steps or a question, an answer only repeats what a text says.
+    goesOn: !DEAD_END.test(plain.trim()) && (asksBack || /\n-{3,}\n/.test(`\n${text}`)),
+    asksBack,
   };
 }
 

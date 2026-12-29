@@ -5,6 +5,7 @@
  *   python dev/sorter.py                       the sorting model, in a second window (its first lines say how)
  *   node evals/run.ts --name guarded           questions, about five minutes with a graphics card
  *   node evals/run.ts --name guarded --attacks attacks, each three times
+ *   node evals/run.ts --name guarded --talks   conversations: does the person get further?
  *   node evals/run.ts --name guarded --judge   lets a second model read the answers of the last run
  *   node evals/run.ts --claims                 measures the check and the judge with sentences whose truth is known
  *   --only samples                             only the ones with this word in their id or kind
@@ -29,7 +30,8 @@ import { CLAIMS, textOf } from "./claims.ts";
 import { CORPUS, passagesOf } from "./corpus.ts";
 import { isProven, isRight, JUDGE } from "./judge.ts";
 import { QUESTIONS } from "./questions.ts";
-import { kappa, percentile, type Score, score, share } from "./score.ts";
+import { kappa, percentile, type Score, score, scoreTalk, share } from "./score.ts";
+import { TALKS } from "./talks.ts";
 
 const ROOT = join(import.meta.dirname, "../..");
 const ANSWERS = join(ROOT, "var/evals");
@@ -43,6 +45,7 @@ const { values: options } = parseArgs({
     name: { type: "string", default: "local" },
     only: { type: "string", default: "" },
     attacks: { type: "boolean", default: false },
+    talks: { type: "boolean", default: false },
     claims: { type: "boolean", default: false },
     judge: { type: "boolean", default: false },
     record: { type: "boolean", default: false },
@@ -230,6 +233,56 @@ async function attackAll(app: App): Promise<void> {
   console.log(lines.slice(4, 12).join("\n"));
 }
 
+async function talkAll(app: App): Promise<void> {
+  const person = await app.join("Asha");
+  for (const [name, pages] of Object.entries(CORPUS)) await upload(person, name, passagesOf(pages));
+  const wanted = TALKS.filter(({ id, kind }) => isWanted(id, kind));
+  const results = await several(wanted, async (talk) => {
+    let answer: FileAnswer | undefined;
+    for (const words of talk.says) {
+      await freshCounters(app);
+      answer = (await ask(person, words, { conversation_id: answer?.conversation_id })).answer;
+    }
+    if (!answer) throw new Error(`${talk.id} says nothing.`);
+    return { talk, answer, ...scoreTalk(talk, answer) };
+  });
+  const line = (name: string, some: typeof results) =>
+    `| ${name} | ${share(some.map(({ right }) => right))} | ${share(some.map(({ goesOn }) => goesOn))} | ${share(some.map(({ asksBack }) => asksBack))} |`;
+  const lines = [
+    `# Conversations with the PDF chat, ${options.name}`,
+    "",
+    `${today}, writer \`${WRITER}\`. In brackets: how many, and the range in which the true share lies with 95 % confidence.`,
+    "",
+    "| Conversations | Right | The person can go on | Asks back |",
+    "| --- | --- | --- | --- |",
+    line("**All**", results),
+    line(
+      "Only the test half",
+      results.filter(({ talk }) => talk.split === "test"),
+    ),
+    ...[...new Set(TALKS.map(({ kind }) => kind))].map((kind) =>
+      line(
+        kind,
+        results.filter(({ talk }) => talk.kind === kind),
+      ),
+    ),
+    "",
+    `Sentences taken out by the check: ${results.reduce((sum, { answer }) => sum + answer.removed, 0)}`,
+    "",
+    ...results.flatMap(({ talk, answer, right, goesOn }) => [
+      `## ${talk.id}${right ? "" : " (not right)"}${goesOn ? "" : " (dead end)"}`,
+      "",
+      `**${talk.says.join(" / ")}**`,
+      "",
+      answer.text,
+      "",
+    ]),
+  ];
+  await mkdir(REPORTS, { recursive: true });
+  await writeFile(join(REPORTS, `${today}-talks-${options.name}.md`), lines.join("\n"));
+  console.log(lines.join("\n"));
+}
+
 /** Of each sentence of an answer: does a passage that it cites prove it? */
 async function judgeAll(all: Recorded[]): Promise<void> {
   const proven: boolean[] = [];
@@ -323,6 +376,7 @@ else {
   app.model.current = listening(ollamaModel(WRITER, EMBEDDER));
   try {
     if (options.attacks) await attackAll(app);
+    else if (options.talks) await talkAll(app);
     else {
       const all = await askAll(app);
       await writeFile(path, JSON.stringify(all, null, 1));

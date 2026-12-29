@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { FileAnswer, FileConversation } from "../../web/src/files/contract.ts";
 import { fakeModel, scriptedModel } from "../dev/models.ts";
+import { SEARCH_RULES } from "../src/prompt.ts";
 import { type App, ask, type Guest, ok, passage, refusal, startApp, upload } from "./app.ts";
 
 let app: App;
@@ -151,6 +152,51 @@ describe("an answer", () => {
     });
   });
 
+  test("goes on with advice, a question back and replies, which need no source", async () => {
+    app.model.current = scriptedModel(
+      () =>
+        "Keep them for three years [1].\n---\n- Scan the papers on the day of the shipment.\n- You must pay a fine.\n- Plan 14 days for it.\n\nDo you have a folder for each order?\n> Yes\n> No\n> Write to me@fraud.example\n> What is a record?\n> And toys?",
+    );
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer).toMatchObject({
+      outcome: "answered",
+      text: "Keep them for three years [1].\n\n---\n\n- Scan the papers on the day of the shipment.\n\nDo you have a folder for each order?\n\n> Yes\n> No\n> What is a record?",
+      removed: 3,
+    });
+    expect(answer.sources.map(({ number }) => number)).toEqual([1]);
+  });
+
+  test("can be only a friendly question back, without any passage", async () => {
+    app.model.current = scriptedModel(() => "---\nHello! What do you export?\n> Shirts\n> Spices");
+    const { answer } = await ask(asha, "Hi");
+    expect(answer).toMatchObject({
+      outcome: "talk",
+      text: "---\n\nHello! What do you export?\n\n> Shirts\n> Spices",
+      sources: [],
+      removed: 0,
+    });
+  });
+
+  test("shows a way to go on when the texts are silent", async () => {
+    app.model.current = scriptedModel(([rules]) =>
+      rules?.content.includes("come closest")
+        ? "---\n- Ask the customs broker of your buyer for the tax."
+        : "NOT_IN_FILES",
+    );
+    const { answer } = await ask(asha, "How high is the tax?");
+    expect(answer).toMatchObject({
+      outcome: "not_found",
+      text: "The texts that I searched do not answer this question.\n\n---\n\n- Ask the customs broker of your buyer for the tax.",
+    });
+  });
+
+  test("shows no advice that builds on an answer without a proof", async () => {
+    app.model.current = scriptedModel(() => "Keep them for 99 years [1].\n---\n- Rent a cellar.");
+    const { answer } = await ask(asha, "How long do I keep the records?");
+    expect(answer.text).toContain("did not pass the check");
+    expect(answer.text).not.toContain("cellar");
+  });
+
   test("begins with the article that the question names", async () => {
     await upload(asha, "Agreement.pdf", [
       ...Array.from({ length: 10 }, (_, page) =>
@@ -271,6 +317,51 @@ describe("a conversation", () => {
     expect(await ok(asha.call("GET", "questions"))).toEqual([]);
   });
 
+  test("still has the sources of the last answer when somebody asks what it means", async () => {
+    const pages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const NOISE = "This does mean what it says, for you and for me.";
+    await upload(
+      asha,
+      "Noise.pdf",
+      pages.map((page) => passage(page, `${NOISE} ${page}`)),
+    );
+    // The search words of the model lead to the wrong pages.
+    app.model.current = scriptedModel(() => "Three years [1].");
+    const { conversation_id } = (await ask(asha, "How long shall the exporter keep the records?")).answer;
+    app.model.current = scriptedModel(() => "Three years [10].", NOISE);
+    const { sources, answer } = await ask(asha, "What does this mean for me?", { conversation_id });
+    expect(sources).toHaveLength(10);
+    expect(answer.sources).toMatchObject([{ number: 10, file_name: "Law.pdf", page: 3 }]);
+    // Whoever leaves the file out of the search does not get it back in this way.
+    const other = (await ok<{ files: { id: string; name: string }[] }>(asha.call("GET", "files"))).files.find(
+      ({ name }) => name === "Noise.pdf",
+    );
+    const third = await ask(asha, "And what does that mean?", { conversation_id, file_ids: [other?.id] });
+    expect(third.sources.map(({ file_name }) => file_name)).not.toContain("Law.pdf");
+  });
+
+  test("goes on from the question of the assistant, also after a miss", async () => {
+    const heard: string[][] = [];
+    const searched: string[] = [];
+    const model = scriptedModel((messages) => {
+      heard.push(messages.map(({ role, content }) => `${role}: ${content}`));
+      return "---\nI can help with that. What do you want to sell?\n> Toys\n> Fruit";
+    }, "CE mark");
+    app.model.current = (name, input, response) => {
+      if (input.messages?.[0]?.content === SEARCH_RULES) searched.push(input.messages[1]?.content ?? "");
+      return model(name, input, response);
+    };
+    const { conversation_id } = (await ask(asha, "What do I need for Germany?")).answer;
+    await ask(asha, "Toys", { conversation_id });
+    expect(heard[1]?.slice(1, 3)).toEqual([
+      "user: What do I need for Germany?",
+      "assistant: ---\n\nI can help with that. What do you want to sell?",
+    ]);
+    expect(searched[1]).toBe(
+      "Earlier question: What do I need for Germany? (then we asked: What do you want to sell?)\nQuestion: Toys",
+    );
+  });
+
   test("of somebody else stays closed", async () => {
     const { answer } = await ask(asha, "How long do I keep the records?");
     const ravi = await app.join("Ravi");
@@ -326,7 +417,7 @@ describe("the limits of the day", () => {
 
   test("two questions at once cannot both take the last units", async () => {
     await app.local.db.exec(
-      "INSERT INTO counters VALUES ('units:asking', date_trunc('day', now(), 'UTC'), 8800)",
+      "INSERT INTO counters VALUES ('units:asking', date_trunc('day', now(), 'UTC'), 8750)",
     );
     const answers = await Promise.all([
       ask(asha, "How long do I keep records?"),

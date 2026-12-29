@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { ApiError } from "~/api/client";
 import { type AnswerEvent, askFiles, fileQueries, readConversation } from "./api";
-import { type FileAnswer, type FileSource, NOT_DIRECTLY, NOT_IN_FILES } from "./contract";
+import { divide, type FileAnswer, type FileSource, NOT_DIRECTLY, NOT_IN_FILES } from "./contract";
 import { texts } from "./texts";
 
 export interface Turn {
@@ -75,12 +75,17 @@ export function fileChatReducer(state: FileChat, action: FileChatAction): FileCh
 }
 
 /** The word that means "nothing found" comes letter by letter too, and nobody should see it. What follows is still useful. */
-export function visibleDraft(draft: string): string {
-  const text = draft.trimStart();
+function visibleFacts(text: string): string {
   if (NOT_IN_FILES.startsWith(text)) return "";
   if (!text.startsWith(NOT_IN_FILES)) return text;
   const rest = text.replaceAll(NOT_IN_FILES, "").replace(/^[\s.:]+/, "");
   return rest && !NOT_IN_FILES.startsWith(rest) ? `${NOT_DIRECTLY}\n\n${rest}` : "";
+}
+
+/** What people may already see of the facts and of the advice. The first dashes of the line between them stay hidden. */
+export function visibleDraft(draft: string): [facts: string, advice: string] {
+  const [facts, advice] = divide(draft.replace(/(^|\n|NOT_IN_FILES)[ \t]*-{1,2}$/, "$1"));
+  return [visibleFacts(facts), advice];
 }
 
 export interface Scope {

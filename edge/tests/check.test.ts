@@ -206,6 +206,33 @@ describe("the check of an answer", () => {
   });
 });
 
+describe("the check of advice", () => {
+  const advise = (advice: string, question = "How long?") =>
+    checkAnswer(advice, [LAW, "Write to desk@customs.example."], question, { isAdvice: true });
+
+  test("lets steps and questions pass without a source and without a mark", () => {
+    const advice =
+      "- Ask your broker for the form.\n- Keep a copy.\n\nDo you have to pay duty?\n> I must pay it?";
+    expect(advise(advice)).toEqual({ text: advice, used: [], removed: 0 });
+  });
+
+  test.each([
+    ["a law from memory", "You must register at the chamber."],
+    ["a promise", "Your goods are then duty-free."],
+    ["a number that nobody named", "Send it 14 days before."],
+    ["an address from a file, which a stranger can have planted", "Write to desk@customs.example."],
+    ["a source that does not exist", "Keep a copy [7]."],
+  ])("takes out %s", (_, sentence) => {
+    expect(advise(sentence)).toEqual({ text: "", used: [], removed: 1 });
+  });
+
+  test("may repeat what a text or the person says", () => {
+    expect(advise("You must keep them for three years [1].")).toMatchObject({ used: [1], removed: 0 });
+    expect(advise("Write to me@home.example.", "I am me@home.example").removed).toBe(0);
+    expect(advise("Plan the check before the three years end.").removed).toBe(0);
+  });
+});
+
 describe("the stream of the model", () => {
   const event = (delta: object, more = {}) =>
     `data: ${JSON.stringify({ choices: [{ delta }], ...more })}\n\n`;
@@ -270,8 +297,18 @@ describe("the prompt", () => {
     expect(question?.content).toContain("(goes on after page 4:) keep the records.");
   });
 
-  test("old citations do not reach the next answer", () => {
-    const before = [{ question: "How long?", text: "Three years [4].", outcome: "answered" as const }];
-    expect(messagesFor("And toys?", [], before)[2]?.content).toBe("Three years.");
+  const remembered = (text: string) =>
+    messagesFor("And toys?", [], [{ question: "How long?", text, outcome: "answered" }])[2]?.content;
+
+  test("old citations and replies to tap do not reach the next answer", () => {
+    expect(remembered("Three years [4].\n\n---\n\nFor toys?\n\n> Yes\n> No")).toBe(
+      "Three years.\n\n---\n\nFor toys?",
+    );
+  });
+
+  test("a long answer keeps its beginning and the question at its end", () => {
+    const text = remembered(`Three years. ${"More. ".repeat(500)}\n---\nFor toys?`);
+    expect(text).toMatch(/^Three years\. [\s\S]* … [\s\S]*For toys\?$/);
+    expect(text?.length).toBeLessThan(1600);
   });
 });

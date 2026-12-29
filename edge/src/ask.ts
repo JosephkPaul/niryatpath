@@ -1,6 +1,8 @@
 /** Questions to the files, and the conversations that come from them. */
 
 import {
+  DIVIDER,
+  divide,
   type FileAnswer,
   type FileConversation,
   type FileSource,
@@ -10,6 +12,7 @@ import {
   NOTHING_FOUND,
   type Outcome,
   type Question,
+  withReplies,
 } from "../../web/src/files/contract.ts";
 import { correct, counters, take } from "./budget.ts";
 import { checkAnswer } from "./check.ts";
@@ -29,14 +32,14 @@ import {
   writingUnits,
 } from "./models.ts";
 import { messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
-import { BEST, search, sortHits } from "./search.ts";
+import { BEST, type Hit, type Scope, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
-const TURNS = 2;
+const TURNS = 3;
 /** What the search for one question costs at most: the words of the law, their embedding and the sorting. */
 const SEARCHING = writingUnits(500, LONGEST_SEARCH) + embeddingUnits(1000) + sortingUnits(20_000);
-/** Set aside before a question starts, and corrected afterwards: about 5,000 tokens read and the longest answer. */
-const RESERVED = SEARCHING + writingUnits(5000, LONGEST_ANSWER);
+/** Set aside before a question starts, and corrected afterwards: about 6,000 tokens read and the longest answer. */
+const RESERVED = SEARCHING + writingUnits(6000, LONGEST_ANSWER);
 
 const BACK = "Written answers are back at 5:30 in the morning, Indian time.";
 const ONLY_PASSAGES = `The free answers for today are used up. These passages fit your question best. ${BACK}`;
@@ -78,8 +81,9 @@ async function begin(
   const [asking, questions] = [counters.asking(), counters.questions(person)];
   const [before = [], units = [], count = []] = await db.all(
     person,
-    sql`SELECT question, text, outcome FROM file_answers WHERE owner_id = me()
-      AND conversation_id = ${conversation}::uuid ORDER BY created_at DESC LIMIT ${TURNS}`,
+    sql`SELECT question, text, outcome,
+        CASE WHEN row_number() OVER (ORDER BY created_at DESC) = 1 THEN sources END AS sources
+      FROM file_answers WHERE owner_id = me() AND conversation_id = ${conversation}::uuid ORDER BY created_at DESC LIMIT ${TURNS}`,
     take(asking, RESERVED),
     take(questions, 1),
   );
@@ -91,11 +95,45 @@ async function begin(
   return { before: turns, units: 0 };
 }
 
-/** "And for shoes?" means nothing to a search without the question before. */
-export function standalone(question: string, before: Turn[]): string {
-  const last = before.at(-1);
-  return last && question.length < 60 ? `${last.question} ${question}` : question;
+/** The question that an answer ends with, or "". */
+export function askedBack(text: string): string {
+  const [advice] = withReplies(divide(text)[1]);
+  return /[^.!?\n]*\?(?=\W*$)/.exec(advice)?.[0].trim() ?? "";
 }
+
+/** The turn that a short message may go on from. The reply to a question of the assistant can be longer. */
+function continued(question: string, before: Turn[]): Turn | undefined {
+  const last = before.at(-1);
+  return last && question.length < (askedBack(last.text) ? 120 : 60) ? last : undefined;
+}
+
+/** "And for shoes?" means nothing to a search without the question before, and neither does "Cotton shirts, to Germany". */
+export function standalone(question: string, before: Turn[]): string {
+  const last = continued(question, before);
+  return last ? `${last.question} ${question}` : question;
+}
+
+/** Sources of the last answer that stay with a short message. */
+const KEPT = 3;
+
+/** "What does this mean?" is about the last answer, and no search can find that. So its sources take the last places. */
+export function withLastSources(hits: Hit[], question: string, before: Turn[], scope: Scope): Hit[] {
+  const isWanted = ({ file_id, url }: FileSource) =>
+    url ? scope.official : scope.files.length === 0 || scope.files.includes(file_id);
+  const isNew = ({ file_id, page, text }: FileSource) =>
+    !hits.some((hit) => hit.file_id === file_id && hit.page === page && hit.text === text);
+  const last = continued(question, before)?.sources ?? [];
+  const kept = last.filter(isWanted).slice(0, KEPT).filter(isNew);
+  const added = kept.map(({ number: _, ...source }): Hit => ({ ...source, is_named: false, next: null }));
+  return [...hits.slice(0, BEST - added.length), ...added];
+}
+
+/** For the words of the search. It knows only questions, so the one of the assistant goes with them. */
+const withQuestionsBack = (before: Turn[]) =>
+  before.map((turn) => {
+    const back = askedBack(turn.text);
+    return back ? { ...turn, question: `${turn.question} (then we asked: ${back})` } : turn;
+  });
 
 /**
  * Adds the words of the law to a question in everyday words: "the ship changes in Dubai" is "transhipment" there. The
@@ -103,7 +141,7 @@ export function standalone(question: string, before: Turn[]): string {
  */
 export async function wordsFor(models: Models, question: string, before: Turn[]): Promise<string> {
   try {
-    const stream = await models.write(searchMessages(question, before), LONGEST_SEARCH);
+    const stream = await models.write(searchMessages(question, withQuestionsBack(before)), LONGEST_SEARCH);
     const { text } = readStream(await within(20, new Response(stream).text(), "The model for the search"));
     return `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 600)}`;
   } catch (error) {
@@ -140,14 +178,11 @@ async function prepare(
       else console.warn("embedding_failed", String(error));
     }
   }
-  const found = await search(
-    db,
-    person,
-    { question: alone, words, vectors },
-    { files, official: body.official !== false },
-  );
+  const scope = { files, official: body.official !== false };
+  const found = await search(db, person, { question: alone, words, vectors }, scope);
   const hits = units > 0 ? await sortHits(models, words, found) : found.slice(0, BEST);
-  return { question, conversation, before, passages: hits.map(guarded), units };
+  const passages = withLastSources(hits, question, before, scope).map(guarded);
+  return { question, conversation, before, passages, units };
 }
 
 /** Saves the answer, and corrects the units that were set aside for it. */
@@ -183,18 +218,23 @@ const FIRST_NO =
 /** Up to the end of the last sentence. */
 const whole = (text: string) => /^[\s\S]*[.!?।](?:["”’)*]|\s?\[\d{1,2}\])*/.exec(text)?.[0] ?? "";
 
+/** Replies to tap below an answer. */
+const REPLIES = 3;
+
 /** The written answer after its check. */
 export function judge(raw: string, { question, before, passages }: Material) {
   const { text, isComplete } = readStream(raw);
+  const [facts, advice] = divide(text);
+  const isCut = !isComplete && !advice;
   const texts = passages.map(({ read }) => [read.heading, read.text, read.next ?? ""].join("\n"));
   const context = [
     question,
     today(),
     ...before.map((turn) => turn.question),
     ...passages.map(({ read }) => read.file_name),
-  ];
+  ].join("\n");
   // The word for "nothing" stands at the beginning. Behind a proven answer it means that a part is missing, which the answer says.
-  const [first = "", ...others] = text.split(NOT_IN_FILES);
+  const [first = "", ...others] = facts.split(NOT_IN_FILES);
   const isFound = others.length === 0 || /\[\d/.test(first);
   const behind = isFound
     ? first.replace(FIRST_NO, "")
@@ -204,25 +244,41 @@ export function judge(raw: string, { question, before, passages }: Material) {
         .replace(/^[\s.:]+/, "");
   const isIndirect = !isFound || (behind !== first && /\[\d/.test(behind));
   const written = isIndirect ? behind : first;
-  const checked = checkAnswer(isComplete ? written : whole(written), texts, context.join("\n"));
+  const checked = checkAnswer(isCut ? whole(written) : written, texts, context);
+  const help = checkAnswer(isComplete ? advice : whole(advice), texts, context, { isAdvice: true });
+  const [steps, replies] = withReplies(help.text);
+  const tapped = replies.slice(0, REPLIES).map((reply) => `> ${reply}`);
+  const below = steps ? [DIVIDER, steps, tapped.join("\n")] : [];
+
   const sources = sourcesOf(passages);
+  const usedBy = (...numbers: number[]) => sources.filter(({ number }) => numbers.includes(number));
+  const together = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+  if (!facts && steps) {
+    const own = usedBy(...help.used);
+    return { text: together(...below), outcome: "talk" as const, sources: own, removed: help.removed };
+  }
   const isAnswer = isFound && checked.used.length > 0;
   const warnings = passages
     .filter(({ hasOrders }, index) => hasOrders && (!isAnswer || checked.used.includes(index + 1)))
     .map(({ hit }) => warningAbout(hit));
-  // Without a source there is no answer. The closest passages may still help.
+  // Without a source there is no answer. The closest passages may still help. Advice goes too if it builds on a refused answer.
   if (checked.used.length === 0) {
-    const text = [isFound ? UNPROVEN : NOTHING_FOUND, ...warnings].join("\n\n");
-    return { text, outcome: "not_found" as const, sources: sources.slice(0, 3), removed: 0 };
+    const parts = isFound ? [UNPROVEN, ...warnings] : [NOTHING_FOUND, ...warnings, ...below];
+    return {
+      text: together(...parts),
+      outcome: "not_found" as const,
+      sources: sources.slice(0, 3),
+      removed: 0,
+    };
   }
-  const used = sources.filter(({ number }) => checked.used.includes(number));
-  const care = used.some(({ url }) => url === "") ? payWithCare(checked.text) : "";
-  const parts = [isIndirect ? NOT_DIRECTLY : "", checked.text, care, ...warnings, isComplete ? "" : CUT_OFF];
+  const used = usedBy(...checked.used, ...help.used);
+  const care = used.some(({ url }) => url === "") ? payWithCare(`${checked.text}\n${steps}`) : "";
+  const above = [isIndirect ? NOT_DIRECTLY : "", checked.text, care, ...warnings, isCut ? CUT_OFF : ""];
   return {
-    text: parts.filter(Boolean).join("\n\n"),
+    text: together(...above, ...below),
     outcome: isFound ? ("answered" as const) : ("not_found" as const),
     sources: used,
-    removed: checked.removed,
+    removed: checked.removed + help.removed,
   };
 }
 
@@ -322,7 +378,6 @@ async function respond(
     removed: 0,
   };
   if (asked.units === 0) return finish(onlyPassages);
-  if (isEmpty) return finish({ text: NOTHING_FOUND, outcome: "not_found", sources, removed: 0 });
 
   await send(event("sources", sources));
   const messages = messagesFor(asked.question, read, asked.before);

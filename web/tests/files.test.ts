@@ -240,12 +240,18 @@ describe("the conversation", () => {
   });
 
   it.each([
-    ["NOT_IN", ""],
-    ["NOT_IN_FILES\nBut [1].", "The texts do not answer this directly, but they say:\n\nBut [1]."],
-    ["NOT_IN_FILESNOT_IN", ""],
-    ["Not every file", "Not every file"],
-  ])("never shows the word for nothing: %s", (draft, visible) => {
-    expect(visibleDraft(draft)).toBe(visible);
+    ["NOT_IN", "", ""],
+    ["NOT_IN_FILES\nBut [1].", "The texts do not answer this directly, but they say:\n\nBut [1].", ""],
+    ["NOT_IN_FILESNOT_IN", "", ""],
+    ["Not every file", "Not every file", ""],
+    // The second call of the model writes on directly behind the word.
+    ["NOT_IN_FILES--", "", ""],
+    ["NOT_IN_FILES---\nAsk your broker.", "", "Ask your broker."],
+    ["Three years [1].\n--", "Three years [1].", ""],
+    ["Three years [1].\n---\n- Keep a copy.", "Three years [1].", "- Keep a copy."],
+    ["---\nHello! What do you export?", "", "Hello! What do you export?"],
+  ])("never shows the word for nothing or the line of the advice: %s", (draft, facts, advice) => {
+    expect(visibleDraft(draft)).toEqual([facts, advice]);
   });
 
   it("reads the events of our service and those of the model", () => {

@@ -9,7 +9,7 @@ const pages = (count: number) => `${count.toLocaleString("en-IN")} ${count === 1
 export const texts = {
   nav: { files: "My documents", tools: "Duty and origin tools", account: "Account" },
   title: "Ask your trade documents",
-  lead: "Add your PDFs of rules, laws and handbooks. Every answer names the page that it comes from.",
+  lead: "Describe your problem or ask a question. You get the rules with their pages, and advice on what to do next.",
   loading: "Loading…",
   cancel: "Cancel",
   close: "Close",
@@ -62,8 +62,8 @@ export const texts = {
   chat: {
     page: "Questions to your documents",
     label: "Your question",
-    placeholder: "Ask about your documents",
-    placeholderNext: "Ask a further question",
+    placeholder: "Ask a question or describe your problem",
+    placeholderNext: "Answer or ask something else",
     nothingToSearch: "Add a PDF first, or switch on the agreement and the EU laws.",
     send: "Send",
     stop: "Stop",
@@ -82,7 +82,7 @@ export const texts = {
       "NiryatPath can make mistakes. Check the marked page before you decide. This is not legal advice.",
     examples: "Examples",
     exampleQuestions: [
-      "How long do I have to keep the records about the origin of my goods?",
+      "My buyer in Germany wants a proof of origin. What do I have to do?",
       "What happens if the statement on origin has a mistake?",
       "Which costs may I count when I calculate the value added in India?",
     ],
@@ -94,6 +94,8 @@ export const texts = {
         ? "One sentence was taken out, because its number or its source is not in the documents."
         : `${count} sentences were taken out, because their numbers or sources are not in the documents.`,
     sources: (count: number) => `Pages behind this answer (${count})`,
+    advice: "What I suggest (advice, not from the documents)",
+    replies: "Possible replies",
     lookUp: "For the duty of one product or its rule of origin, use the ",
     nearest: (count: number) => `The nearest passages (${count})`,
     place: (name: string, page: number) => (page > 0 ? `${name}, page ${page}` : name),

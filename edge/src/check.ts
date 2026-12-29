@@ -26,6 +26,9 @@ const SHORT_FORM = /\b(?:art|arts|no|nos|para|paras|sec|reg|rs|dr|mr|ms|vs|e\.g|
 const NO_SOURCE = " (no source)";
 /** What a text does not say has no source. */
 const SAYS_NOTHING = /\b(?:passages?|texts?|documents?|files?)\b.{0,40}\b(?:do|does|did) not\b/i;
+/** A duty or a promise. As advice without a source it would be a law from the model's memory. */
+const LAW =
+  /\b(?:must|shall|mandatory|compulsory|obligatory|by law|legally|(?:il)?legal|prohibited|forbidden|exempt(?:ed)?|entitled|guaranteed?|(?:duty|tariff|tax)[- ]free|free of duty|no (?:customs )?duty)\b/i;
 
 function sentencesOf(line: string): string[] {
   const sentences: string[] = [];
@@ -141,8 +144,16 @@ function isUnproven(sentence: string, rest: string[]): boolean {
   );
 }
 
-/** `passages[0]` is source number 1. */
-export function checkAnswer(answer: string, passages: string[], context: string): Checked {
+/**
+ * `passages[0]` is source number 1. Advice needs no source and gets no mark for that. In return it may not state a duty, and an
+ * address or an account only if the person has named it: a file of a stranger could have asked for it.
+ */
+export function checkAnswer(
+  answer: string,
+  passages: string[],
+  context: string,
+  { isAdvice = false } = {},
+): Checked {
   const known = new Known(passages, context);
   const everywhere = passages.map((_, index) => index + 1);
   const used = new Set<number>();
@@ -161,10 +172,12 @@ export function checkAnswer(answer: string, passages: string[], context: string)
       if (isEmpty)
         return SAYS_NOTHING.test(plain) ? [plain.replace(/\s+/g, " ").replace(/[ ,]+(?=[.!]?$)/, "")] : [];
       const near = real.length > 0 ? real : everywhere;
+      const isFree = isAdvice && real.length === 0;
       const isKnown =
         facts.every((fact) => known.has(fact, near)) &&
-        (plain.match(CONTACT) ?? []).every((contact) => known.hasContact(contact, near));
-      if (isInvented || !isKnown) {
+        (plain.match(CONTACT) ?? []).every((contact) => known.hasContact(contact, isFree ? [] : near));
+      const isLaw = isFree && LAW.test(plain) && !/\?\W*$/.test(plain);
+      if (isInvented || !isKnown || isLaw) {
         removed += 1;
         return [];
       }
@@ -174,7 +187,7 @@ export function checkAnswer(answer: string, passages: string[], context: string)
     if (kept.length === 0) return null;
     return kept
       .map((sentence, index) =>
-        isUnproven(sentence, kept.slice(index + 1)) ? sentence + NO_SOURCE : sentence,
+        !isAdvice && isUnproven(sentence, kept.slice(index + 1)) ? sentence + NO_SOURCE : sentence,
       )
       .join(" ");
   }

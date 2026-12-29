@@ -135,7 +135,13 @@ function Desk({ data }: { data: Files }) {
                 <div className="own">
                   <p className="own-words">{question}</p>
                 </div>
-                {answer && <Answer answer={answer} onShow={setShown} />}
+                {answer && (
+                  <Answer
+                    answer={answer}
+                    onShow={setShown}
+                    onReply={isNewest && !isBusy && canAsk ? submit : undefined}
+                  />
+                )}
                 {isNewest && chat.running && <RunningAnswer {...chat.running} onShow={setShown} />}
               </div>
             );
