@@ -31,7 +31,15 @@ import {
   tokens,
   writingUnits,
 } from "./models.ts";
-import { isSmallTalk, messagesFor, nearestMessages, searchMessages, type Turn, today } from "./prompt.ts";
+import {
+  isSmallTalk,
+  messagesFor,
+  nearestMessages,
+  searchMessages,
+  type Turn,
+  talkMessages,
+  today,
+} from "./prompt.ts";
 import { BEST, type Hit, type Scope, search, sortHits } from "./search.ts";
 
 /** Earlier questions and answers that the model sees. */
@@ -247,6 +255,8 @@ function partsOf(text: string, hasRead: boolean): [facts: string, advice: string
   ];
 }
 
+const together = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+
 /** The written answer after its check. */
 export function judge(raw: string, { question, before, passages }: Material) {
   const { text, isComplete } = readStream(raw);
@@ -281,7 +291,6 @@ export function judge(raw: string, { question, before, passages }: Material) {
 
   const sources = sourcesOf(passages);
   const usedBy = (...numbers: number[]) => sources.filter(({ number }) => numbers.includes(number));
-  const together = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
   if (!facts && steps) {
     const own = usedBy(...help.used);
     return { text: together(...below), outcome: "talk" as const, sources: own, removed: help.removed };
@@ -430,7 +439,20 @@ async function respond(
       console.warn("nearest_failed", String(error)); // "The texts do not answer this" is still true
     }
   }
-  await finish(judge(raw, asked), spent);
+  const answer = judge(raw, asked);
+  if (answer.text.startsWith(UNPROVEN)) {
+    // Nothing of a refused answer is kept, but the person needs a way to go on. This call sees no passages and states no rule.
+    const others = talkMessages(asked.question, asked.before);
+    try {
+      const talk = await new Response(await models.write(others)).text();
+      const { text } = judge(talk, { ...asked, passages: [] });
+      if (text.startsWith(DIVIDER)) answer.text = together(answer.text, text);
+      spent += costOf(others, talk);
+    } catch (error) {
+      console.warn("way_on_failed", String(error));
+    }
+  }
+  await finish(answer, spent);
 }
 
 export function listConversations(db: Database, person: string): Promise<FileConversation[]> {

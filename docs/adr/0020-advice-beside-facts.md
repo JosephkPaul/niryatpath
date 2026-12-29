@@ -31,6 +31,8 @@ this" or in a rule that did not fit. The reasons were in our own instructions an
   to do both, the small model wrote advice and left out the rule that decides the case, such as "within 14 days".
 - **The check finds a forgotten source.** If a statement repeats a number, the passage with this number and most of its words becomes
   its source. Before, it got the mark "(no source)".
+- **A refused answer still has a way on.** If no sentence passes the check, nothing of the answer is kept, not even its advice. A
+  call that sees no passages asks the person one question back.
 - **No reply to tap leads to a wrong invoice.** The model once offered "Is there any way to lower the value for customs?". Such replies
   are taken out by their words, and the instructions say so too.
 - **A short message keeps the sources of the last answer.** They take the last three of the ten places. The question that the

@@ -215,11 +215,19 @@ describe("an answer", () => {
     });
   });
 
-  test("shows no advice that builds on an answer without a proof", async () => {
-    app.model.current = scriptedModel(() => "Keep them for 99 years [1].\n---\n- Rent a cellar.");
-    const { answer } = await ask(asha, "How long do I keep the records?");
-    expect(answer.text).toContain("did not pass the check");
-    expect(answer.text).not.toContain("cellar");
+  test("shows no advice that builds on an answer without a proof, but asks back", async () => {
+    app.model.current = scriptedModel(([rules, ...others]) =>
+      rules?.content.includes("a wish that is still too open")
+        ? `What do you want to sell? Keep it for 99 years.${others.some(({ content }) => content.includes("<passage")) ? " Seen!" : ""}\n> Shirts`
+        : "Keep them for 99 years [1].\n---\n- Rent a cellar.",
+    );
+    const { answer } = await ask(asha, "Where do I begin?");
+    expect(answer).toMatchObject({
+      outcome: "not_found",
+      text: expect.stringMatching(
+        /^The answer did not pass the check .*\n\n---\n\nWhat do you want to sell\?\n\n> Shirts$/,
+      ),
+    });
   });
 
   test("begins with the article that the question names", async () => {

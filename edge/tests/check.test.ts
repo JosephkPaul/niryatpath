@@ -197,10 +197,15 @@ describe("the check of an answer", () => {
     "The provided passages",
     "The passages you provided",
     "The documents you gave me",
-    "The texts you've shared",
+    "The information you gave me",
   ])("%s are ours, and not from the person", (words) =>
     expect(check(`${words} say nothing about toys.`).text).toBe("The texts say nothing about toys."),
   );
+
+  test("the papers of the person stay papers", () => {
+    const advice = "- Send the documents and the information about the lot to your buyer.";
+    expect(checkAnswer(advice, [], "", { isAdvice: true }).text).toBe(advice);
+  });
 
   test("finds the source that a repeated number forgot", () => {
     const again = "- The records shall be kept for three years.";
