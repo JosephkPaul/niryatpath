@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -27,7 +28,7 @@ def backup(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
 
 def test_the_copy_is_the_same_as_at_github(backup: ModuleType) -> None:
     """Otherwise docs/live.md could not bring both back in the same way."""
-    workflow = (ROOT / ".github/workflows/live-backup.yml").read_text("utf-8")
+    workflow = (ROOT / "infra/live/nightly-backup.yml").read_text("utf-8")
     for part in ("-aes-256-cbc -pbkdf2 -iter 600000", "--format custom --no-owner"):
         assert part in workflow
         assert part in backup.COPY
@@ -73,3 +74,27 @@ def test_only_a_whole_copy_is_kept(
     with pytest.raises(RuntimeError, match="no account"):
         backup.back_up(ADDRESS, "password", tmp_path)
     assert list(tmp_path.iterdir()) == [copy]
+
+
+@pytest.mark.parametrize("is_private", ["true", "false"])
+def test_only_a_private_repository_gets_the_keys(
+    backup: ModuleType, monkeypatch: pytest.MonkeyPatch, is_private: str
+) -> None:
+    saved: dict[str, str] = {}
+
+    def github(kind: str, action: str, *rest: str, value: str | None = None) -> str:
+        if value is None:
+            return "somebody" if kind == "api" else is_private
+        assert (kind, action, *rest[1:]) == ("secret", "set", "--repo", "somebody/niryatpath-backup")
+        saved[rest[0]] = value
+        return ""
+
+    monkeypatch.setattr(backup, "github", github)
+    if is_private == "true":
+        backup.make_it_nightly(ADDRESS, "password")
+        workflow = (ROOT / "infra/live/nightly-backup.yml").read_text("utf-8")
+        assert set(re.findall(r"secrets\.([A-Z_]+)", workflow)) == set(saved)
+    else:
+        with pytest.raises(SystemExit, match="not private"):
+            backup.make_it_nightly(ADDRESS, "password")
+        assert saved == {}

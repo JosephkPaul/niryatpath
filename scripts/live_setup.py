@@ -352,7 +352,6 @@ def set_up(account: str, *, everything: bool = False) -> None:
         DATABASE_URL_EDGE=database_address(owner, ROLE, role),
         JWT_SECRET=signing,
         EDGE_KEY=edge,
-        BACKUP_PASSWORD=backup,
     )
 
     if is_running:
@@ -398,6 +397,9 @@ def set_up(account: str, *, everything: bool = False) -> None:
     # The last one, because it says that everything is there.
     github("secret", "set", "CLOUDFLARE_ACCOUNT_ID", value=account)
     print('\nEverything is in place. A release brings it online. Tell Claude: "go live".')
+    print(
+        "After the release, live-backup.cmd nightly starts the backups. It asks for the password of the backups."
+    )
 
 
 def after_the_release(account: str) -> None:

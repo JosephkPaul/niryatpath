@@ -1,7 +1,7 @@
 """Copies the accounts and conversations of the live version to this computer, for the days when GitHub cannot do it.
 
-GitHub makes this copy every night (.github/workflows/live-backup.yml), but not when its free minutes are used up. Start this
-one with live-backup.cmd. It asks for the address of the database and the password of the backups. Both stay in the memory of
+GitHub makes this copy every night (infra/live/nightly-backup.yml), but not when its free minutes are used up. Start this
+one with live-backup.cmd. With "nightly" it also gives the two values to the private repository that makes the nightly copy. It asks for the address of the database and the password of the backups. Both stay in the memory of
 this program: no file, no window and no list of running programs shows them. The copy is encrypted before it is written, in the
 same way as at GitHub, so docs/live.md brings both back with the same commands.
 """
@@ -15,10 +15,12 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from live_setup import ask, check_database, database_address, read
+from live_setup import ask, check_database, database_address, github, read, sign_in_to_github
 
 #: Beside all projects, so that it can never be uploaded with one of them.
 FOLDER = Path(Path(__file__).resolve().anchor) / "NiryatPath backups"
+#: A private repository: anybody can download the files that a workflow of a public one keeps.
+NIGHTLY = "niryatpath-backup"
 #: As long as GitHub keeps its copies.
 KEPT = timedelta(days=14)
 #: The same PostgreSQL as at Neon. The local version uses this image too, so it is often here already.
@@ -114,7 +116,19 @@ def back_up(address: str, secret: str, folder: Path) -> tuple[Path, int]:
     return copy, accounts
 
 
+def make_it_nightly(address: str, secret: str) -> None:
+    repository = f"{github('api', 'user', '--jq', '.login')}/{NIGHTLY}"
+    if github("repo", "view", repository, "--json", "isPrivate", "--jq", ".isPrivate") != "true":
+        sys.exit(f"{repository} is not private, so the nightly copy got no keys.")
+    for name, value in {"DATABASE_URL_DIRECT": address, "BACKUP_PASSWORD": secret}.items():
+        github("secret", "set", name, "--repo", repository, value=value)
+    print(f"{repository} has both values and makes a copy every night.")
+
+
 def main() -> None:
+    is_nightly = sys.argv[1:] == ["nightly"]
+    if is_nightly:
+        sign_in_to_github()
     start_docker()
     owner = ask(
         '1/2 Address of the database: https://console.neon.tech, project "niryatpath", "Connect", copy the address with its'
@@ -122,18 +136,21 @@ def main() -> None:
         check_database,
     )
     secret = password('2/2 Password of the backups, from your password manager ("BACKUP_PASSWORD")')
+    owner = database_address(owner, pooled=False)
     print("\nThe copy is made. This can take a minute.")
     try:
-        copy, accounts = back_up(database_address(owner, pooled=False), secret, FOLDER)
+        copy, accounts = back_up(owner, secret, FOLDER)
     except RuntimeError as error:
         sys.exit(f"This did not work, and nothing was saved: {error}")
     print(
         f"Done: {copy} ({copy.stat().st_size / 1024:,.0f} KB, encrypted). It can be read, and has {accounts} accounts."
     )
+    if is_nightly:
+        make_it_nightly(owner, secret)
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        sys.exit("\nStopped. Nothing was saved.")
+        sys.exit("\nStopped.")

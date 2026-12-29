@@ -24,7 +24,7 @@ Why it is built like this: [decision 18](adr/0018-live-on-free-plans.md).
 | Opened PDFs | 4 of 5 GB a month, about 1,300 times. Only the parts that are shown are loaded | the app shows the passage, but not the page |
 | People | 12 | remove somebody first |
 | Codes by email | 5 in a quarter of an hour and 20 a day for one address | wait |
-| GitHub Actions | 2,000 minutes a month. A pull request takes about 50, a release 8, a backup 1 | tests, releases and backups wait until the next month |
+| GitHub Actions | no limit in this public repository. 2,000 minutes a month for private ones, and a nightly backup takes 1 | backups wait until the next month |
 
 The operator sees what is used and what is left on the page "Free services", see [step 6](#6-the-page-free-services).
 
@@ -69,7 +69,8 @@ gh secret set CLOUDFLARE_AI_TOKEN
 ### 2. Our own keys
 
 Four long random values. The first command shows one: run it four times, and keep the values in your password manager. The
-fourth is the password of the database role in step 3.
+third is `BACKUP_PASSWORD` for the [nightly backup](#back-up-and-bring-back), and the fourth is the password of the database role
+in step 3.
 
 ```powershell
 $b = New-Object byte[] 36; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b) -replace '[+/=]', 'x'
@@ -81,10 +82,6 @@ gh secret set JWT_SECRET
 
 ```powershell
 gh secret set EDGE_KEY
-```
-
-```powershell
-gh secret set BACKUP_PASSWORD
 ```
 
 ### 3. Neon
@@ -225,7 +222,8 @@ After the first release:
    ```
 
 3. **Look at it yourself.** Sign in, upload a PDF, ask, and open a cited page. Then open "Duty and origin tools" and wait until
-   they are awake. Only then invite the first person.
+   they are awake.
+4. **Start the nightly backup**, see [below](#back-up-and-bring-back). Only then invite the first person.
 
 ## Read chats to improve the answers
 
@@ -258,20 +256,38 @@ Then find the mistake, write a test that fails because of it, repair it, and rel
 
 ## Back up and bring back
 
-`live-backup.yml` makes an encrypted copy every night, and GitHub keeps it for 14 days. It holds accounts, business details,
+A small private repository makes an encrypted copy every night, and GitHub keeps it for 14 days. It holds accounts, business details,
 conversations and documents. It does not hold the PDFs and their text: people have to keep their originals, and the app says
 so. Neon itself can go back six hours ("Restore" in its console).
 
 Every Sunday the workflow also brings the copy into an empty database on GitHub's machine, with the same commands as below. A
 failed run means that the way back is broken.
 
-**When GitHub's free minutes are used up**, the nightly copy stops until the next month. Then make one on a laptop with Docker:
+The copy is not made here, because anybody can download the files that a workflow of a public repository keeps. This creates the
+private repository and brings [the workflow](../infra/live/nightly-backup.yml) there:
+
+```powershell
+gh repo create niryatpath-backup --private
+```
+
+```powershell
+gh api -X PUT "repos/{owner}/niryatpath-backup/contents/.github/workflows/backup.yml" -f message="Back up every night" -f content=([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\infra\live\nightly-backup.yml")))
+```
+
+The next command needs Docker. It asks for the direct address of the database and for BACKUP_PASSWORD, makes a first copy on this laptop, and
+saves both values in the private repository:
+
+```powershell
+.\live-backup.cmd nightly
+```
+
+**When GitHub's free minutes are used up**, the nightly copy stops until the next month. Then make one on a laptop:
 
 ```powershell
 .\live-backup.cmd
 ```
 
-It asks for the address of the database at Neon and for BACKUP_PASSWORD, and writes the same encrypted copy into
+It asks for the same two values, and writes the same encrypted copy into
 `NiryatPath backups` at the top of the drive. Delete that folder when GitHub makes its copies again.
 
 1. Create a new, empty database **in the same project at Neon** ("Databases", "New database"). The role of the Worker,
@@ -280,7 +296,7 @@ It asks for the address of the database at Neon and for BACKUP_PASSWORD, and wri
 2. Download the newest copy and bring it in. The first command asks for BACKUP_PASSWORD:
 
    ```powershell
-   gh run download --name niryatpath-backup
+   gh run download --repo <your name>/niryatpath-backup --name niryatpath-backup
    ```
 
    ```bash
@@ -315,7 +331,7 @@ People add the same PDFs once more: the list shows them as "Not complete". Delet
 
 **Change a key**: set it again with `gh secret set`, change it in Render if it is there too, and start a release. A new
 `JWT_SECRET` signs everybody out. `live-setup.cmd <account ID> new` changes all keys. The app stands still from then until Render has
-the new values and a release has run, and older backups still need the older password.
+the new values and a release has run. Then run `live-backup.cmd nightly` with the new password. Older backups still need the older one.
 
 ## On a laptop
 

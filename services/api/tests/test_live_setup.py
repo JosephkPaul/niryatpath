@@ -152,10 +152,8 @@ def test_everything_that_the_workflows_need_is_set(
     monkeypatch.setattr(sys, "argv", ["live_setup.py", ACCOUNT])
     setup.main()
 
-    workflows = [ROOT / ".github/workflows" / f"live-{name}.yml" for name in ("release", "backup")]
-    needed = re.findall(
-        r"(?:secrets|vars)\.([A-Z_]+)", "".join(path.read_text("utf-8") for path in workflows)
-    )
+    workflow = (ROOT / ".github/workflows/live-release.yml").read_text("utf-8")
+    needed = re.findall(r"(?:secrets|vars)\.([A-Z_]+)", workflow)
     optional = {"NEON_PROJECT_ID", "USAGE_KEY_CLOUDFLARE", "USAGE_KEY_NEON", "USAGE_KEY_GITHUB"}
     assert optional < set(needed)
     assert set(needed) - {"GITHUB_TOKEN"} - optional == set(known)
