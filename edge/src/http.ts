@@ -23,14 +23,14 @@ export class Problem extends Error {
   }
 }
 
+/** Something took too long. It may still come, but nobody waits for it. */
+export class Late extends Error {}
+
 /** Ends a wait that would never end: another service can keep a connection open and say nothing. */
 export async function within<T>(seconds: number, work: Promise<T>, what: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`${what} did not answer within ${seconds} s.`)),
-      seconds * 1000,
-    );
+    timer = setTimeout(() => reject(new Late(`${what} did not answer within ${seconds} s.`)), seconds * 1000);
   });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }

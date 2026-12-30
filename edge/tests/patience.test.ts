@@ -52,7 +52,7 @@ test("a call that never begins is asked again", async () => {
   app.model.current = hangsOnce(() => pause(20_000, undefined, { ref: false }));
   const { answer } = await ask(asha, QUESTION);
   expect(answer).toMatchObject({ outcome: "answered", text: WHOLE });
-}, 15_000);
+}, 30_000);
 
 test("a call that stops in the middle is asked again, and nobody reads the beginning twice", async () => {
   const half = scriptedModel(() => "The exporter shall keep", { advice: "- Scan every" });
@@ -65,4 +65,4 @@ test("a call that stops in the middle is asked again, and nobody reads the begin
   const raw = await response.text();
   expect(raw.match(/"content":"exporter /g)).toHaveLength(1);
   expect(JSON.parse(/event: answer\ndata: (.*)/.exec(raw)?.[1] ?? "{}")).toMatchObject({ text: WHOLE });
-}, 15_000);
+}, 30_000);

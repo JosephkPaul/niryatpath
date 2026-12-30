@@ -1,7 +1,7 @@
 /** The open models on Workers AI. Locally, dev/local.ts answers in the same format. */
 
 import type { Env } from "./env.ts";
-import { within } from "./http.ts";
+import { Late, within } from "./http.ts";
 
 /** Prices in "neurons" for a million tokens: https://developers.cloudflare.com/workers-ai/platform/pricing/ */
 const WRITER = { name: "@cf/google/gemma-4-26b-a4b-it", input: 9091, output: 27_273 };
@@ -13,11 +13,11 @@ export const LONGEST_ADVICE = 400;
 export const LONGEST_SEARCH = 130;
 
 /**
- * Seconds of silence before a model is asked again. A whole answer usually takes one to nine, but on 30 December 2026 two of eight
- * calls hung for almost a minute.
+ * Seconds to wait for the first word before a model is asked again. Of 100 calls on 30 December 2026, half began within 0.4 seconds, 9
+ * after more than 5, and 3 after more than 40. An answer needs four or five calls, so every third one would have to wait.
  */
-const PATIENCE = 8;
-/** For the second and last call. */
+const PATIENCE = 5;
+/** For the third and last call, and at most for a pause in the middle, where no call hung. */
 const LAST_PATIENCE = 45;
 /**
  * Bytes that a read waits for, because each read costs computing time. An event has about 300 of them for a single word. The first
@@ -55,21 +55,23 @@ export class Models {
     this.#patience = Number(env.PATIENCE ?? PATIENCE);
   }
 
-  /** Asks a second time after a failure or a long silence, because a busy model is no reason to lose a question. */
+  /** Asks up to three times after a failure or a long silence, because a busy model is no reason to lose a question. */
   async #run<T>(
     model: string,
     input: Record<string, unknown>,
     read: (answer: Response, patience: number) => Promise<T>,
   ): Promise<T> {
     const attempt = async (patience: number) => read(await this.#try(model, input, patience), patience);
-    try {
-      return await attempt(this.#patience);
-    } catch (error) {
-      if (error instanceof OutOfUnits) throw error;
-      console.warn("model_asked_again", String(error).slice(0, 200));
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      return attempt(Math.max(LAST_PATIENCE, this.#patience));
+    for (let calls = 1; calls < 3; calls += 1) {
+      try {
+        return await attempt(this.#patience);
+      } catch (error) {
+        if (error instanceof OutOfUnits) throw error;
+        console.warn("model_asked_again", String(error).slice(0, 200));
+        if (!(error instanceof Late)) await new Promise((resolve) => setTimeout(resolve, 700));
+      }
     }
+    return attempt(Math.max(LAST_PATIENCE, this.#patience));
   }
 
   async #try(model: string, input: Record<string, unknown>, patience: number): Promise<Response> {
@@ -119,7 +121,7 @@ export class Models {
 
   /**
    * `show` gets the text while it is written, as server-sent events in the format of OpenAI. After a silence in the middle the
-   * second call is not shown, because nobody should read a beginning twice.
+   * next call is not shown, because nobody should read a beginning twice.
    */
   async write(
     messages: Message[],
@@ -174,7 +176,11 @@ async function readEvents(
     for (;;) {
       const least = text || !show ? NEXT_READ : FIRST_READ;
       const next = reader.readAtLeast(least, new Uint8Array(2 * NEXT_READ));
-      const { done, value } = await within(patience, next, "The writer");
+      const { done, value } = await within(
+        text ? Math.min(4 * patience, LAST_PATIENCE) : patience,
+        next,
+        "The writer",
+      );
       if (value) text += decoder.decode(value, { stream: true });
       const end = done ? text.length : text.lastIndexOf("\n\n") + 2;
       if (show && end > Math.max(shown, 1)) {

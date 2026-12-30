@@ -285,7 +285,7 @@ describe("an answer", () => {
   test("comes also when the model for the search words fails", async () => {
     let calls = 0;
     app.model.current = (name, input, response) => {
-      if (name.includes("gemma-4") && calls++ < 2) return void response.writeHead(500).end("broken");
+      if (name.includes("gemma-4") && calls++ < 3) return void response.writeHead(500).end("broken");
       return fakeModel(name, input, response);
     };
     expect((await ask(asha, "How long do I keep the records?")).answer.outcome).toBe("answered");

@@ -74,8 +74,9 @@ untouched, and the next change needs new ones. "Measure the live search" with `a
 - **Words have to come while they are written.** Eight questions in the live app on 30 December 2026, one after the other: the facts were
   complete after 9.5 seconds for half of them, and the whole answer after 14 (before the advice: 6). Two hung in one call of the writer, for 46
   and 49 seconds. And the person saw a part only when all of it was written, because `pipeTo` in Cloudflare's runtime collects
-  thousands of letters first. Now the Worker reads the stream itself and shows about 50 words at a time, and after 8 silent seconds
-  it asks the model again. This costs some computing time, about 3 ms more on the scale of `edge/dev/measure.ts` (15 before).
+  thousands of letters first. Now the Worker reads the stream itself and shows about 50 words at a time. And it asks the model
+  again when no word has come after 5 seconds. Of 100 calls on the same day, half began within 0.4 seconds, 9 after more than 5, and 3 after more
+  than 40; no call hung in the middle. An answer needs four or five calls, so every third one had to wait. This costs some computing time, about 3 ms more on the scale of `edge/dev/measure.ts` (15 before).
 - The advice makes the chat more helpful, not more accurate: see the results in [evals](../../evals/README.md).
 - Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
   `evals/talks.ts` are the protection.
