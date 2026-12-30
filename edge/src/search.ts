@@ -2,8 +2,7 @@
 
 import type { Box } from "../../web/src/files/contract.ts";
 import { type Database, sql } from "./db.ts";
-import { within } from "./http.ts";
-import { type Models, readStream } from "./models.ts";
+import type { Models } from "./models.ts";
 import { choosingMessages } from "./prompt.ts";
 
 /** Candidates from each of the two searches, and how many of them the sorting model reads. */
@@ -107,8 +106,7 @@ export async function search(
 
 /** The places in the list of the passages that the writer would take, the best one first. */
 async function choose(models: Models, question: string, hits: Hit[]): Promise<number[]> {
-  const stream = await models.write(choosingMessages(question, hits), LONGEST_CHOICE);
-  const { text } = readStream(await within(15, new Response(stream).text(), "The model that chooses"));
+  const { text } = await models.write(choosingMessages(question, hits), LONGEST_CHOICE);
   const chosen = Array.from(text.matchAll(/\d+/g), ([number]) => Number(number) - 1);
   return [...new Set(chosen)].filter((place) => place >= 0 && place < hits.length);
 }

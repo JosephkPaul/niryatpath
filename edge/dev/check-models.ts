@@ -6,7 +6,7 @@
  */
 
 import type { Env } from "../src/env.ts";
-import { Models, readStream } from "../src/models.ts";
+import { Models } from "../src/models.ts";
 
 const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN, DATABASE_URL } = process.env;
 /** Workers AI from outside of a Worker. */
@@ -26,12 +26,11 @@ const texts = [
   "Cotton shirts are washed at 30 degrees.",
   "The exporter shall keep all records for five years.",
 ];
-const [vectors, order, stream] = await Promise.all([
+const [vectors, order, { text }] = await Promise.all([
   models.embedQuestions([question]),
   models.sort(question, texts, texts.length),
   models.write([{ role: "user", content: "Answer with one word: what is the capital of India?" }], 20),
 ]);
-const { text } = readStream(await new Response(stream).text());
 if (JSON.parse(vectors[0] ?? "[]").length !== 768) throw new Error("The vectors do not have 768 numbers.");
 if (order[0] !== 1) throw new Error(`The sorting model prefers the wrong text: ${order}`);
 if (!/delhi/i.test(text)) throw new Error(`The writer does not answer: ${text}`);

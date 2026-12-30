@@ -15,6 +15,7 @@ export const LOCAL_SECRETS = {
 /** `API_URL` and `ENGINE_URL` are the programs on Render. By default nobody is there, as if they were asleep. */
 export interface LocalVars {
   LOCAL_URL: string;
+  PATIENCE?: string;
   API_URL?: string;
   ENGINE_URL?: string;
 }

@@ -18,7 +18,7 @@ import { correct, counters, take } from "./budget.ts";
 import { checkAnswer } from "./check.ts";
 import { type Database, sql } from "./db.ts";
 import { claimsWithCare, type Guarded, guarded, payWithCare, shown, warningAbout } from "./guard.ts";
-import { PRIVATE, text, uuid, within } from "./http.ts";
+import { PRIVATE, text, uuid } from "./http.ts";
 import {
   embeddingUnits,
   LONGEST_ADVICE,
@@ -27,9 +27,7 @@ import {
   type Message,
   type Models,
   OutOfUnits,
-  readStream,
   sortingUnits,
-  tokens,
   writingUnits,
 } from "./models.ts";
 import {
@@ -62,8 +60,6 @@ const NOT_EVEN_PASSAGES = `The free answers for today are used up. Until then th
 const UNPROVEN =
   "The answer did not pass the check of its sources, so it is not shown. These passages come closest. You can ask again with other words.";
 const CUT_OFF = "This answer is not complete, because it got too long. Please ask about one part of it.";
-/** Seconds for a written answer. A model that has gone silent must not keep a question for ever. */
-const PATIENCE = 90;
 
 /** What an answer is made from, and what it is checked with. */
 export interface Material {
@@ -156,8 +152,7 @@ const withQuestionsBack = (before: Turn[]) =>
  */
 export async function wordsFor(models: Models, question: string, before: Turn[]): Promise<string> {
   try {
-    const stream = await models.write(searchMessages(question, withQuestionsBack(before)), LONGEST_SEARCH);
-    const { text } = readStream(await within(20, new Response(stream).text(), "The model for the search"));
+    const { text } = await models.write(searchMessages(question, withQuestionsBack(before)), LONGEST_SEARCH);
     return `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 600)}`;
   } catch (error) {
     if (error instanceof OutOfUnits) throw error;
@@ -326,33 +321,6 @@ export function judge(draft: Draft, { question, before, passages }: Material) {
   };
 }
 
-/** What a written text really cost. */
-function costOf(messages: Message[], raw: string): number {
-  const { text, usage } = readStream(raw);
-  const read = usage?.prompt_tokens ?? tokens(messages.reduce((sum, { content }) => sum + content.length, 0));
-  return writingUnits(read, usage?.completion_tokens ?? tokens(text.length));
-}
-
-/** Sends the words of the model to the person as they come, and returns them when they are complete. */
-async function passOn(
-  stream: ReadableStream<Uint8Array>,
-  writable: WritableStream<Uint8Array>,
-): Promise<string> {
-  const [forPerson, forCheck] = stream.tee();
-  const stop = new AbortController();
-  const passing = forPerson
-    .pipeTo(writable, { preventClose: true, preventAbort: true, signal: stop.signal })
-    .catch(() => {});
-  try {
-    return await within(PATIENCE, new Response(forCheck).text(), "The writer");
-  } catch (error) {
-    stop.abort();
-    throw error;
-  } finally {
-    await passing; // only then is the way to the person free again
-  }
-}
-
 const encoder = new TextEncoder();
 const event = (name: string, data: unknown) =>
   encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -363,8 +331,7 @@ const words = (response: string) => encoder.encode(`data: ${JSON.stringify({ res
  * Answers as server-sent events: first "sources", then the words of the model as they come, and at the end "answer"
  * with the checked text, which replaces the words. "error" can come instead of the end.
  *
- * Cloudflare allows ten milliseconds of computing time for a request. So the words pass through without any code of
- * ours, and a copy is read once when it is complete.
+ * Cloudflare allows ten milliseconds of computing time for a request. So nobody looks into the words before all are there.
  */
 export async function ask(
   db: Database,
@@ -429,12 +396,9 @@ async function respond(
   let spent = SEARCHING;
   /** Asks the model, and shows its words as they come. */
   const write = async (messages: Message[], longest?: number, isShown = true) => {
-    const stream = await models.write(messages, longest);
-    const raw = isShown
-      ? await passOn(stream, writable)
-      : await within(PATIENCE, new Response(stream).text(), "The writer");
-    spent += costOf(messages, raw);
-    const { text, isComplete } = readStream(raw);
+    const show = (events: string) => send(encoder.encode(events));
+    const { text, isComplete, units } = await models.write(messages, longest, isShown ? show : undefined);
+    spent += units;
     return { text: divide(text).join("\n").trim(), isComplete };
   };
   const { question, before } = asked;

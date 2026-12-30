@@ -150,7 +150,9 @@ const GLANCE = 300;
 
 /** Asks the model which passages answer the question. It sees only the start of each, because every word costs units. */
 export function choosingMessages(question: string, hits: Hit[]): Message[] {
-  const start = (text: string, length: number) => withoutMarks(withoutOrders(text).slice(0, length));
+  // The check of a whole text costs computing time, and nobody reads the rest here. An order may begin before the cut.
+  const start = (text: string, length: number) =>
+    withoutMarks(withoutOrders(text.slice(0, length + 300)).slice(0, length));
   const lines = hits.map(
     ({ file_name, heading, text }, index) =>
       `[${index + 1}] ${start(file_name, 60)}, ${start(heading, 110)}: ${start(text.replace(/\s+/g, " "), GLANCE)}`,

@@ -36,4 +36,6 @@ export interface Env {
 
   /** Only on a developer's computer: the address of dev/local.ts, which plays database, storage and models. */
   LOCAL_URL?: string;
+  /** Seconds before a silent model is asked again. A model on a developer's computer needs longer than one at Cloudflare. */
+  PATIENCE?: string;
 }
