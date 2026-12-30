@@ -118,6 +118,15 @@ export interface Turn {
 export const today = () =>
   `Today is ${new Date().toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Asia/Kolkata" })}.`;
 
+/** "By 14 June 2026" */
+const DEADLINE = /\b(?:by|until|before|not? later than)\s+(\d{1,2} [A-Z][a-z]+ \d{4})\b/g;
+
+/** A small model repeats an old deadline as if it were still to come, even when it knows the day of today. So the passage says it. */
+export const withPastDays = (text: string, now = Date.now()) =>
+  text.replace(DEADLINE, (found, day) =>
+    Date.parse(`${day} UTC`) < now - 86_400_000 ? `${found} (this day is over)` : found,
+  );
+
 /** A sentence often goes on behind the end of a page. */
 function continuation({ text, next, page }: Hit): string {
   return next && page > 0 && !/[.;:!?)"”]\s*$/.test(text)
@@ -129,7 +138,7 @@ function passage(hit: Hit, index: number): string {
   const scan = hit.scanned ? " Read from a picture, so letters can be wrong." : "";
   const page = hit.page > 0 ? `, page ${hit.page}` : "";
   const place = `${withoutMarks(hit.file_name)}${page}. ${withoutMarks(hit.heading)}${scan}`;
-  return `<passage number="${index + 1}">\n${place}\n${withoutMarks(hit.text)}${continuation(hit)}\n</passage>`;
+  return `<passage number="${index + 1}">\n${place}\n${withPastDays(withoutMarks(hit.text) + continuation(hit))}\n</passage>`;
 }
 
 /** Asks the model for the words of the law, for the search. `before` begins with the oldest turn. */
@@ -205,7 +214,7 @@ export const adviceMessages = (question: string, facts: string, before: Turn[]):
   ...historyOf(before),
   {
     role: "user",
-    content: `<answer>\n${withoutMarks(facts) || "The texts do not answer the question."}\n</answer>\nNow write the next steps, then one question that ends with "?", then the replies.\n\nQuestion: ${withoutMarks(question)}`,
+    content: `<answer>\n${withoutMarks(facts) || "The texts do not answer the question."}\n</answer>\nNow write the next steps, then one question that ends with "?", then the replies. Never guess the person's goods from the answer: a rule there can be about other goods. Your question and the replies may name only goods that stand in the question below.\n\nQuestion: ${withoutMarks(question)}`,
   },
 ];
 
