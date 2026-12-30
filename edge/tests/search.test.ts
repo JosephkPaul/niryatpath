@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Message, Models } from "../src/models.ts";
-import { withPastDays } from "../src/prompt.ts";
+import { factMessages, withPastDays } from "../src/prompt.ts";
 import { BEST, type Hit, LOOKED_AT, sortHits } from "../src/search.ts";
 
 const hit = (number: number, more: Partial<Hit> = {}): Hit => ({
@@ -118,4 +118,13 @@ describe("a deadline in a passage", () => {
     const law = "Regulation (EU) 2024/3015 of 27 November 2024, until 31 February or by 12 Weeks 2020";
     expect(withPastDays(law, now)).toBe(law);
   });
+});
+
+test("only passages about fresh goods bring the rule about dried ones", () => {
+  const hit = { file_name: "Law", page: 1, heading: "Lead", scanned: false, next: null } as Hit;
+  const asked = (text: string) => JSON.stringify(factMessages("How much lead?", [{ ...hit, text }], []));
+  for (const words of ["Goods have forms", "never the answer for dried or ground ones"]) {
+    expect(asked("Fresh ginger | 0,80")).toContain(words);
+    expect(asked("Root spices | 1,50")).not.toContain(words);
+  }
 });
