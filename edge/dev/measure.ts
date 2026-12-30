@@ -27,6 +27,7 @@ const local = await startLocal({
   model: scriptedModel(() => SENTENCE.repeat(sentences), {
     searchWords: "record keeping requirements, statement on origin",
     advice: "- Scan the papers on the day of the shipment.\n".repeat(3),
+    pace: 15,
   }),
 });
 await local.db.query("INSERT INTO users VALUES ($1, 'a@b.in', '!', 'Asha', 'en', true, false, now())", [
@@ -88,14 +89,16 @@ const profiler = await openProfiler();
 await profiler("Profiler.enable");
 await profiler("Profiler.setSamplingInterval", { interval: 100 });
 
-async function measure(name: string, count: number, work: () => Promise<unknown>): Promise<void> {
+/** An answer takes seconds, because the model writes it word by word. So five of them come at once. */
+async function measure(name: string, count: number, once: () => Promise<unknown>, atOnce = 1): Promise<void> {
+  const work = () => Promise.all(Array.from({ length: atOnce }, once));
   const fresh = () => local.db.query("DELETE FROM counters");
-  for (let round = 0; round < 10; round += 1) await work(); // the first ones compile the code
+  for (let round = 0; round < 10; round += atOnce) await work(); // the first ones compile the code
   await fresh();
   await profiler("Profiler.start");
-  for (let round = 0; round < count; round += 1) {
+  for (let round = 0; round < count; round += atOnce) {
     await work();
-    if (round % 15 === 14) await fresh();
+    if (round % 15 >= 15 - atOnce) await fresh();
   }
   const { profile } = await profiler<{ profile: Profile }>("Profiler.stop");
   const names = new Map(profile.nodes.map((node) => [node.id, node.callFrame.functionName]));
@@ -137,9 +140,9 @@ const ask = async () => {
   const answer = await call("questions", { question: "How long do I keep the records?", official: true });
   if (!(await answer.text()).includes("event: answer")) throw new Error("There was no answer.");
 };
-await measure("Question, usual answer", 30, ask);
+await measure("Question, usual answer", 30, ask, 5);
 sentences = 63;
-await measure("Question, longest answer", 30, ask);
+await measure("Question, longest answer", 30, ask, 5);
 
 wrangler.kill();
 await local.close();

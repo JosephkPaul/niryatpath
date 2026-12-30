@@ -116,7 +116,15 @@ times "not in the files" although the passage was read.
 | Seconds until the facts are complete (half / 95 %) | 6.9 / 20.1 |
 | Units of the writer for the facts | 35 a question |
 
-An answer takes longer, because it is longer. People read it while it is written. Advice has no proof: read it in
+An answer takes longer, because it is longer. Eight questions in the live app after the release, against the same eight the day before:
+
+| Seconds, half / slowest of 8 | Before the advice | With the advice |
+| --- | ---: | ---: |
+| Passages found | 3.1 / 4.5 | 5.8 / 11.3 |
+| Facts complete | 6.3 / 18.7 | 9.5 / 60.0 |
+| Whole answer | 6.3 / 18.7 | 14.1 / 75.3 |
+
+Eight are few, so only the direction is sure. What we did about it is in [ADR 20](../docs/adr/0020-advice-beside-facts.md#consequences). Advice has no proof: read it in
 `var/evals` after a change of the instructions.
 
 The check of the app finds 8 of 24 wrong sentences, all of them with a wrong number or unit, and refuses no right one. The judge

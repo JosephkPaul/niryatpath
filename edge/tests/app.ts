@@ -8,7 +8,7 @@ import type { TestHarness } from "wrangler";
 import type { FileAnswer, FileSource, OwnFile, Passage, UploadTicket } from "../../web/src/files/contract.ts";
 import { type Local, startLocal } from "../dev/local.ts";
 import { fakeModel, type Model } from "../dev/models.ts";
-import { LOCAL_SECRETS, startWorker } from "../dev/worker.ts";
+import { LOCAL_SECRETS, type LocalVars, startWorker } from "../dev/worker.ts";
 import { createToken } from "../src/session.ts";
 
 export interface Guest {
@@ -31,7 +31,7 @@ export interface App {
   close: () => Promise<void>;
 }
 
-export async function startApp(vars: { API_URL?: string; ENGINE_URL?: string } = {}): Promise<App> {
+export async function startApp(vars: Omit<LocalVars, "LOCAL_URL"> = {}): Promise<App> {
   const folder = await mkdtemp(join(tmpdir(), "niryat-edge-"));
   const model = { current: fakeModel };
   const local = await startLocal({

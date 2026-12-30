@@ -27,6 +27,7 @@
       "name": "niryatpath-local",
       "vars": {
         "LOCAL_URL": "http://127.0.0.1:8799",
+        "PATIENCE": "60",
         "DATABASE_URL": "postgresql://niryat_edge:local@local.test/niryat",
         "STORAGE_BUCKET": "niryatpath",
         "STORAGE_REGION": "ap-southeast-1",

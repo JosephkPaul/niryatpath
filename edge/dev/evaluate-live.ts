@@ -16,7 +16,7 @@ import { type Facts, percentile, saysFacts, share } from "../evals/score.ts";
 import { isNothing, judge, wordsFor } from "../src/ask.ts";
 import { Database } from "../src/db.ts";
 import { guarded } from "../src/guard.ts";
-import { LONGEST_ANSWER, readStream, writingUnits } from "../src/models.ts";
+import { LONGEST_ANSWER } from "../src/models.ts";
 import { factMessages } from "../src/prompt.ts";
 import { BEST, type Hit, search, sortHits } from "../src/search.ts";
 import { env, models } from "./check-models.ts";
@@ -73,8 +73,7 @@ async function measureAnswers(): Promise<void> {
       passages.map((passage) => passage.read),
       [],
     );
-    const raw = await new Response(await models.write(messages, LONGEST_ANSWER)).text();
-    const { text, isComplete, usage } = readStream(raw);
+    const { text, isComplete, units } = await models.write(messages, LONGEST_ANSWER);
     const answer = judge({ facts: text, advice: "", isComplete }, { ...asked, before: [], passages });
     return {
       hasRead: rank(asked.right, best) > 0,
@@ -82,7 +81,7 @@ async function measureAnswers(): Promise<void> {
       isCited: rank(asked.right, answer.sources) > 0,
       hasDeclined: isNothing(text),
       seconds: (performance.now() - started) / 1000,
-      units: writingUnits(usage?.prompt_tokens ?? 0, usage?.completion_tokens ?? 0),
+      units,
     };
   });
   const all = [...answers.values()];

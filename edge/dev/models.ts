@@ -2,6 +2,7 @@
 
 import { createHash } from "node:crypto";
 import type { ServerResponse } from "node:http";
+import { setTimeout } from "node:timers/promises";
 import { ADVICE_RULES, CHOOSING_RULES, SEARCH_RULES } from "../src/prompt.ts";
 
 interface Input {
@@ -60,10 +61,13 @@ type Reply = (messages: { role: string; content: string }[]) => string;
 
 /**
  * Writes what `reply` says, adds `searchWords` to every search, answers `choice` when it has to choose passages, and gives this
- * `advice`. The tests decide with it what the model answers.
+ * `advice`. The tests decide with it what the model answers. `pace` is the time for a word in milliseconds.
  */
-export function scriptedModel(reply: Reply, { searchWords = "", choice = "", advice = "" } = {}): Model {
-  return (name, input, response) => {
+export function scriptedModel(
+  reply: Reply,
+  { searchWords = "", choice = "", advice = "", pace = 0 } = {},
+): Model {
+  return async (name, input, response) => {
     if (name.includes("bge-small")) return smallEmbeddings(input, response);
     if (name.includes("embedding")) {
       return sendJson(response, { data: (input.input ?? []).map((text) => ({ embedding: hashed(text) })) });
@@ -83,7 +87,10 @@ export function scriptedModel(reply: Reply, { searchWords = "", choice = "", adv
     ]);
     const text = scripted.get(messages[0]?.content ?? "") ?? reply(messages);
     const pieces = text.match(/\S+\s*/g) ?? [];
-    for (const piece of pieces) response.write(chunk(piece));
+    for (const piece of pieces) {
+      response.write(chunk(piece));
+      if (pace) await setTimeout(pace);
+    }
     const prompt_tokens = messages.at(-1)?.content.includes("<passages>") ? 2500 : 900;
     response.write(chunk("", { usage: { prompt_tokens, completion_tokens: pieces.length } }));
     response.end("data: [DONE]\n\n");

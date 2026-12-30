@@ -23,10 +23,6 @@ const ASKED = {
   words: "How long do I keep records?\nrecord keeping",
 };
 
-const asRaw = (text: string) =>
-  new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`)
-    .body as ReadableStream<Uint8Array>;
-
 /** `order` is what the sorting model says, `choice` what the writer says. An error stands for a model that does not answer. */
 function modelsThat(order: number[] | Error, choice: string | Error) {
   const read: Message[][] = [];
@@ -38,7 +34,7 @@ function modelsThat(order: number[] | Error, choice: string | Error) {
     write: async (messages: Message[]) => {
       read.push(messages);
       if (choice instanceof Error) throw choice;
-      return asRaw(choice);
+      return { text: choice };
     },
   } as unknown as Models;
   return { models, read };

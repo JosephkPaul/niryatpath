@@ -12,6 +12,19 @@ export const LONGEST_ANSWER = 1200;
 export const LONGEST_ADVICE = 400;
 export const LONGEST_SEARCH = 130;
 
+/**
+ * Seconds of silence before a model is asked again. A whole answer usually takes one to nine, but on 30 December 2026 two of eight
+ * calls hung for almost a minute.
+ */
+const PATIENCE = 8;
+/** For the second and last call. */
+const LAST_PATIENCE = 45;
+/**
+ * Bytes that a read waits for, because each read costs computing time. An event has about 300 of them for a single word. The first
+ * words come soon, and then about 50 at once.
+ */
+const [FIRST_READ, NEXT_READ] = [1000, 15_000];
+
 /** Cloudflare itself says that the free units of the day are used up. */
 export class OutOfUnits extends Error {}
 
@@ -35,29 +48,39 @@ interface SortedTexts {
 
 export class Models {
   readonly #env: Env;
+  readonly #patience: number;
 
   constructor(env: Env) {
     this.#env = env;
+    this.#patience = Number(env.PATIENCE ?? PATIENCE);
   }
 
-  /** Asks a second time after a failure, because a model that is busy for a moment is no reason to lose a question. */
-  async #run(model: string, input: Record<string, unknown>): Promise<Response> {
+  /** Asks a second time after a failure or a long silence, because a busy model is no reason to lose a question. */
+  async #run<T>(
+    model: string,
+    input: Record<string, unknown>,
+    read: (answer: Response, patience: number) => Promise<T>,
+  ): Promise<T> {
+    const attempt = async (patience: number) => read(await this.#try(model, input, patience), patience);
     try {
-      return await this.#try(model, input);
+      return await attempt(this.#patience);
     } catch (error) {
       if (error instanceof OutOfUnits) throw error;
       console.warn("model_asked_again", String(error).slice(0, 200));
       await new Promise((resolve) => setTimeout(resolve, 700));
-      return this.#try(model, input);
+      return attempt(Math.max(LAST_PATIENCE, this.#patience));
     }
   }
 
-  async #try(model: string, input: Record<string, unknown>): Promise<Response> {
+  async #try(model: string, input: Record<string, unknown>, patience: number): Promise<Response> {
     const { AI, LOCAL_URL } = this.#env;
     const sent: Promise<Response> = LOCAL_URL
       ? fetch(`${LOCAL_URL}/ai/${model}`, { method: "POST", body: JSON.stringify(input) })
       : (AI as Ai).run(model as keyof AiModels, input as never, { returnRawResponse: true });
-    const answer = await within(60, sent, model);
+    const answer = await within(patience, sent, model).catch((error) => {
+      sent.then((late) => late.body?.cancel()).catch(() => {}); // nobody reads it any more
+      throw error;
+    });
     if (answer.ok) return answer;
     const reason = await answer.text();
     // "3036: You have used up your daily free allocation of 10,000 neurons."
@@ -79,7 +102,7 @@ export class Models {
    * To read and write 768 numbers for each passage would cost most of the computing time that we have.
    */
   async #embed(input: string[]): Promise<string[]> {
-    const raw = await (await this.#run(EMBEDDER.name, { input })).text();
+    const raw = await this.#run(EMBEDDER.name, { input }, (answer) => answer.text());
     const vectors = raw.match(/(?<="embedding":\s*)\[[^\]]*\]/g) ?? [];
     if (vectors.length !== input.length) throw new Error("The model left out a text.");
     return vectors;
@@ -89,23 +112,80 @@ export class Models {
   async sort(question: string, texts: string[], count: number): Promise<number[]> {
     const contexts = texts.map((text) => ({ text }));
     const input = { query: question, contexts, top_k: count };
-    const body = await (await this.#run(SORTER.name, input)).json<SortedTexts>();
+    const body = await this.#run(SORTER.name, input, (answer) => answer.json<SortedTexts>());
     const response = body.response ?? body.result?.response ?? [];
     return response.sort((a, b) => b.score - a.score).map(({ id }) => id);
   }
 
-  /** Server-sent events in the format of OpenAI. */
-  async write(messages: Message[], longest = LONGEST_ANSWER): Promise<ReadableStream<Uint8Array>> {
-    const answer = await this.#run(WRITER.name, {
+  /**
+   * `show` gets the text while it is written, as server-sent events in the format of OpenAI. After a silence in the middle the
+   * second call is not shown, because nobody should read a beginning twice.
+   */
+  async write(
+    messages: Message[],
+    longest = LONGEST_ANSWER,
+    show?: (events: string) => Promise<void>,
+  ): Promise<Written & { units: number }> {
+    const input = {
       messages,
       stream: true,
       stream_options: { include_usage: true },
       max_completion_tokens: longest,
       temperature: 0.1,
       chat_template_kwargs: { enable_thinking: false },
+    };
+    let calls = 0;
+    let hasBegun = false;
+    const raw = await this.#run(WRITER.name, input, ({ body }, patience) => {
+      if (!body) throw new Error("The model sent nothing.");
+      calls += 1;
+      if (!show || hasBegun) return readEvents(body, patience);
+      return readEvents(body, patience, (events) => {
+        hasBegun = true;
+        return show(events);
+      });
     });
-    if (!answer.body) throw new Error("The model sent nothing.");
-    return answer.body;
+    const written = readStream(raw);
+    const { usage, text } = written;
+    const read =
+      usage?.prompt_tokens ?? tokens(messages.reduce((sum, { content }) => sum + content.length, 0));
+    // A call that stopped has read everything too.
+    return {
+      ...written,
+      units: writingUnits(calls * read, usage?.completion_tokens ?? tokens(text.length)),
+    };
+  }
+}
+
+/**
+ * Returns all events, and shows the whole ones while they come. `pipeTo` would need no code of ours, but it keeps the words back
+ * until thousands of letters have come together.
+ */
+async function readEvents(
+  stream: ReadableStream<Uint8Array>,
+  patience: number,
+  show?: (events: string) => Promise<void>,
+): Promise<string> {
+  const reader = stream.getReader({ mode: "byob" });
+  const decoder = new TextDecoder();
+  let text = "";
+  let shown = 0;
+  try {
+    for (;;) {
+      const least = text || !show ? NEXT_READ : FIRST_READ;
+      const next = reader.readAtLeast(least, new Uint8Array(2 * NEXT_READ));
+      const { done, value } = await within(patience, next, "The writer");
+      if (value) text += decoder.decode(value, { stream: true });
+      const end = done ? text.length : text.lastIndexOf("\n\n") + 2;
+      if (show && end > Math.max(shown, 1)) {
+        await show(text.slice(shown, end));
+        shown = end;
+      }
+      if (done) return text;
+    }
+  } catch (error) {
+    reader.cancel().catch(() => {});
+    throw error;
   }
 }
 
