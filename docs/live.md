@@ -188,8 +188,8 @@ These numbers nobody can read from outside, so the page has a link and no guess:
 - **Databricks**: the daily limit of the free edition is not published, and the free account has no interface for it.
 
 The limits stand in `FREE` in [services.ts](../edge/src/services.ts), checked on 29 December 2026. GitHub gives 12 dollars of computing time
-a month, and a minute on Linux costs 0.006 dollars of it, so that is 2,000 minutes. One look at the page costs one request to each service, and
-no AI units.
+a month, and a minute on Linux costs 0.006 dollars of it, so that is 2,000 minutes. Work in public repositories is free, so the page leaves
+it out. One look at the page costs one request to each service, two to GitHub, and no AI units.
 
 ## Every release
 

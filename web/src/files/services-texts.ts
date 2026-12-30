@@ -39,9 +39,9 @@ export const meterTexts: Record<Meter["name"], MeterText> = {
     after: "the database stops, and the app with it",
   },
   actions: {
-    title: "Minutes for tests, releases and nightly copies",
+    title: "Minutes for private projects, such as the nightly copies",
     amount: minutes,
-    after: "GitHub starts no tests, no releases and no nightly copies",
+    after: "GitHub makes no nightly copies, but tests and releases go on, because this project is public",
   },
   artifacts: {
     title: "Space for nightly copies, spread over the month",

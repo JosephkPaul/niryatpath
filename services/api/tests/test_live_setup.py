@@ -250,7 +250,7 @@ def test_the_keys_for_the_free_services_are_checked_and_optional(
         "USAGE_KEY_GITHUB": "github_pat_key",
     }
     printed = capsys.readouterr().out
-    for number in ("1,240 of 10,000", "20.0 of 100", "1,000 of 2,000", "classic"):
+    for number in ("1,240 of 10,000", "20.0 of 100", "1,000 minutes", "classic"):
         assert number in printed
     assert not [key for key in ("cloudflare-key", "napi_key", "github_pat_key") if key in printed]
 

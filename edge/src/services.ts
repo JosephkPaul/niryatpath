@@ -141,14 +141,24 @@ interface GitHubItem {
   unitType: string;
   quantity: number;
   grossAmount: number;
+  repositoryName?: string;
 }
 
 export async function readGitHub(env: Env, user: string, key: string, now: Date) {
   const month = `year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`;
-  const url = `https://api.github.com/users/${encodeURIComponent(user)}/settings/billing/usage?${month}`;
-  const { usageItems } = (await readFrom(env, url, key)) as { usageItems?: GitHubItem[] };
+  const account = `https://api.github.com/users/${encodeURIComponent(user)}`;
+  const [{ usageItems }, open] = (await Promise.all([
+    readFrom(env, `${account}/settings/billing/usage?${month}`, key),
+    readFrom(env, `${account}/repos?sort=pushed&per_page=100`, key), // this list has only the public ones
+  ])) as [{ usageItems?: GitHubItem[] }, { name: string }[]];
   if (!usageItems) throw new Error("no list of usage");
-  const actions = usageItems.filter(({ product }) => product.toLowerCase() === "actions");
+  if (!Array.isArray(open)) throw new Error("no list of repositories");
+  // GitHub lists the work of public repositories with its price too, but it is free and takes nothing from the limit.
+  const isFree = new Set(open.map(({ name }) => name.toLowerCase()));
+  const actions = usageItems.filter(
+    ({ product, repositoryName = "" }) =>
+      product.toLowerCase() === "actions" && !isFree.has(repositoryName.toLowerCase().replace(/^.*\//, "")),
+  );
   const isStorage = ({ unitType }: GitHubItem) => /hours$/i.test(unitType);
   const dollars = actions
     .filter((item) => !isStorage(item))

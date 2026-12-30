@@ -78,9 +78,9 @@ test("the operator sees first what is used up, then what is left everywhere", as
   expect(neon.getByText(/90 MB of 1 GB used.*only when something is deleted/)).toBeTruthy();
   const github = await panel("GitHub");
   expect(github.getByText("0 minutes left")).toBeTruthy();
-  expect(github.getByRole("meter", { name: /Minutes for tests/ }).getAttribute("aria-valuetext")).toBe(
-    "2,050 minutes of 2,000 minutes used.",
-  );
+  expect(
+    github.getByRole("meter", { name: /Minutes for private projects/ }).getAttribute("aria-valuetext"),
+  ).toBe("2,050 minutes of 2,000 minutes used.");
 });
 
 test("what nobody can read has no bar and no number, but the reason and a way to look", async () => {
