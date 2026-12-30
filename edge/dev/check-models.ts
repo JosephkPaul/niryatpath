@@ -5,6 +5,7 @@
  *   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_AI_TOKEN=... node dev/check-models.ts
  */
 
+import "./node-streams.ts";
 import type { Env } from "../src/env.ts";
 import { Models } from "../src/models.ts";
 
