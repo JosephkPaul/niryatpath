@@ -187,6 +187,52 @@
     "says": "^[^\\n]*2[.,]0\\s*mg"
   },
   {
+    "id": "follow-cardamom",
+    "question": "And for green cardamom?",
+    "before": [
+      {
+        "question": "How much lead may be in turmeric powder?",
+        "text": "The maximum level of lead allowed in dried turmeric is 1,50 mg/kg [3].\n\n* Turmeric powder is classified as a root and rhizome spice [3].\n* The limit for this group is 1,50 mg/kg [3].",
+        "outcome": "answered"
+      }
+    ],
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*0[.,]60?\\s*mg/kg[^\\n]*\\[\\d"
+  },
+  {
+    "id": "follow-languages",
+    "question": "In which languages will it be?",
+    "before": [
+      {
+        "question": "Does the EU have a public list of areas and goods where forced labour is a risk?",
+        "text": "The EU is establishing a database that provides information on forced labour risks [2]. This regulation applies from 14 December 2027 [1].\n\n* The database will not publicly name specific companies [1].",
+        "outcome": "answered"
+      }
+    ],
+    "passages": [
+      "f7d87b1a179a",
+      "e19886a309bd",
+      "2fa79764ba8e",
+      "c610cdf4730b",
+      "1683c5bb45d0",
+      "08875720bc43",
+      "8e6f212b23db",
+      "06270a18c34b",
+      "ce69149f9e5b",
+      "f712c5a01a7f"
+    ],
+    "says": "^[^\\n]*official[^\\n]*\\[\\d"
+  },
+  {
     "id": "search-turmeric",
     "question": "How much lead may be in turmeric powder?",
     "right": "fadc8c382e13",

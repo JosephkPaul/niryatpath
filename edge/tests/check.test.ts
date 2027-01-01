@@ -356,6 +356,12 @@ describe("the prompt", () => {
   const remembered = (text: string) =>
     factMessages("And toys?", [], [{ question: "How long?", text, outcome: "answered" }])[2]?.content;
 
+  test("the writer hears that earlier answers have lost their citations", () => {
+    const before = [{ question: "How long?", text: "Three years [4].", outcome: "answered" as const }];
+    expect(factMessages("And toys?", [], before).at(-1)?.content).toContain("without their citations");
+    expect(factMessages("And toys?", [], []).at(-1)?.content).not.toContain("without their citations");
+  });
+
   test("old citations and replies to tap do not reach the next answer", () => {
     expect(remembered("Three years [4].\n\n---\n\nFor toys?\n\n> Yes\n> No")).toBe(
       "Three years.\n\n---\n\nFor toys?",
