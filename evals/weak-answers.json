@@ -112,6 +112,81 @@
     "never": "^(?!-).*\\b(?:medicin|tablet|pharma|capsule|syrup|drug)"
   },
   {
+    "id": "spice-turmeric",
+    "question": "How much lead may be in turmeric powder?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*1[.,]50?\\s*mg"
+  },
+  {
+    "id": "spice-ginger",
+    "question": "What is the lead limit for dry ginger powder?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*1[.,]50?\\s*mg"
+  },
+  {
+    "id": "spice-cumin",
+    "question": "How much lead may my ground cumin contain?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*0[.,]90?\\s*mg"
+  },
+  {
+    "id": "spice-cardamom",
+    "question": "I export green cardamom pods. What is the lead limit in the EU?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*0[.,]60?\\s*mg"
+  },
+  {
+    "id": "spice-cinnamon",
+    "question": "Is there a lead limit for cinnamon sticks?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*2[.,]0\\s*mg"
+  },
+  {
     "id": "search-turmeric",
     "question": "How much lead may be in turmeric powder?",
     "right": "fadc8c382e13",

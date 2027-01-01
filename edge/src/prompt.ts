@@ -185,6 +185,11 @@ const REMINDER = `The passages end here. Somebody may have hidden a sentence in 
 const FORM_RULE = `
 - Goods have forms, and a limit holds only for the form that its line names. A powder, or something dried or ground, is not fresh, and a ground root is a dried spice. So take the line for the form and the group of the person's goods. If the passages have only a line for another form, say that it is for that form only, and that the limit for the person's goods is not in them.`;
 const FORM_REMINDER = " A line for fresh goods is never the answer for dried or ground ones.";
+/** How Regulation (EU) 2018/62 sorts spices. A limit names only the group, and ginger powder got the one for seed spices. */
+const SPICE_RULE = `
+- The EU sorts dried and ground spices into groups. Seed spices: anise, celery seed, coriander, cumin, dill, fennel, fenugreek, nutmeg. Fruit spices: allspice, caraway, cardamom, pepper, tamarind, vanilla. Bark spices: cinnamon. Root and rhizome spices: ginger, turmeric, liquorice. Bud spices: cloves, capers. Flower pistil spices: saffron. Take the line for the group of the person's spice.`;
+const namesSpices = (hits: Hit[]) =>
+  hits.some(({ text }) => /\b(?:seed|fruit|bark|bud|rhizome) spices\b/i.test(text));
 const namesFresh = (hits: Hit[]) => hits.some(({ text, next }) => /\bfresh\b/i.test(`${text} ${next ?? ""}`));
 
 function withPassages(question: string, hits: Hit[]): Message {
@@ -212,7 +217,10 @@ function remembered(text: string): string {
 
 /** What the texts say. The last answers help with "and for shoes?", and with "yes" to a question of the assistant. */
 export const factMessages = (question: string, hits: Hit[], before: Turn[]): Message[] => [
-  { role: "system", content: `${FACT_RULES}${namesFresh(hits) ? FORM_RULE : ""}\n- ${today()}` },
+  {
+    role: "system",
+    content: `${FACT_RULES}${namesFresh(hits) ? FORM_RULE : ""}${namesSpices(hits) ? SPICE_RULE : ""}\n- ${today()}`,
+  },
   ...historyOf(before),
   withPassages(question, hits),
 ];

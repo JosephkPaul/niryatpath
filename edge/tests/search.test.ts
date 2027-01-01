@@ -128,3 +128,10 @@ test("only passages about fresh goods bring the rule about dried ones", () => {
     expect(asked("Root spices | 1,50")).not.toContain(words);
   }
 });
+
+test("the groups of spices come only with a passage about them", () => {
+  const hit = { file_name: "Law", page: 1, heading: "Lead", scanned: false, next: null } as Hit;
+  const asked = (text: string) => factMessages("How much lead?", [{ ...hit, text }], [])[0]?.content;
+  expect(asked("Root and rhizome spices | 1,50")).toContain("Root and rhizome spices: ginger, turmeric");
+  expect(asked("Cereals | 0,20")).not.toContain("turmeric");
+});
