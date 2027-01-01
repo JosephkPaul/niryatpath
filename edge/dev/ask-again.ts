@@ -13,13 +13,15 @@ import { wordsFor } from "../src/ask.ts";
 import { counters } from "../src/budget.ts";
 import { Database, sql } from "../src/db.ts";
 import { guarded } from "../src/guard.ts";
-import { adviceMessages, factMessages } from "../src/prompt.ts";
+import { adviceMessages, factMessages, type Turn } from "../src/prompt.ts";
 import { type Hit, search, sortHits } from "../src/search.ts";
 import { env, models } from "./check-models.ts";
 
 interface Weak {
   id: string;
   question: string;
+  /** What was said before, for a question like "And for shoes?". */
+  before?: Turn[];
   /** The hashes of the passages in their order, for the facts. */
   passages?: string[];
   facts?: string;
@@ -74,7 +76,16 @@ async function searched(question: string): Promise<Hit[]> {
   return (await sortHits(models, query, hits)).map((hit) => guarded(hit).read);
 }
 
-async function askOnce({ id, question, passages, facts, right, says, never }: Weak): Promise<void> {
+async function askOnce({
+  id,
+  question,
+  before = [],
+  passages,
+  facts,
+  right,
+  says,
+  never,
+}: Weak): Promise<void> {
   const hits = facts ? [] : (passages?.map((one) => found.get(one) as Hit) ?? (await searched(question)));
   if (right) {
     const place = hits.findIndex(({ text }) => hash(text) === right) + 1;
@@ -82,7 +93,7 @@ async function askOnce({ id, question, passages, facts, right, says, never }: We
     for (const { file_name, heading, text } of hits)
       console.log(`${hash(text)} ${file_name.slice(0, 40)} ${heading.slice(0, 60)}`);
   }
-  const messages = facts ? adviceMessages(question, facts, []) : factMessages(question, hits, []);
+  const messages = facts ? adviceMessages(question, facts, before) : factMessages(question, hits, before);
   const { text, units } = await models.write(messages);
   spent += units;
   const isGood =
