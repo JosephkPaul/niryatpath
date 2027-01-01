@@ -79,7 +79,7 @@ async function askOnce({ id, question, passages, facts, right, says, never }: We
     const place = hits.findIndex(({ text }) => hash(text) === right) + 1;
     console.log(`\n${id}: the right passage is number ${place || "none"} of ${hits.length}`);
     for (const { file_name, heading, text } of hits)
-      console.log(hash(text), file_name.slice(0, 40), heading.slice(0, 60));
+      console.log(`${hash(text)} ${file_name.slice(0, 40)} ${heading.slice(0, 60)}`);
   }
   const messages = facts ? adviceMessages(question, facts, []) : factMessages(question, hits, []);
   const { text, units } = await models.write(messages);
