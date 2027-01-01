@@ -20,8 +20,8 @@
     "aws4fetch": "1.0.20"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@cloudflare/workers-types": "5.20261217.1",
+    "@biomejs/biome": "2.6.12",
+    "@cloudflare/workers-types": "5.20261223.1",
     "@electric-sql/pglite": "0.6.4",
     "@electric-sql/pglite-pgvector": "0.2.0",
     "@stryker-mutator/core": "10.2.0",
