@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true # zizmor: ignore[artipacked] the last step pushes a branch, and nothing is uploaded
-      - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # v1.32.0
+      - uses: databricks/setup-cli@29d6ef6fff8633171b332ddf59dcf0989cb3c42f # v1.33.0
       - run: databricks fs cp --recursive --overwrite dbfs:/Volumes/niryat/ops/exports data/marts
       - name: Open a pull request if a number changed
         run: |
