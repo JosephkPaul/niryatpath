@@ -159,7 +159,7 @@ services:
 
   grafana:
     profiles: [observe]
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?run scripts/stack.ps1}
       GF_ANALYTICS_REPORTING_ENABLED: "false"
