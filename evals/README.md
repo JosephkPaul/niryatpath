@@ -157,7 +157,7 @@ answers without their citations, because these belong to other passages, and it 
 and 4 of 4 for a second conversation that was not used to find it. The small model on a laptop always cited, so only the live writer shows this.
 
 "In which language must the manual of my pump be?" got only advice, because the law says "machinery" and not "pump": the writer called the question
-too wide. The second call, for the closest rule, now asks for the class of the goods: 4 of 4 answers name the right rule, and none of 2 before.
+too wide. The second call, for the closest rule, now asks for the class of the goods: 4 of 4 answers name the right rule. In the app before, it was none of 2.
 "What can I sell abroad?" still counts as too wide. On a laptop 15 of the 17 conversations were right after this change, and 16 before: the one more
 that failed does not use this call.
 
