@@ -147,6 +147,11 @@ Turmeric powder was right here before too, but wrong three times in the app, whe
 used to find the changes, so the table shows that they work, and not how often other questions have such an answer. The 33 questions and 17
 conversations of our own documents, with the small model on a laptop, stay as they were: 33 and 16 right.
 
+After that release, the app still said once that there is no limit for turmeric powder. With the whole search, and not only fixed passages, the
+table with the limit was missing in 5 of 12 searches, because it names only "root and rhizome spices" and the words for the search
+change each time. Now the group of a spice is always one of these words: the table was there in 24 of 24 searches for turmeric, ginger, cumin and
+cardamom, and all 12 answers with the final instruction were right. More places for one annex did not help.
+
 ## Limits of this measurement
 
 - The same author wrote the questions and the notes. Half of the questions are marked `test` and are reported without

@@ -36,6 +36,7 @@ import {
   isSmallTalk,
   nearestMessages,
   searchMessages,
+  spiceGroups,
   TOO_WIDE,
   type Turn,
   talkMessages,
@@ -153,7 +154,8 @@ const withQuestionsBack = (before: Turn[]) =>
 export async function wordsFor(models: Models, question: string, before: Turn[]): Promise<string> {
   try {
     const { text } = await models.write(searchMessages(question, withQuestionsBack(before)), LONGEST_SEARCH);
-    return `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 600)}`;
+    const words = `${question}\n${text.replace(/\s+/g, " ").trim().slice(0, 600)}`;
+    return [words, ...spiceGroups(words)].join(" ");
   } catch (error) {
     if (error instanceof OutOfUnits) throw error;
     console.warn("search_words_failed", String(error));

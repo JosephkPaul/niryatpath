@@ -81,7 +81,8 @@ untouched, and the next change needs new ones. "Measure the live search" with `a
   over sounded like one to come: now the passage itself says "(this day is over)". A rule about construction goods made the advice ask which building
   materials the person sells: one more sentence stands at the end of the instruction, where a model follows best. The limit for fresh turmeric was told for
   turmeric powder, and ginger powder got the one for seed spices: two rules say what a form and a group of spices are. They come only with a passage
-  about fresh goods or spices, because on a laptop the longer instruction made two other answers worse.
+  about fresh goods or spices, because on a laptop the longer instruction made two other answers worse. The search and the end of the instruction name
+  the group of a spice too, because the tables of the law never say "turmeric".
 - The advice makes the chat more helpful, not more accurate: see the results in [evals](../../evals/README.md).
 - Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
   `evals/talks.ts` are the protection.
