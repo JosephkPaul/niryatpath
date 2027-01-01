@@ -25,7 +25,7 @@ processor, and need more than a minute to start. That is too slow for the main j
 - **Sign-in is a code by email**, sent through a free Gmail address. There are no passwords, and only invited people get a code.
 - **Models are open** ([16](0016-open-models.md)): Gemma 4 26B writes, EmbeddingGemma 2 and a BGE sorting model search.
 - **The search asks twice**, with the words of the person and with words as a law would use them, which the writer finds first. The
-  writer then reads the ten best passages, at most two of one article.
+  writer then reads the ten best passages, at most two of one article and four of one annex, which is many tables under one heading.
 - **Three opinions sort what was found**: the search itself, the sorting model, and the writer, who sees the beginning of the first 20
   passages and names those that answer the question. Without one of them the other two are enough.
 - **Every number and citation is checked.** The answer may cite only passages that the model got. A statement with a number that its

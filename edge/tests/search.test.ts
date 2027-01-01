@@ -64,9 +64,12 @@ describe("the order of the passages", () => {
     expect(await pages(inOrder, "I cannot choose.")).toEqual(await pages(inOrder, ""));
   });
 
-  test("has at most two of one article, so that others have room", async () => {
-    const annex = hits.map((one) => (one.page <= 10 ? { ...one, heading: "Annex 3-B" } : one));
-    expect((await pagesOf(annex, inOrder, "")).slice(0, 4)).toEqual([1, 2, 11, 12]);
+  test.each([
+    ["Article 3.18", [1, 2, 11, 12, 13]],
+    ["Annex 3-B", [1, 2, 3, 4, 11]], // Many tables, and the right one may be the third.
+  ])("has only a few of %s, so that others have room", async (heading, first) => {
+    const long = hits.map((one) => (one.page <= 10 ? { ...one, heading } : one));
+    expect((await pagesOf(long, inOrder, "")).slice(0, 5)).toEqual(first);
   });
 
   test("starts with the place that the question names, and has all of it", async () => {
