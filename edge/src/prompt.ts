@@ -228,10 +228,13 @@ function withPassages(question: string, hits: Hit[], more = ""): Message {
   };
 }
 
+/** Without it, the writer called a question about the manual of a pump too wide, with the rule for machinery in front of it. */
+const CLASS_REMINDER = ` If the question names any goods or any paper, it is not ${TOO_WIDE}. First say in your mind which class these goods belong to, such as machinery. Then write the rule for that class.`;
+
 /** What the passages do say, when they do not answer the question. */
 export const nearestMessages = (question: string, hits: Hit[]): Message[] => [
   { role: "system", content: NEAREST_RULES },
-  withPassages(question, hits),
+  withPassages(question, hits, CLASS_REMINDER),
 ];
 
 /**
