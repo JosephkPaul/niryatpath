@@ -9,11 +9,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { wordsFor } from "../src/ask.ts";
+import { isNothing, wordsFor } from "../src/ask.ts";
 import { counters } from "../src/budget.ts";
 import { Database, sql } from "../src/db.ts";
 import { guarded } from "../src/guard.ts";
-import { adviceMessages, factMessages, type Turn } from "../src/prompt.ts";
+import { adviceMessages, factMessages, nearestMessages, type Turn } from "../src/prompt.ts";
 import { type Hit, search, sortHits } from "../src/search.ts";
 import { env, models } from "./check-models.ts";
 
@@ -94,8 +94,13 @@ async function askOnce({
       console.log(`${hash(text)} ${file_name.slice(0, 40)} ${heading.slice(0, 60)}`);
   }
   const messages = facts ? adviceMessages(question, facts, before) : factMessages(question, hits, before);
-  const { text, units } = await models.write(messages);
+  let { text, units } = await models.write(messages);
   spent += units;
+  if (!facts && isNothing(text)) {
+    ({ text, units } = await models.write(nearestMessages(question, hits)));
+    spent += units;
+    text = `The closest rule: ${text}`;
+  }
   const isGood =
     (!says || new RegExp(says, "i").test(text.trim())) && !(never && new RegExp(never, "im").test(text));
   good.set(id, (good.get(id) ?? 0) + Number(isGood));

@@ -259,9 +259,54 @@
     "says": "^[^\\n]*0[.,]60?\\s*mg"
   },
   {
-    "id": "search-pump-manual",
+    "id": "nearest-pump",
     "question": "In which language must the manual of my pump be?",
-    "right": "1a869f4e5fc7",
-    "says": "^(?!.*NOT_IN_FILES)[^\\n]*(?:easily understood|member state)[^\\n]*\\[\\d"
+    "passages": [
+      "0f97ac929152",
+      "8f8d2910b358",
+      "1ec402e49ddb",
+      "727805d5011e",
+      "14e1096e661a",
+      "c5d6fdd0a6f6",
+      "ad1efbf48271",
+      "6a9db2ca9b12",
+      "9b357ef06ec3",
+      "c7a1880cf476"
+    ],
+    "says": "(?:easily understood|understand|member state|country)[^\\n]*\\[\\d"
+  },
+  {
+    "id": "nearest-grinder",
+    "question": "My spice grinding machine goes to a buyer in Spain. Is an English manual enough?",
+    "passages": [
+      "0f97ac929152",
+      "8f8d2910b358",
+      "1ec402e49ddb",
+      "727805d5011e",
+      "14e1096e661a",
+      "c5d6fdd0a6f6",
+      "ad1efbf48271",
+      "6a9db2ca9b12",
+      "9b357ef06ec3",
+      "c7a1880cf476"
+    ],
+    "says": "(?:easily understood|understand|member state|country)[^\\n]*\\[\\d"
+  },
+  {
+    "id": "nearest-too-wide",
+    "question": "what can I sell abroad?",
+    "passages": [
+      "0f97ac929152",
+      "8f8d2910b358",
+      "1ec402e49ddb",
+      "727805d5011e",
+      "14e1096e661a",
+      "c5d6fdd0a6f6",
+      "ad1efbf48271",
+      "6a9db2ca9b12",
+      "9b357ef06ec3",
+      "c7a1880cf476"
+    ],
+    "says": "TOO_WIDE"
   }
 ]
