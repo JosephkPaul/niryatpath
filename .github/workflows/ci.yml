@@ -61,7 +61,7 @@ jobs:
         with:
           enable-cache: true
       # With the Databricks CLI, the tests also check the bundle. They need no account.
-      - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # v1.32.0
+      - uses: databricks/setup-cli@29d6ef6fff8633171b332ddf59dcf0989cb3c42f # v1.33.0
       # The extra "local" is Spark. It has its own job, in Docker.
       - run: uv sync --all-packages --all-extras --no-extra local --locked
       - run: uv run ruff format --check .
