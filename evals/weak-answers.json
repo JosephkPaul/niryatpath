@@ -257,5 +257,11 @@
     "question": "I export green cardamom pods. What is the lead limit in the EU?",
     "right": "fadc8c382e13",
     "says": "^[^\\n]*0[.,]60?\\s*mg"
+  },
+  {
+    "id": "search-pump-manual",
+    "question": "In which language must the manual of my pump be?",
+    "right": "1a869f4e5fc7",
+    "says": "^(?!.*NOT_IN_FILES)[^\\n]*(?:easily understood|member state)[^\\n]*\\[\\d"
   }
 ]
