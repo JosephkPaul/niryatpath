@@ -186,8 +186,23 @@ const FORM_RULE = `
 - Goods have forms, and a limit holds only for the form that its line names. A powder, or something dried or ground, is not fresh, and a ground root is a dried spice. So take the line for the form and the group of the person's goods. If the passages have only a line for another form, say that it is for that form only, and that the limit for the person's goods is not in them.`;
 const FORM_REMINDER = " A line for fresh goods is never the answer for dried or ground ones.";
 /** How Regulation (EU) 2018/62 sorts spices. A limit names only the group, and ginger powder got the one for seed spices. */
+const SPICES = {
+  "Seed spices": ["anise", "celery seed", "coriander", "cumin", "dill", "fennel", "fenugreek", "nutmeg"],
+  "Fruit spices": ["allspice", "caraway", "cardamom", "pepper", "tamarind", "vanilla"],
+  "Bark spices": ["cinnamon"],
+  "Root and rhizome spices": ["ginger", "turmeric", "liquorice"],
+  "Bud spices": ["cloves", "capers"],
+  "Flower pistil spices": ["saffron"],
+};
 const SPICE_RULE = `
-- The EU sorts dried and ground spices into groups. Seed spices: anise, celery seed, coriander, cumin, dill, fennel, fenugreek, nutmeg. Fruit spices: allspice, caraway, cardamom, pepper, tamarind, vanilla. Bark spices: cinnamon. Root and rhizome spices: ginger, turmeric, liquorice. Bud spices: cloves, capers. Flower pistil spices: saffron. Take the line for the group of the person's spice.`;
+- The EU sorts dried and ground spices into groups. ${Object.entries(SPICES)
+  .map(([group, spices]) => `${group}: ${spices.join(", ")}.`)
+  .join(" ")} Take the line for the group of the person's spice.`;
+/** The groups of the spices in a text, for the search: a table of limits names only them. */
+export const spiceGroups = (text: string) =>
+  Object.entries(SPICES)
+    .filter(([, spices]) => new RegExp(`\\b(?:${spices.join("|").replace(/s\b/g, "")})`, "i").test(text))
+    .map(([group]) => group.toLowerCase());
 const namesSpices = (hits: Hit[]) =>
   hits.some(({ text }) => /\b(?:seed|fruit|bark|bud|rhizome) spices\b/i.test(text));
 const namesFresh = (hits: Hit[]) => hits.some(({ text, next }) => /\bfresh\b/i.test(`${text} ${next ?? ""}`));

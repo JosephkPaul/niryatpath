@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Message, Models } from "../src/models.ts";
-import { factMessages, withPastDays } from "../src/prompt.ts";
+import { factMessages, spiceGroups, withPastDays } from "../src/prompt.ts";
 import { BEST, type Hit, LOOKED_AT, sortHits } from "../src/search.ts";
 
 const hit = (number: number, more: Partial<Hit> = {}): Hit => ({
@@ -134,4 +134,10 @@ test("the groups of spices come only with a passage about them", () => {
   const asked = (text: string) => factMessages("How much lead?", [{ ...hit, text }], [])[0]?.content;
   expect(asked("Root and rhizome spices | 1,50")).toContain("Root and rhizome spices: ginger, turmeric");
   expect(asked("Cereals | 0,20")).not.toContain("turmeric");
+});
+
+test("the search gets the groups of the spices in a question", () => {
+  expect(spiceGroups("How much lead may be in turmeric powder?")).toEqual(["root and rhizome spices"]);
+  expect(spiceGroups("Cloves, a clove and Black Peppercorns")).toEqual(["fruit spices", "bud spices"]);
+  expect(spiceGroups("Which due diligence do cotton shirts need?")).toEqual([]);
 });

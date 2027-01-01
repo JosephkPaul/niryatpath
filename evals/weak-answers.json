@@ -199,5 +199,17 @@
     "right": "fadc8c382e13",
     "says": "^[^\\n]*1[.,]50?\\s*mg",
     "never": "^(?!.*fresh).*0[.,]80"
+  },
+  {
+    "id": "search-cumin",
+    "question": "How much lead may my ground cumin contain?",
+    "right": "fadc8c382e13",
+    "says": "^[^\\n]*0[.,]90?\\s*mg"
+  },
+  {
+    "id": "search-cardamom",
+    "question": "I export green cardamom pods. What is the lead limit in the EU?",
+    "right": "fadc8c382e13",
+    "says": "^[^\\n]*0[.,]60?\\s*mg"
   }
 ]

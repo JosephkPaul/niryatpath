@@ -68,6 +68,7 @@ let spent = 0;
 /** As the app does it. */
 async function searched(question: string): Promise<Hit[]> {
   const words = await wordsFor(models, question, []);
+  console.log(`\nwords: ${words.replace("\n", " | ")}`);
   const query = { question, words, vectors: await models.embedQuestions([words, question]) };
   const hits = await search(db, randomUUID(), query, { files: [], official: true });
   return (await sortHits(models, query, hits)).map((hit) => guarded(hit).read);
