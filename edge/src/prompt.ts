@@ -198,20 +198,30 @@ const SPICE_RULE = `
 - The EU sorts dried and ground spices into groups. ${Object.entries(SPICES)
   .map(([group, spices]) => `${group}: ${spices.join(", ")}.`)
   .join(" ")} Take the line for the group of the person's spice.`;
-/** The groups of the spices in a text, for the search: a table of limits names only them. */
-export const spiceGroups = (text: string) =>
-  Object.entries(SPICES)
-    .filter(([, spices]) => new RegExp(`\\b(?:${spices.join("|").replace(/s\b/g, "")})`, "i").test(text))
-    .map(([group]) => group.toLowerCase());
+/** The spices in a text, each with its group: "turmeric", "root and rhizome spices". */
+const spicesIn = (text: string) =>
+  Object.entries(SPICES).flatMap(([group, spices]) =>
+    spices
+      .filter((spice) => new RegExp(`\\b${spice.replace(/s$/, "")}`, "i").test(text))
+      .map((spice) => [spice, group.toLowerCase()] as const),
+  );
+/** For the search: a table of limits names only the groups. */
+export const spiceGroups = (text: string) => [...new Set(spicesIn(text).map(([, group]) => group))];
+/** With the list alone, the writer still said "if cardamom is a seed spice". */
+const spiceReminder = (question: string) =>
+  spicesIn(question)
+    .map(([spice, group]) => ` Dried or ground ${spice} belongs to the ${group} and to no other group.`)
+    .join("");
 const namesSpices = (hits: Hit[]) =>
   hits.some(({ text }) => /\b(?:seed|fruit|bark|bud|rhizome) spices\b/i.test(text));
 const namesFresh = (hits: Hit[]) => hits.some(({ text, next }) => /\bfresh\b/i.test(`${text} ${next ?? ""}`));
 
 function withPassages(question: string, hits: Hit[]): Message {
   const passages = hits.map(passage).join("\n");
+  const reminders = `${REMINDER}${namesFresh(hits) ? FORM_REMINDER : ""}${namesSpices(hits) ? spiceReminder(question) : ""}`;
   return {
     role: "user",
-    content: `<passages>\n${passages}\n</passages>\n${REMINDER}${namesFresh(hits) ? FORM_REMINDER : ""}\n\nQuestion: ${withoutMarks(question)}`,
+    content: `<passages>\n${passages}\n</passages>\n${reminders}\n\nQuestion: ${withoutMarks(question)}`,
   };
 }
 

@@ -134,6 +134,12 @@ test("the groups of spices come only with a passage about them", () => {
   const asked = (text: string) => factMessages("How much lead?", [{ ...hit, text }], [])[0]?.content;
   expect(asked("Root and rhizome spices | 1,50")).toContain("Root and rhizome spices: ginger, turmeric");
   expect(asked("Cereals | 0,20")).not.toContain("turmeric");
+  const [, user] = factMessages(
+    "How much lead may be in cardamom?",
+    [{ ...hit, text: "Seed spices | 0,90" }],
+    [],
+  );
+  expect(user?.content).toContain("cardamom belongs to the fruit spices and to no other group.");
 });
 
 test("the search gets the groups of the spices in a question", () => {
