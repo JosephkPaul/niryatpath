@@ -94,6 +94,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Answers in the live chat appear while they are written. Before, each part came only when all of it was complete.
 - The live chat no longer speaks of a deadline that is over as if it were still to come, and its advice guesses less often what somebody sells.
 - The live chat tells the limit for dried and ground spices by their group, and no longer the one for the fresh root. Its search looks for the group too.
+- The live chat names its sources in the answer to a follow-up question too.
 - A model that hangs is asked again after 5 seconds. Before, two of eight live answers took about a minute.
 - A person could not be deleted from the live version if one answer quoted two of their files.
 - The live version read requests of any size, also from people who had not signed in. Now 256 KB is the limit.

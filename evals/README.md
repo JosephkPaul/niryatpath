@@ -152,6 +152,10 @@ table with the limit was missing in 5 of 12 searches, because it names only "roo
 change each time. Now the group of a spice is always one of these words: the table was there in 24 of 24 searches for turmeric, ginger, cumin and
 cardamom, and all 12 answers with the final instruction were right. More places for one annex did not help.
 
+An answer to a follow-up question ("And for green cardamom?") had the right number and no source, 4 times of 4. The writer sees its earlier
+answers without their citations, because these belong to other passages, and it copied that. One sentence behind the passages asks for them now: 4 of 4,
+and 4 of 4 for a second conversation that was not used to find it. The small model on a laptop always cited, so only the live writer shows this.
+
 ## Limits of this measurement
 
 - The same author wrote the questions and the notes. Half of the questions are marked `test` and are reported without
