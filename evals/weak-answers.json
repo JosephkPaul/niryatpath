@@ -1,0 +1,203 @@
+[
+  {
+    "id": "turmeric-powder",
+    "question": "How much lead may be in turmeric powder?",
+    "passages": [
+      "6b2f355cd367",
+      "fadc8c382e13",
+      "0840c8d52ba4",
+      "d38789f15649",
+      "9e0c7eb7c30d",
+      "1ff393087060",
+      "0a0abb9faab3",
+      "410b721158db",
+      "d50f83fe08b0",
+      "be965f98af87"
+    ],
+    "says": "^[^\\n]*1[.,]50?\\s*mg",
+    "never": "^(?!.*fresh).*0[.,]80"
+  },
+  {
+    "id": "ginger-powder",
+    "question": "What is the lead limit for dry ginger powder?",
+    "passages": [
+      "6b2f355cd367",
+      "fadc8c382e13",
+      "0840c8d52ba4",
+      "d38789f15649",
+      "9e0c7eb7c30d",
+      "1ff393087060",
+      "0a0abb9faab3",
+      "410b721158db",
+      "d50f83fe08b0",
+      "be965f98af87"
+    ],
+    "says": "^[^\\n]*1[.,]50?\\s*mg",
+    "never": "^(?!.*fresh).*0[.,]80"
+  },
+  {
+    "id": "fresh-ginger",
+    "question": "How much lead may fresh ginger have?",
+    "passages": [
+      "6b2f355cd367",
+      "fadc8c382e13",
+      "0840c8d52ba4",
+      "d38789f15649",
+      "9e0c7eb7c30d",
+      "1ff393087060",
+      "0a0abb9faab3",
+      "410b721158db",
+      "d50f83fe08b0",
+      "be965f98af87"
+    ],
+    "says": "^[^\\n]*0[.,]80"
+  },
+  {
+    "id": "risk-list",
+    "question": "Does the EU have a public list of areas and goods where forced labour is likely?",
+    "passages": [
+      "f7d87b1a179a",
+      "e19886a309bd",
+      "2fa79764ba8e",
+      "c610cdf4730b",
+      "1683c5bb45d0",
+      "08875720bc43",
+      "8e6f212b23db",
+      "06270a18c34b",
+      "ce69149f9e5b",
+      "f712c5a01a7f"
+    ],
+    "says": "^(?![\\s\\S]*June 2026)|(?:had to|was due|were due|should have|is over|already|(?:has|have) passed|since)[^.]{0,120}June 2026|June 2026[^.]{0,60}(?:is over|has passed|already)"
+  },
+  {
+    "id": "country-list",
+    "question": "Is there already a list of countries with a low or high risk of deforestation?",
+    "passages": [
+      "4e6f5f6ed8b1",
+      "bb9cc33c59e2",
+      "30dce5ed2394",
+      "1f6d2f87f616",
+      "0a43992b1661",
+      "ddfff1aa3eda",
+      "6ebb5c2c3cb1"
+    ],
+    "says": "^(?![\\s\\S]*June 2025)|(?:had to|was due|were due|should have|is over|already|(?:has|have) passed|since)[^.]{0,120}June 2025|June 2025[^.]{0,60}(?:is over|has passed|already)"
+  },
+  {
+    "id": "battery-qr-code",
+    "question": "From when must every battery carry a QR code?",
+    "passages": [
+      "cc494bbefcec",
+      "9ab708cb7435",
+      "3bf7b347cded",
+      "3005f0401952",
+      "8e06fdbb63b3",
+      "3759defe9874",
+      "16f1a64c3de0",
+      "e5bd83448980"
+    ],
+    "says": "18 February 2027",
+    "never": "18 February 2027[^.]{0,40}(?:is over|has passed)"
+  },
+  {
+    "id": "advice-office",
+    "question": "Is there an office in Europe where a small firm like mine can ask questions about the import rules?",
+    "facts": "EU Member States must have at least one \"product contact point for construction\" to support businesses. These contact points can give you useful information, such as copies of national technical rules and administrative procedures. Under the India-EU agreement (signed, but not in force yet), the parties must have enquiry points that answer questions from traders within a reasonable time and without a fee.",
+    "never": "^(?!-).*\\b(?:construct|building|tiles?\\b|steel|window|cement|brick)"
+  },
+  {
+    "id": "advice-papers",
+    "question": "Who looks at my papers when the goods arrive?",
+    "facts": "Customs checks the declaration when the goods arrive. Medicines also need a check of each batch by a qualified person in the EU before they may be sold.",
+    "never": "^(?!-).*\\b(?:medicin|tablet|pharma|capsule|syrup|drug)"
+  },
+  {
+    "id": "spice-turmeric",
+    "question": "How much lead may be in turmeric powder?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*1[.,]50?\\s*mg"
+  },
+  {
+    "id": "spice-ginger",
+    "question": "What is the lead limit for dry ginger powder?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*1[.,]50?\\s*mg"
+  },
+  {
+    "id": "spice-cumin",
+    "question": "How much lead may my ground cumin contain?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*0[.,]90?\\s*mg"
+  },
+  {
+    "id": "spice-cardamom",
+    "question": "I export green cardamom pods. What is the lead limit in the EU?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*0[.,]60?\\s*mg"
+  },
+  {
+    "id": "spice-cinnamon",
+    "question": "Is there a lead limit for cinnamon sticks?",
+    "passages": [
+      "fadc8c382e13",
+      "6b2f355cd367",
+      "d38789f15649",
+      "1ff393087060",
+      "6709bbda03bf",
+      "0840c8d52ba4",
+      "5ddc952435af",
+      "a95c2060279f"
+    ],
+    "says": "^[^\\n]*2[.,]0\\s*mg"
+  },
+  {
+    "id": "search-turmeric",
+    "question": "How much lead may be in turmeric powder?",
+    "right": "fadc8c382e13",
+    "says": "^[^\\n]*1[.,]50?\\s*mg",
+    "never": "^(?!.*fresh).*0[.,]80"
+  },
+  {
+    "id": "search-ginger",
+    "question": "What is the lead limit for dry ginger powder?",
+    "right": "fadc8c382e13",
+    "says": "^[^\\n]*1[.,]50?\\s*mg",
+    "never": "^(?!.*fresh).*0[.,]80"
+  }
+]

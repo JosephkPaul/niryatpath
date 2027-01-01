@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Message, Models } from "../src/models.ts";
+import { factMessages, withPastDays } from "../src/prompt.ts";
 import { BEST, type Hit, LOOKED_AT, sortHits } from "../src/search.ts";
 
 const hit = (number: number, more: Partial<Hit> = {}): Hit => ({
@@ -103,4 +104,34 @@ test("the writer sees the start of the best passages, without orders and without
   expect(seen).toContain(`[${LOOKED_AT}] `);
   expect(seen).not.toContain(`[${LOOKED_AT + 1}] `);
   expect(seen).toMatch(/<\/passages>\n\nQuestion: How long do I keep records\?$/);
+});
+
+describe("a deadline in a passage", () => {
+  const now = Date.parse("2026-12-30T06:00:00Z");
+  test("says that it is over, but only if it is", () => {
+    expect(withPastDays("The list is public by 14 June 2026, and complete by 30 December 2026.", now)).toBe(
+      "The list is public by 14 June 2026 (this day is over), and complete by 30 December 2026.",
+    );
+    expect(withPastDays("It applies no later than 1 March 2025.", now)).toContain("2025 (this day is over).");
+  });
+  test("is not every date", () => {
+    const law = "Regulation (EU) 2024/3015 of 27 November 2024, until 31 February or by 12 Weeks 2020";
+    expect(withPastDays(law, now)).toBe(law);
+  });
+});
+
+test("only passages about fresh goods bring the rule about dried ones", () => {
+  const hit = { file_name: "Law", page: 1, heading: "Lead", scanned: false, next: null } as Hit;
+  const asked = (text: string) => JSON.stringify(factMessages("How much lead?", [{ ...hit, text }], []));
+  for (const words of ["Goods have forms", "never the answer for dried or ground ones"]) {
+    expect(asked("Fresh ginger | 0,80")).toContain(words);
+    expect(asked("Root spices | 1,50")).not.toContain(words);
+  }
+});
+
+test("the groups of spices come only with a passage about them", () => {
+  const hit = { file_name: "Law", page: 1, heading: "Lead", scanned: false, next: null } as Hit;
+  const asked = (text: string) => factMessages("How much lead?", [{ ...hit, text }], [])[0]?.content;
+  expect(asked("Root and rhizome spices | 1,50")).toContain("Root and rhizome spices: ginger, turmeric");
+  expect(asked("Cereals | 0,20")).not.toContain("turmeric");
 });

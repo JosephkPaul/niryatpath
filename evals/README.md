@@ -130,6 +130,23 @@ Eight are few, so only the direction is sure. What we did about it is in [ADR 20
 The check of the app finds 8 of 24 wrong sentences, all of them with a wrong number or unit, and refuses no right one. The judge
 (`qwen2.5vl:7b`) finds 23 of 24, but refuses every fourth right one. So its verdict is a list of doubts for a person, and no gate.
 
+## Weak answers from the live app
+
+On 1 January 2027 the live writer got questions that it had answered badly, four times each, always with the same passages
+("Measure the live search" with `weak`, questions in `weak-answers.json`). Good answers of 4:
+
+| | Before | After |
+| --- | ---: | ---: |
+| Is there a list, when its deadline is over (two questions) | 0, 0 | 4, 4 |
+| The lead limit for ginger powder | 0 | 4 |
+| Advice that does not guess the goods from a rule (two questions) | 0, 1 | 4, 3 |
+| Still right: turmeric powder, fresh ginger, a deadline to come | 4, 4, 4 | 4, 4, 4 |
+| The lead limits for five spices, with the groups of the EU | not measured | 4, 4, 4, 4, 4 |
+
+Turmeric powder was right here before too, but wrong three times in the app, where the passages had another order. Most of these questions were
+used to find the changes, so the table shows that they work, and not how often other questions have such an answer. The 33 questions and 17
+conversations of our own documents, with the small model on a laptop, stay as they were: 33 and 16 right.
+
 ## Limits of this measurement
 
 - The same author wrote the questions and the notes. Half of the questions are marked `test` and are reported without
