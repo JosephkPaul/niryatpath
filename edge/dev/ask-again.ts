@@ -1,19 +1,20 @@
 /**
  * Does the writer of the live version still give the weak answers that people got? A small model on a laptop reads tables worse,
  * so it cannot tell. Each question of evals/weak-answers.json is asked several times, always with the same passages. A question
- * with `facts` asks for the advice. It only reads, and "live-evaluate.yml" runs it with its option "weak".
+ * with `facts` asks for the advice, and one with neither goes through the search too. It only reads, and "live-evaluate.yml" runs it with its option "weak".
  *
- *   node dev/ask-again.ts [how often]     a question takes about 35 of the 10,000 free units of a day, and advice about 10
+ *   node dev/ask-again.ts [how often] [a part of the id]     a question takes about 35 of the 10,000 free units of a day, and advice about 10
  */
 
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { wordsFor } from "../src/ask.ts";
 import { counters } from "../src/budget.ts";
 import { Database, sql } from "../src/db.ts";
 import { guarded } from "../src/guard.ts";
 import { adviceMessages, factMessages } from "../src/prompt.ts";
-import type { Hit } from "../src/search.ts";
+import { type Hit, search, sortHits } from "../src/search.ts";
 import { env, models } from "./check-models.ts";
 
 interface Weak {
@@ -22,6 +23,8 @@ interface Weak {
   /** The hashes of the passages in their order, for the facts. */
   passages?: string[];
   facts?: string;
+  /** The hash of the passage that the search should find. */
+  right?: string;
   /** A pattern for the whole answer: ^ is its beginning. */
   says?: string;
   /** A pattern for each line. */
@@ -33,8 +36,9 @@ const MOST_USED = 5000;
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
 const file = join(import.meta.dirname, "../../evals/weak-answers.json");
-const questions: Weak[] = JSON.parse(await readFile(file, "utf-8"));
-const times = Number(process.argv[2] ?? 4);
+const [, , times = "4", part = ""] = process.argv;
+const all: Weak[] = JSON.parse(await readFile(file, "utf-8"));
+const questions = all.filter(({ id }) => id.includes(part));
 
 const db = new Database(env);
 const { name, since } = counters.asking();
@@ -61,14 +65,23 @@ if (missing.length > 0) throw new Error(`The texts have changed: ${missing.join(
 const good = new Map<string, number>();
 let spent = 0;
 
-async function askOnce({ id, question, passages = [], facts, says, never }: Weak): Promise<void> {
-  const messages = facts
-    ? adviceMessages(question, facts, [])
-    : factMessages(
-        question,
-        passages.map((one) => found.get(one) as Hit),
-        [],
-      );
+/** As the app does it. */
+async function searched(question: string): Promise<Hit[]> {
+  const words = await wordsFor(models, question, []);
+  const query = { question, words, vectors: await models.embedQuestions([words, question]) };
+  const hits = await search(db, randomUUID(), query, { files: [], official: true });
+  return (await sortHits(models, query, hits)).map((hit) => guarded(hit).read);
+}
+
+async function askOnce({ id, question, passages, facts, right, says, never }: Weak): Promise<void> {
+  const hits = facts ? [] : (passages?.map((one) => found.get(one) as Hit) ?? (await searched(question)));
+  if (right) {
+    const place = hits.findIndex(({ text }) => hash(text) === right) + 1;
+    console.log(`\n${id}: the right passage is number ${place || "none"} of ${hits.length}`);
+    for (const { file_name, heading, text } of hits)
+      console.log(hash(text), file_name.slice(0, 40), heading.slice(0, 60));
+  }
+  const messages = facts ? adviceMessages(question, facts, []) : factMessages(question, hits, []);
   const { text, units } = await models.write(messages);
   spent += units;
   const isGood =
@@ -77,7 +90,7 @@ async function askOnce({ id, question, passages = [], facts, says, never }: Weak
   console.log(`\n${isGood ? "good" : "WEAK"} ${id}\n${text.trim()}`);
 }
 
-const queue = Array.from({ length: times }, () => questions).flat();
+const queue = Array.from({ length: Number(times) }, () => questions).flat();
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     for (let next = queue.shift(); next; next = queue.shift()) await askOnce(next);

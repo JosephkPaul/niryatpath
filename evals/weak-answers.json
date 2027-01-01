@@ -103,12 +103,26 @@
     "id": "advice-office",
     "question": "Is there an office in Europe where a small firm like mine can ask questions about the import rules?",
     "facts": "EU Member States must have at least one \"product contact point for construction\" to support businesses. These contact points can give you useful information, such as copies of national technical rules and administrative procedures. Under the India-EU agreement (signed, but not in force yet), the parties must have enquiry points that answer questions from traders within a reasonable time and without a fee.",
-    "never": "^(?!-).*(?:construct|building|tile|steel|window|cement|brick)"
+    "never": "^(?!-).*\\b(?:construct|building|tiles?\\b|steel|window|cement|brick)"
   },
   {
     "id": "advice-papers",
     "question": "Who looks at my papers when the goods arrive?",
     "facts": "Customs checks the declaration when the goods arrive. Medicines also need a check of each batch by a qualified person in the EU before they may be sold.",
-    "never": "^(?!-).*(?:medicin|tablet|pharma|capsule|syrup|drug)"
+    "never": "^(?!-).*\\b(?:medicin|tablet|pharma|capsule|syrup|drug)"
+  },
+  {
+    "id": "search-turmeric",
+    "question": "How much lead may be in turmeric powder?",
+    "right": "fadc8c382e13",
+    "says": "^[^\\n]*1[.,]50?\\s*mg",
+    "never": "^(?!.*fresh).*0[.,]80"
+  },
+  {
+    "id": "search-ginger",
+    "question": "What is the lead limit for dry ginger powder?",
+    "right": "fadc8c382e13",
+    "says": "^[^\\n]*1[.,]50?\\s*mg",
+    "never": "^(?!.*fresh).*0[.,]80"
   }
 ]

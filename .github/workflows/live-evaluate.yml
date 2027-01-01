@@ -10,9 +10,9 @@ on:
         type: boolean
         default: false
       weak:
-        description: Only the weak answers of evals/weak-answers.json, four times each (about 900 units)
-        type: boolean
-        default: false
+        description: Only the weak answers of evals/weak-answers.json. Write how often, for example 4 (about 1,400 units), or 2 search
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: edge/package-lock.json
       - run: npm ci --omit=dev --no-audit --no-fund
         working-directory: edge
-      - run: if [ "$WEAK" = true ]; then node dev/ask-again.ts; else node dev/evaluate-live.ts ${OPTION:+"$OPTION"}; fi
+      - run: if [ -n "$WEAK" ]; then node dev/ask-again.ts $WEAK; else node dev/evaluate-live.ts ${OPTION:+"$OPTION"}; fi
         working-directory: edge
         env:
           OPTION: ${{ inputs.answers && '--answers' || '' }}
