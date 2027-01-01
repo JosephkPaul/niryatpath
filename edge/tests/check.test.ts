@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { checkAnswer } from "../src/check.ts";
 import { ASK_FOR_PROOF, PAY_WITH_CARE } from "../src/guard.ts";
 import { readStream } from "../src/models.ts";
-import { factMessages, isSmallTalk } from "../src/prompt.ts";
+import { factMessages, isSmallTalk, nearestMessages } from "../src/prompt.ts";
 
 const LAW =
   "Records shall be kept for at least three years. The duty is 12 % until 31 December 2027. See Article 3.18.";
@@ -355,6 +355,12 @@ describe("the prompt", () => {
 
   const remembered = (text: string) =>
     factMessages("And toys?", [], [{ question: "How long?", text, outcome: "answered" }])[2]?.content;
+
+  test("the call for the closest rule asks for the class of the goods", () => {
+    expect(nearestMessages("In which language must the manual of my pump be?", [])[1]?.content).toContain(
+      "which class these goods belong to",
+    );
+  });
 
   test("the writer hears that earlier answers have lost their citations", () => {
     const before = [{ question: "How long?", text: "Three years [4].", outcome: "answered" as const }];
