@@ -16,8 +16,6 @@ const NAMED = 4;
 /** What the writer gets, and how many of them may come from one article, so that a long one leaves room for others. */
 export const BEST = 10;
 const OF_ONE_ARTICLE = 2;
-/** An annex is many tables under one heading. With two places, the lead limits for spices were sometimes left out. */
-const OF_ONE_ANNEX = 4;
 
 export interface Hit {
   file_id: string;
@@ -149,8 +147,7 @@ export async function sortHits(
   const isRoom = ({ file_id, heading, is_named }: Hit) => {
     const count = (seen.get(file_id + heading) ?? 0) + 1;
     seen.set(file_id + heading, count);
-    const most = /^(?:annex|appendix)\b/i.test(heading) ? OF_ONE_ANNEX : OF_ONE_ARTICLE;
-    return is_named || heading === "" || count <= most;
+    return is_named || heading === "" || count <= OF_ONE_ARTICLE;
   };
   return sorted.filter(isRoom).slice(0, BEST);
 }
