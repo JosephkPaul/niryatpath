@@ -77,9 +77,11 @@ untouched, and the next change needs new ones. "Measure the live search" with `a
   thousands of letters first. Now the Worker reads the stream itself and shows about 50 words at a time. And it asks the model
   again when no word has come after 5 seconds. Of 100 calls on the same day, half began within 0.4 seconds, 9 after more than 5, and 3 after more
   than 40; no call hung in the middle. An answer needs four or five calls, so every third one had to wait. This costs some computing time, about 3 ms more on the scale of `edge/dev/measure.ts` (15 before).
-- **Two weak answers from the live app**, repeated on a laptop. A deadline that was over sounded like one to come, 6 times of 6: now the passage
-  itself says "(this day is over)", which leaves 3 of 6. A rule about construction goods made the advice ask which building materials the person sells, 23 times of
-  25: with one more sentence at the end of the instruction it is 13. Conversations (16 of 17) and questions (33 of 33) are as good as before.
+- **Weak answers from the live app**, asked again with the live writer ([evals](../../evals/README.md#weak-answers-from-the-live-app)). A deadline that was
+  over sounded like one to come: now the passage itself says "(this day is over)". A rule about construction goods made the advice ask which building
+  materials the person sells: one more sentence stands at the end of the instruction, where a model follows best. The limit for fresh turmeric was told for
+  turmeric powder, and ginger powder got the one for seed spices: two rules say what a form and a group of spices are. They come only with a passage
+  about fresh goods or spices, because on a laptop the longer instruction made two other answers worse.
 - The advice makes the chat more helpful, not more accurate: see the results in [evals](../../evals/README.md).
 - Nothing proves advice. A wrong tip without a number and without a "must" passes the check. The label, the instruction and
   `evals/talks.ts` are the protection.
